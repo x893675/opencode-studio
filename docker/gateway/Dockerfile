@@ -15,10 +15,10 @@ RUN apk add --no-cache docker-cli
 
 WORKDIR /app
 
-COPY --from=router-builder /build/target/release/opencodeui-router /usr/local/bin/opencodeui-router
-COPY docker/entrypoint-gateway.sh /app/entrypoint.sh
+COPY --from=router-builder /build/target/release/opencode-studio-router /usr/local/bin/opencode-studio-router
+COPY docker/gateway/entrypoint.sh /app/entrypoint.sh
 RUN chmod +x /app/entrypoint.sh
-COPY docker/Caddyfile.gateway /etc/caddy/Caddyfile
+COPY docker/gateway/Caddyfile /etc/caddy/Caddyfile
 
 RUN touch /etc/caddy/routes.conf && touch /etc/caddy/preview.conf
 

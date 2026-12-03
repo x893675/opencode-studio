@@ -1,26 +1,26 @@
 # ============================================
 # 本地构建 override（gateway/frontend/backend）
 # ============================================
-# 用法: docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+# 从仓库根目录使用 --project-directory . --env-file .env；先加载 compose.yml，再加载本文件。
 
 services:
   gateway:
-    image: opencodeui-gateway:local
+    image: opencode-studio-gateway:local
     build:
       context: .
-      dockerfile: docker/Dockerfile.gateway
+      dockerfile: docker/gateway/Dockerfile
 
   frontend:
-    image: opencodeui-frontend:local
+    image: opencode-studio-frontend:local
     build:
       context: .
-      dockerfile: docker/Dockerfile.frontend
+      dockerfile: docker/frontend/Dockerfile
 
   backend:
-    image: opencodeui-backend:local
+    image: opencode-studio-backend:local
     build:
       context: .
-      dockerfile: docker/Dockerfile.backend
+      dockerfile: docker/backend/Dockerfile
       args:
         USE_CHINA_MIRROR: ${USE_CHINA_MIRROR:-1}
         APT_MIRROR: ${APT_MIRROR:-http://mirrors.tuna.tsinghua.edu.cn/debian}

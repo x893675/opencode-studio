@@ -1,10 +1,9 @@
 name: Deploy to GitHub Pages
 
-# v2 重写期间曾暂停 dev 的自动部署，避免把线上 v0.6.47（v1 终版）的可用
-# demo 覆盖成半成品。v2 已达标（typecheck/lint/测试/构建全通过），恢复自动部署。
+# 使用仓库 Pages 设置提供的 base path，支持项目路径与自定义域名。
 on:
   push:
-    branches: [dev]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -17,21 +16,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  validate:
+    uses: ./.github/workflows/validate.yml
+
   build:
+    needs: validate
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
 
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v6
         with:
-          node-version: 22
-          cache: npm
+          node-version: 22.22.0
+          cache: pnpm
 
-      - run: npm ci
+      - run: pnpm install --frozen-lockfile
 
-      - run: npm run build
+      - uses: actions/configure-pages@v5
+        id: pages
+
+      - run: pnpm run build
         env:
-          VITE_BASE_PATH: /OpenCodeUI/
+          VITE_BASE_PATH: ${{ steps.pages.outputs.base_path }}/
 
       - uses: actions/upload-pages-artifact@v5
         with:

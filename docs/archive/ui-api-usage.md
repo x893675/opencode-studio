@@ -1,5 +1,9 @@
 # UI ↔ API Field-Usage Audit (OpenCode v1 → v2)
 
+> 历史迁移记录，不是当前开发契约；消息结构与投影层描述可能已失效。以当前代码和 pnpm 锁定的 SDK 为准。
+
+> 原文中的源码链接与行号记录的是旧目录下的历史审计位置，不是当前有效的源码导航；审计版本见下文，已删除或重构的文件不补造当前链接。
+
 **Purpose:** enumerate every field the UI/rest-of-codebase **reads** from the API type layer, so a
 projection layer can keep the UI (and `src/types/message.ts`) unchanged.
 
@@ -36,19 +40,19 @@ the middle of a parallel rewrite. Two different "v2" surfaces are therefore in p
 
 | Surface | Version | v2 fidelity |
 | --- | --- | --- |
-| `@opencode/client/promise` (`src/api/sdk.ts`) | 2.0.21 | **authoritative v2** — matches `docs-v2-types.md` |
+| `@opencode/client/promise` (`src/api/sdk.ts`) | 2.0.21 | **authoritative v2** — matches `v2-types.md` |
 | `@opencode-ai/sdk/v2/client` (imported by `src/types/api/*` at audit start) | 1.16.0 | **stale** — still carries `share`, `summary`, `version`, `Todo`, `question.*`, `session.todo()` |
 
-The v2 status column below is judged against **`@opencode/client` 2.0.21** (= `docs-v2-types.md`).
+The v2 status column below is judged against **`@opencode/client` 2.0.21** (= `v2-types.md`).
 Where the stale surface differs materially, it is flagged, because a projection built against the
 wrong surface will silently keep v1 fields alive. Representative divergences:
 
-* `PermissionRequest` — authoritative v2 (`docs-v2-types.md` §4.1, `@opencode/client`): `{id, sessionID, action, resources, save?, metadata?, source?, message?}`. Stale `@opencode-ai/sdk/v2`: `{id, sessionID, permission, patterns, metadata, always, tool?}`.
+* `PermissionRequest` — authoritative v2 (`v2-types.md` §4.1, `@opencode/client`): `{id, sessionID, action, resources, save?, metadata?, source?, message?}`. Stale `@opencode-ai/sdk/v2`: `{id, sessionID, permission, patterns, metadata, always, tool?}`.
 * `Session` — authoritative v2 `SessionInfo`: no `share`/`summary`/`directory`/`version`/`path`. Stale surface still exposes all five.
 * `Todo` / `question.*` — **absent** from `@opencode/client` (0 case-insensitive hits for `todo` in the whole `dist/`); still present in the stale surface.
 
 > **Verified:** the string `todo` does not occur anywhere under `node_modules/@opencode/client/dist`.
-> This independently confirms `docs-v2-types.md`: todo was removed, not renamed.
+> This independently confirms `v2-types.md`: todo was removed, not renamed.
 
 ### Caveat B — the UI layer has not been touched yet
 
@@ -332,7 +336,7 @@ projection must map `id → modelID` at every boundary where a v2 `ModelRef` rea
 
 `TodoItem` is declared in `src/types/api/event.ts:53-56` as `SDKTodo & { id: string }` and re-exported
 from `src/types/api/index.ts:121`. Confirmed absent from `@opencode/client` (0 hits for `todo` in `dist/`).
-`docs-v2-types.md` §11: *"`session.todo(id)` → **NO v2 EQUIVALENT AT ALL**… Todo functionality was removed, not renamed."*
+`v2-types.md` §11: *"`session.todo(id)` → **NO v2 EQUIVALENT AT ALL**… Todo functionality was removed, not renamed."*
 
 ### 5.1 Producers / core module
 
@@ -491,7 +495,7 @@ unavoidable UI edits. `answers` is also a different shape: v1 `string[][]`, v2 `
 | `.tool.messageID` | 0 | — | via `PermissionSource.messageID` |
 | `.action` / `.resources` / `.save` / `.message` | 0 | — | v2-only, unread |
 
-`PermissionReply` (`'once' | 'always' | 'reject'`) is read at [usePermissionHandler.ts:94](src/hooks/usePermissionHandler.ts#L94) and constructed in the dialogs; v2's reply field is **`decision`** with the *same* three literals (per `docs-v2-types.md` §4.5).
+`PermissionReply` (`'once' | 'always' | 'reject'`) is read at [usePermissionHandler.ts:94](src/hooks/usePermissionHandler.ts#L94) and constructed in the dialogs; v2's reply field is **`decision`** with the *same* three literals (per `v2-types.md` §4.5).
 
 **Local declaration divergence (must be reconciled):**
 
@@ -524,7 +528,7 @@ and [src/api/mcp.ts](src/api/mcp.ts).
 `status.status` case labels actually handled: `connected`, `disabled`, `failed`, `needs_auth`,
 **`needs_client_registration`** ([McpPanel.tsx:493](src/components/McpPanel.tsx#L493), [:513](src/components/McpPanel.tsx#L513), [:556](src/components/McpPanel.tsx#L556), [:584](src/components/McpPanel.tsx#L584)).
 v2 replaced that with `McpStatusPending` (`{status:'pending'}`) — see
-`docs-v2-types.md` §12: *"`McpStatus` … the five member types are `McpStatusConnected`, `McpStatusPending`, `McpStatusDisabled`, `McpStatusFailed`, `McpStatusNeedsAuth`."*
+`v2-types.md` §12: *"`McpStatus` … the five member types are `McpStatusConnected`, `McpStatusPending`, `McpStatusDisabled`, `McpStatusFailed`, `McpStatusNeedsAuth`."*
 
 ### 7.2 API calls
 

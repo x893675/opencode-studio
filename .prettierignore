@@ -2,4 +2,8 @@ dist
 node_modules
 public/material-icons
 src-tauri/target
+src-router/target
 coverage
+# Preserve historical snapshots without repository-wide formatting churn.
+docs/archive
+docs/api/openapi*.json

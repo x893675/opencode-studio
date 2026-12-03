@@ -1,6 +1,6 @@
 // 一次性发送链路验证（不提交）：复刻 UI 的真实调用序列
 //   getActiveModels → 选 free 模型 → createSession → sendMessage → 等助手回复事件
-// 运行：VITE_OPENCODE_LIVE_E2E=1 npx vitest run src/test/e2e.send.live.test.ts
+// 运行：VITE_OPENCODE_LIVE_E2E=1 pnpm exec vitest run src/test/e2e.send.live.test.ts
 import { describe, it, expect, beforeAll } from 'vitest'
 import { serverStore } from '../store/serverStore'
 import { getActiveModels } from '../api/client'
@@ -11,7 +11,7 @@ import { messageStore } from '../store/messageStore'
 
 const SERVER_ID = 'e2e-live'
 const LIVE = import.meta.env.VITE_OPENCODE_LIVE_E2E === '1'
-const DIRECTORY = 'E:\\dev\\re_agent_UI\\OpenCodeUI'
+const DIRECTORY = 'E:\\dev\\re_agent_UI\\opencode-studio'
 
 beforeAll(() => {
   serverStore.upsertServer({
@@ -80,7 +80,12 @@ describe.skipIf(!LIVE)('live send message flow', () => {
       console.log('[send e2e] prompt enqueued')
 
       await finished
-      console.log('[send e2e] sawText:', JSON.stringify(sawText.slice(0, 200)), 'sawFailed:', JSON.stringify(sawFailed)?.slice(0, 300))
+      console.log(
+        '[send e2e] sawText:',
+        JSON.stringify(sawText.slice(0, 200)),
+        'sawFailed:',
+        JSON.stringify(sawFailed)?.slice(0, 300),
+      )
       expect(sawFailed).toBeNull()
       expect(sawText.toLowerCase()).toContain('pong')
     } finally {
@@ -129,9 +134,12 @@ describe.skipIf(!LIVE)('live send message flow', () => {
       const state = messageStore.getSessionState(session.id)
       // v2 消息是 type 判别联合：assistant 的文本在 content[] 里
       const assistant = state?.messages.find(m => (m as { type?: string }).type === 'assistant') as
-        | { content?: Array<{ type: string; text?: string }> }
-        | undefined
-      const text = assistant?.content?.filter(c => c.type === 'text').map(c => c.text ?? '').join('') ?? ''
+        { content?: Array<{ type: string; text?: string }> } | undefined
+      const text =
+        assistant?.content
+          ?.filter(c => c.type === 'text')
+          .map(c => c.text ?? '')
+          .join('') ?? ''
       console.log('[store e2e] assistant text:', JSON.stringify(text.slice(0, 200)))
       expect(text.toLowerCase()).toContain('pong')
     } finally {

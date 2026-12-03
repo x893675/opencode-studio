@@ -2,7 +2,7 @@
 // 死地址 + 活地址 → 自动降级 → SDK 指向新地址 → 能真正拉到数据。
 //
 //   OPENCODE_PASSWORD=test123 opencode serve --port 4199 --hostname 0.0.0.0
-//   VITE_OPENCODE_LIVE_E2E=1 npx vitest run src/test/endpoint-switch.live.test.ts
+//   VITE_OPENCODE_LIVE_E2E=1 pnpm exec vitest run src/test/endpoint-switch.live.test.ts
 import { describe, it, expect, beforeAll } from 'vitest'
 import { serverStore } from '../store/serverStore'
 import { probeServerOnce, resetAllProbeStates } from '../store/endpointProbe'

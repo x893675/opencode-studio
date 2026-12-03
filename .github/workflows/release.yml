@@ -10,10 +10,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  validate:
+    uses: ./.github/workflows/validate.yml
+
   # ============================================
   # Desktop builds (Windows, macOS, Linux)
   # ============================================
   build-desktop:
+    needs: validate
     strategy:
       fail-fast: false
       matrix:
@@ -39,10 +43,11 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v6
         with:
-          node-version: lts/*
-          cache: 'npm'
+          node-version: 22.22.0
+          cache: pnpm
 
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
@@ -61,9 +66,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
 
-      - run: npm ci
+      - run: pnpm install --frozen-lockfile
 
-      # tauri-action 自动执行 beforeBuildCommand (npm run build) + cargo build
+      # tauri-action 自动执行 beforeBuildCommand (pnpm run build) + cargo build
       - name: Build desktop app
         uses: tauri-apps/tauri-action@v0
         with:
@@ -94,13 +99,16 @@ jobs:
         with:
           name: artifacts-desktop-${{ matrix.os }}-${{ matrix.arch }}
           path: release-artifacts
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 1
 
   # ============================================
   # Android builds (arm64 + armv7 并行)
   # ============================================
   build-android:
+    needs: validate
+    # 新仓库默认不构建 Android；配置签名 Secrets 后显式开启仓库变量。
+    if: vars.ENABLE_ANDROID_RELEASE == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -115,10 +123,11 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v6
         with:
-          node-version: lts/*
-          cache: 'npm'
+          node-version: 22.22.0
+          cache: pnpm
 
       - uses: actions/setup-java@v5
         with:
@@ -156,7 +165,7 @@ jobs:
           key: gradle-${{ matrix.target }}-${{ hashFiles('src-tauri/gen/android/**/*.gradle*', 'src-tauri/gen/android/**/gradle-wrapper.properties') }}
           restore-keys: gradle-
 
-      - run: npm ci
+      - run: pnpm install --frozen-lockfile
 
       - name: Setup Android signing
         run: |
@@ -171,12 +180,12 @@ jobs:
           VERSION=${{ github.ref_name }}
           BT="$ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools/ | tail -1)"
 
-          npx tauri android build --apk --target ${{ matrix.target }}
+          pnpm exec tauri android build --apk --target ${{ matrix.target }}
 
           SIGNED_APK=$(find src-tauri/gen/android/app/build/outputs/apk -path '*/release/*-signed*' -name '*.apk' -type f 2>/dev/null | head -1)
           RELEASE_APK=$(find src-tauri/gen/android/app/build/outputs/apk -path '*/release/*.apk' -name '*.apk' -type f 2>/dev/null | head -1)
           APK_PATH="${SIGNED_APK:-$RELEASE_APK}"
-          DEST="OpenCodeUI-${VERSION}-android-${{ matrix.label }}.apk"
+          DEST="OpenCodeStudio-${VERSION}-android-${{ matrix.label }}.apk"
 
           if $BT/apksigner verify "$APK_PATH" 2>/dev/null; then
             cp "$APK_PATH" "$DEST"
@@ -205,6 +214,9 @@ jobs:
   # Publish Release
   # ============================================
   publish-release:
+    if: >-
+      ${{ always() && !cancelled() && needs.build-desktop.result == 'success' &&
+          (needs.build-android.result == 'success' || needs.build-android.result == 'skipped') }}
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -231,13 +243,18 @@ jobs:
             BODY="No changelog entry found for ${TAG}."
           fi
           echo "$BODY" > /tmp/release-body.md
-          printf '\n---\n\n**Desktop:** Windows (.exe), macOS (.dmg), Linux (.deb, .AppImage)\n**Mobile:** Android (.apk) — arm64, armeabi-v7a\n' >> /tmp/release-body.md
+          printf '\n---\n\n**Desktop:** Windows (.exe), macOS (.dmg), Linux (.deb)\n' >> /tmp/release-body.md
+          if [ "$ANDROID_RESULT" = "success" ]; then
+            printf '**Mobile:** Android (.apk) — arm64, armeabi-v7a\n' >> /tmp/release-body.md
+          fi
+        env:
+          ANDROID_RESULT: ${{ needs.build-android.result }}
 
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
-          name: 'OpenCodeUI ${{ github.ref_name }}'
+          name: 'OpenCode Studio ${{ github.ref_name }}'
           body_path: /tmp/release-body.md
           files: artifacts/*
           draft: false

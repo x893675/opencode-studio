@@ -63,7 +63,7 @@ describe('isLegacyPairingLink', () => {
 })
 
 describe('isMixedContent', () => {
-  const page = 'https://lehhair.github.io/OpenCodeUI/'
+  const page = 'https://x893675.github.io/opencode-studio/'
 
   it('https 页面 + http 远程地址 → 拦截', () => {
     expect(isMixedContent(page, 'http://192.168.1.2:49374')).toBe(true)
@@ -116,12 +116,18 @@ describe('redeemPairingLink', () => {
   })
 
   it('401 → expired（只有服务器的回答才能证明 code 作废）', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(401)))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => jsonResponse(401)),
+    )
     await expect(redeemPairingLink({ urls: ['http://server'], code: 'abc' })).resolves.toEqual({ type: 'expired' })
   })
 
   it('网络错误 → unreachable（不是过期）', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('fetch failed'))))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Promise.reject(new TypeError('fetch failed'))),
+    )
     await expect(redeemPairingLink({ urls: ['http://server'], code: 'abc' })).resolves.toEqual({ type: 'unreachable' })
   })
 
@@ -182,7 +188,10 @@ describe('redeemPairingLink', () => {
   })
 
   it('200 但载荷缺 token → 视为失败', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(200, { notToken: true })))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => jsonResponse(200, { notToken: true })),
+    )
     await expect(redeemPairingLink({ urls: ['http://server'], code: 'abc' })).resolves.toEqual({ type: 'unreachable' })
   })
 })

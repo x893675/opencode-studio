@@ -281,7 +281,7 @@ describe('config editor v2 output shape', () => {
  *
  * 默认跳过，因为要联网（`https://opencode.ai/config.json`）。
  * 手动跑：
- *   VITE_OCUI_OFFICIAL_SCHEMA=1 npx vitest run src/features/settings/components/configEditorShape.test.ts
+ *   VITE_OCUI_OFFICIAL_SCHEMA=1 pnpm exec vitest run src/features/settings/components/configEditorShape.test.ts
  *
  * 注意：线上那份 schema 是 v1 + v2 并存的超集，所以它能抓类型/枚举/必填，
  * 但抓不出代际键名混用——后者由上面本地那份测试负责。

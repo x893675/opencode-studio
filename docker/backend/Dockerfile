@@ -1,5 +1,5 @@
 # ============================================
-# OpenCode WebUI - Backend
+# OpenCode Studio - Backend
 # ============================================
 # Debian slim + opencode serve + agent tooling
 
@@ -155,7 +155,7 @@ ENV MISE_DATA_DIR=/root/.local/share/mise \
 
 ENV PATH="/root/.local/bin:/root/.cargo/bin:/root/.local/share/mise/shims:/root/.local/share/mise/bin:${PATH}"
 
-COPY ./docker/backend-entrypoint.sh /usr/local/bin/backend-entrypoint.sh
+COPY docker/backend/entrypoint.sh /usr/local/bin/backend-entrypoint.sh
 RUN chmod +x /usr/local/bin/backend-entrypoint.sh
 
 EXPOSE 4096

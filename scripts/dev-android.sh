@@ -10,4 +10,4 @@ echo "Checking connected Android devices..."
 adb devices
 
 echo "Starting Tauri Android Dev..."
-npm run tauri android dev
+pnpm run tauri android dev

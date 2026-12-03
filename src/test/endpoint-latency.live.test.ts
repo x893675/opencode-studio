@@ -4,7 +4,7 @@
 // 备用地址是真实服务端。验证两轮探测内就切走，且切换后 SDK 真能拉到数据。
 //
 //   OPENCODE_PASSWORD=test123 opencode serve --port 4199 --hostname 0.0.0.0
-//   VITE_OPENCODE_LIVE_E2E=1 npx vitest run src/test/endpoint-latency.live.test.ts
+//   VITE_OPENCODE_LIVE_E2E=1 pnpm exec vitest run src/test/endpoint-latency.live.test.ts
 import { describe, it, expect } from 'vitest'
 import { serverStore } from '../store/serverStore'
 import { probeServerOnce, resetAllProbeStates } from '../store/endpointProbe'

@@ -70,7 +70,7 @@ const moveNotice: NoticeMessage = {
   id: 'preview-location',
   type: 'location-switched',
   location: {
-    directory: 'E:/dev/re_agent_UI/OpenCodeUI-worktrees/feature/timeline-notices-looks-and-settings',
+    directory: 'E:/dev/re_agent_UI/opencode-studio-worktrees/feature/timeline-notices-looks-and-settings',
   },
   time: { created: NOW - 58_000 },
 }
@@ -351,12 +351,7 @@ export function TimelinePreview() {
               <CompactionQueuedView />
               <div className="py-1">
                 <MessageRenderer
-                  message={textAssistant(
-                    'preview-assistant-2',
-                    '压缩完成后我会带着新的上下文继续。',
-                    -50_000,
-                    -49_000,
-                  )}
+                  message={textAssistant('preview-assistant-2', '压缩完成后我会带着新的上下文继续。', -50_000, -49_000)}
                 />
               </div>
             </div>

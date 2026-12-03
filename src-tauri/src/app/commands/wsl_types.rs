@@ -44,7 +44,7 @@ pub struct WslDistroProbe {
 
 /// OpenCode 检查结果
 ///
-/// matchesDesktop / expectedVersion 保留官方结构：OpenCodeUI 版本号与
+/// matchesDesktop / expectedVersion 保留官方结构：OpenCode Studio 版本号与
 /// opencode 版本无关联（官方桌面端与 opencode 同仓库同版本发布，我们不
 /// 是），因此 expected_version 恒为 null、matches_desktop 恒为 null，
 /// 前端的 updateOpencode 分支结构保留但不会触发。

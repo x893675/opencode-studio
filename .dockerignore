@@ -13,3 +13,13 @@ workspace
 .DS_Store
 .ruff_cache
 README.md
+README_EN.md
+docs
+AGENTS.md
+.github
+.env
+.env.*
+!.env.example
+coverage
+src-tauri/target
+src-router/target

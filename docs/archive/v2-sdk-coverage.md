@@ -1,5 +1,7 @@
 # OpenCode v2 SDK 覆盖对照与接入计划
 
+> 历史 SDK 盘点，不代表当前接入状态；以当前代码和 pnpm 锁定的 SDK 为准。
+
 > 盘点日期：2026-06（SDK `@opencode/client@2.0.21`）
 > 三方对照：SDK 全接口面（dist/promise/client.d.ts，130+ 方法） × 官方 app/client 实际调用 × 本仓库 src/api 调用。
 > 状态图例：✅ 已接入 ｜ 🚧 计划接入（本文档跟踪） ｜ ⚪ 官方也不用 / 不适用，不接

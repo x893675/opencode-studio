@@ -8,7 +8,7 @@
 //   node scripts/v2-resolve.mjs session.create session.prompt
 //   node scripts/v2-resolve.mjs --depth=3 session.create
 //
-// 注意：本文件放在 scripts/ 而不是 node_modules/，因为 npm install/uninstall
+// 注意：本文件放在 scripts/ 而不是 node_modules/，因为依赖安装/卸载
 // 会清理 node_modules 下的非包文件。
 
 import ts from 'typescript'

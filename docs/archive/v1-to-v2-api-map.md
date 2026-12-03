@@ -1,5 +1,7 @@
 # OpenCode v1 → v2 API Map
 
+> 历史迁移记录，不是当前开发契约；以当前代码和 pnpm 锁定的 SDK 为准。
+
 Migration reference for `src/api/*.ts`. Every v2 declaration below was extracted from the
 installed `@opencode/client@2.0.21` package with `node node_modules/v2-types.mjs <TypeName>`;
 every v1 declaration from `@opencode-ai/sdk@1.16.0`. Nothing here is inferred.

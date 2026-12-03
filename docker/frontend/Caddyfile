@@ -1,4 +1,4 @@
-# OpenCode WebUI - Caddy 配置
+# OpenCode Studio - Caddy 配置
 # 纯静态文件服务
 
 :3000 {

@@ -1,7 +1,7 @@
 // 一次性重连验证（不提交）：订阅事件后，外部会杀掉并重启服务端，
 // 验证断线后能自动重连且广播 onReconnected（驱动补偿拉取）。
 // 需要本机跑着 v2 服务端（127.0.0.1:4096，密码 test123），默认跳过：
-//   VITE_OPENCODE_LIVE_E2E=1 npx vitest run src/test/e2e.reconnect.live.test.ts
+//   VITE_OPENCODE_LIVE_E2E=1 pnpm exec vitest run src/test/e2e.reconnect.live.test.ts
 import { describe, it, expect, beforeAll } from 'vitest'
 import { serverStore } from '../store/serverStore'
 import { subscribeToServerEvents, getServerConnectionInfo } from '../api/events'
