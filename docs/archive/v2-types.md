@@ -1,5 +1,7 @@
 # OpenCode v2 — Message & Event Type Reference
 
+> 历史 SDK 类型快照，不是当前类型生成来源；以当前代码和 pnpm 锁定的 SDK 为准。
+
 Extracted verbatim from the installed client package. Nothing here is inferred; every
 declaration below was copied out of the `.d.ts` source listed under **Sources**.
 
@@ -3640,4 +3642,3 @@ guessed:
 | `SessionMessageAssistant.parts` / `.blocks` | **Neither field exists.** The field is `content`. |
 
 Everything else requested was found and is documented above.
-

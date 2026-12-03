@@ -9,7 +9,7 @@ cleanup() {
 
 trap cleanup TERM INT
 
-opencodeui-router &
+opencode-studio-router &
 ROUTER_PID=$!
 
 caddy run --config /etc/caddy/Caddyfile &

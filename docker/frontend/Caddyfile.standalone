@@ -1,4 +1,4 @@
-# OpenCode WebUI - 纯前端独立部署
+# OpenCode Studio - 纯前端独立部署
 # 静态文件 + API 反代到外部 opencode serve
 
 :3000 {

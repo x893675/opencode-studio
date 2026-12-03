@@ -2,7 +2,7 @@
   "title": "设置",
   "subtitle": "自定义界面、行为和服务器配置",
   "closeSettings": "关闭设置",
-  "version": "OpenCodeUI v{{version}}",
+  "version": "OpenCode Studio v{{version}}",
   "providerConnect": {
     "title": "连接 Provider",
     "searchPlaceholder": "搜索 provider...",
@@ -568,7 +568,7 @@
     "port": "端口",
     "portDesc": "默认 49374。留空恢复默认。",
     "corsOrigins": "CORS 允许来源",
-    "corsDesc": "允许跨域调用 API 的来源（如 https://lehhair.github.io）。一行一个，留空表示不允许跨域。",
+    "corsDesc": "允许跨域调用 API 的来源（如 https://x893675.github.io）。一行一个，留空表示不允许跨域。",
     "originPlaceholder": "https://example.com",
     "passwordLabel": "服务密码",
     "passwordFixed": "当前为固定密码（配置文件中设置）",
@@ -580,7 +580,7 @@
   "about": {
     "title": "关于和更新",
     "versionCardTitle": "版本",
-    "versionCardDesc": "检查是否有新的 OpenCodeUI 发布版本，并直接跳到下载页面。",
+    "versionCardDesc": "检查是否有新的 OpenCode Studio 发布版本，并直接跳到下载页面。",
     "backupCardTitle": "备份和恢复",
     "backupCardDesc": "把本地设置导出为 JSON 备份，或在另一台设备上重新导入恢复。",
     "backupWarning": "备份文件会包含当前浏览器或应用资料中的本地服务器凭证、服务环境变量等敏感设置，请妥善保管。",

@@ -2,7 +2,7 @@
   "title": "Settings",
   "subtitle": "Customize UI, behavior, and server setup",
   "closeSettings": "Close settings",
-  "version": "OpenCodeUI v{{version}}",
+  "version": "OpenCode Studio v{{version}}",
   "providerConnect": {
     "title": "Connect provider",
     "searchPlaceholder": "Search providers...",
@@ -568,7 +568,7 @@
     "port": "Port",
     "portDesc": "Defaults to 49374. Leave empty to restore the default.",
     "corsOrigins": "CORS allowed origins",
-    "corsDesc": "Origins allowed to call the API cross-origin (e.g. https://lehhair.github.io). One per line; empty means no cross-origin access.",
+    "corsDesc": "Origins allowed to call the API cross-origin (e.g. https://x893675.github.io). One per line; empty means no cross-origin access.",
     "originPlaceholder": "https://example.com",
     "passwordLabel": "Service password",
     "passwordFixed": "A fixed password is configured (in the config file)",
@@ -580,7 +580,7 @@
   "about": {
     "title": "About & Updates",
     "versionCardTitle": "Version",
-    "versionCardDesc": "Check whether a newer OpenCodeUI release is available and jump to the download page.",
+    "versionCardDesc": "Check whether a newer OpenCode Studio release is available and jump to the download page.",
     "backupCardTitle": "Backup & Restore",
     "backupCardDesc": "Export your local settings to a JSON backup, or restore them later on another device.",
     "backupWarning": "Backups include local server credentials, service environment variables, and other sensitive settings stored in this browser/app profile. Keep the file private.",

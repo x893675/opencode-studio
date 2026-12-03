@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * bump-version.mjs - One-command version bump for OpenCodeUI
+ * bump-version.mjs - One-command version bump for OpenCode Studio
  *
  * Usage:
  *   node scripts/bump-version.mjs <version>
@@ -53,7 +53,7 @@ const lineEnding =
   existsSync(existingChangelogPath) && /\r\n/.test(readFileSync(existingChangelogPath, 'utf-8')) ? '\r\n' : '\n'
 
 function formatWithPrettier(relativePath) {
-  execSync(`npx prettier --write "${relativePath}"`, {
+  execSync(`pnpm exec prettier --write "${relativePath}"`, {
     cwd: root,
     stdio: 'pipe',
   })
@@ -100,12 +100,10 @@ const pkgPath = resolve(root, 'package.json')
 const pkg = JSON.parse(readFileSync(pkgPath, 'utf-8'))
 const oldVersion = pkg.version
 
-execSync(`npm version ${version} --no-git-tag-version --allow-same-version`, {
-  cwd: root,
-  stdio: 'pipe',
-})
+pkg.version = version
+writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n')
+formatWithPrettier('package.json')
 console.log(`  package.json          ${oldVersion} -> ${version}`)
-console.log(`  package-lock.json     ${oldVersion} -> ${version}`)
 
 // ---------------------------------------------------------------------------
 // 2. Update src-tauri/Cargo.toml

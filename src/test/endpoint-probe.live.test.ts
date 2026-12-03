@@ -2,7 +2,7 @@
 // 需要本机跑着 v2 服务端：
 //   OPENCODE_PASSWORD=test123 opencode serve --port 4199 --hostname 0.0.0.0
 // 然后：
-//   VITE_OPENCODE_LIVE_E2E=1 npx vitest run src/test/endpoint-probe.live.test.ts
+//   VITE_OPENCODE_LIVE_E2E=1 pnpm exec vitest run src/test/endpoint-probe.live.test.ts
 import { describe, it, expect } from 'vitest'
 import { serverStore } from '../store/serverStore'
 import { probeServerOnce, getProbeState, resetAllProbeStates } from '../store/endpointProbe'

@@ -2724,7 +2724,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "opencodeui"
+name = "opencode-studio"
 version = "0.7.30"
 dependencies = [
  "futures-util",

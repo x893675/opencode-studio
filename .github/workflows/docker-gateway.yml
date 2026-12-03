@@ -2,11 +2,12 @@ name: Build & Push Gateway Docker Image
 
 on:
   push:
-    branches: [main, dev]
+    branches: [main]
+    tags: ['v*']
     paths:
-      - 'docker/Dockerfile.gateway'
-      - 'docker/Caddyfile.gateway'
-      - 'docker/entrypoint-gateway.sh'
+      - 'docker/gateway/**'
+      - '.dockerignore'
+      - '.github/workflows/validate.yml'
       - 'src-router/**'
       - '.github/workflows/docker-gateway.yml'
   workflow_dispatch:
@@ -17,10 +18,14 @@ concurrency:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository_owner }}/opencodeui-gateway
+  IMAGE_NAME: ${{ github.repository_owner }}/opencode-studio-gateway
 
 jobs:
+  validate:
+    uses: ./.github/workflows/validate.yml
+
   build-and-push:
+    needs: validate
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -52,12 +57,15 @@ jobs:
             type=raw,value=latest,enable={{is_default_branch}}
             type=sha,prefix=
             type=ref,event=branch
+            type=semver,pattern={{version}}
+            type=ref,event=tag
+          flavor: latest=false
 
       - name: Build and push
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: docker/Dockerfile.gateway
+          file: docker/gateway/Dockerfile
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.meta.outputs.tags }}

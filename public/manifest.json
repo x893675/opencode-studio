@@ -1,6 +1,6 @@
 {
-  "name": "OpenCode",
-  "short_name": "OpenCode",
+  "name": "OpenCode Studio",
+  "short_name": "OpenCode Studio",
   "description": "AI Coding Assistant",
   "start_url": ".",
   "display": "standalone",

@@ -9,7 +9,7 @@
  *
  * What it does:
  *   1. Ensures the git worktree is clean before starting
- *   2. Runs `npm run validate` by default
+ *   2. Runs `pnpm run validate` by default
  *   3. Runs bump-version.mjs to update release files
  *   4. Prints the remaining git steps (commit, tag, push)
  */
@@ -76,7 +76,7 @@ try {
 }
 
 if (!skipValidate) {
-  run('npm run validate', 'Running release validation')
+  run('pnpm run validate', 'Running release validation')
 } else {
   console.log('\n> Skipping release validation (--skip-validate)')
 }

@@ -1,7 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { UpdateStore, compareVersions, hasUpdateAvailable, shouldShowUpdateToast } from './updateStore'
+import {
+  RELEASES_API_URL,
+  RELEASES_PAGE_URL,
+  UpdateStore,
+  compareVersions,
+  hasUpdateAvailable,
+  shouldShowUpdateToast,
+} from './updateStore'
 
 describe('updateStore helpers', () => {
+  it('uses the fork repository as the update source', () => {
+    expect(RELEASES_API_URL).toBe('https://api.github.com/repos/x893675/opencode-studio/releases/latest')
+    expect(RELEASES_PAGE_URL).toBe('https://github.com/x893675/opencode-studio/releases/latest')
+  })
+
   it('compares versions with optional v prefix', () => {
     expect(compareVersions('v0.5.2', '0.5.1')).toBeGreaterThan(0)
     expect(compareVersions('0.5.1', 'v0.5.1')).toBe(0)
@@ -49,9 +61,9 @@ describe('UpdateStore', () => {
         ok: true,
         json: async () => ({
           tag_name: 'v0.5.2',
-          html_url: 'https://github.com/lehhair/OpenCodeUI/releases/tag/v0.5.2',
+          html_url: 'https://github.com/x893675/opencode-studio/releases/tag/v0.5.2',
           published_at: '2026-04-15T00:00:00Z',
-          name: 'OpenCodeUI v0.5.2',
+          name: 'OpenCode Studio v0.5.2',
         }),
       }),
     )
@@ -59,6 +71,7 @@ describe('UpdateStore', () => {
     const store = new UpdateStore('0.5.1')
     await store.checkForUpdates({ force: true })
 
+    expect(fetch).toHaveBeenCalledWith(RELEASES_API_URL, expect.any(Object))
     expect(store.getSnapshot().latestRelease?.version).toBe('0.5.2')
     expect(hasUpdateAvailable(store.getSnapshot())).toBe(true)
 

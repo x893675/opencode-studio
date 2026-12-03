@@ -1,5 +1,7 @@
 # OpenCode v2 迁移契约（UI 适配必读）
 
+> 已归档：下面的“唯一权威约定”和 UI 投影层规则仅描述历史迁移阶段，已不适用于当前代码。当前消息直接消费 v2 的 `type` / `content`，以 `src/types/api/message.ts` 与 `src/store/messageStore.ts` 为准。
+
 本文件是 UI 层适配 **OpenCode v2** 时的唯一权威约定。API 层与类型层已全部重写完成并
 通过 typecheck（`src/api/**`、`src/types/api/**`）。当前剩余错误全部是 UI 消费点。
 

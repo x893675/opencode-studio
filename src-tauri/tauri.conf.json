@@ -1,13 +1,13 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "OpenCode",
+  "productName": "OpenCode Studio",
   "version": "0.7.30",
-  "identifier": "com.opencodeui.app",
+  "identifier": "com.opencode.studio",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:5173",
-    "beforeDevCommand": "npm run dev",
-    "beforeBuildCommand": "npm run build"
+    "beforeDevCommand": "pnpm run dev",
+    "beforeBuildCommand": "pnpm run build"
   },
   "app": {
     "withGlobalTauri": true,
@@ -16,7 +16,7 @@
       {
         "label": "main",
         "create": false,
-        "title": "OpenCode",
+        "title": "OpenCode Studio",
         "width": 800,
         "height": 600,
         "titleBarStyle": "Overlay",

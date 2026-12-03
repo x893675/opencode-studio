@@ -1,6 +1,6 @@
 // 一次性端到端探针（不提交）：直连本机 v2 服务端验证 API 层。
 // 需要本机跑着 v2 服务端（127.0.0.1:4096，密码 test123），默认跳过：
-//   VITE_OPENCODE_LIVE_E2E=1 npx vitest run src/test/e2e.live.test.ts
+//   VITE_OPENCODE_LIVE_E2E=1 pnpm exec vitest run src/test/e2e.live.test.ts
 import { describe, it, expect, beforeAll } from 'vitest'
 import { serverStore } from '../store/serverStore'
 import { getSessions, createSession, deleteSession } from '../api/session'

@@ -2,19 +2,23 @@ name: Build & Push Frontend Docker Image
 
 on:
   push:
-    # dev 推送即重建（tag: dev），main 推送出 latest —— 和 Pages 部署同节奏
-    branches: [main, dev]
+    branches: [main]
+    tags: ['v*']
     paths:
       - 'src/**'
       - 'public/**'
       - 'index.html'
       - 'package.json'
-      - 'package-lock.json'
+      - 'pnpm-lock.yaml'
+      - 'scripts/**'
+      - '.tool-versions'
+      - 'eslint.config.js'
+      - 'vitest.config.ts'
       - 'vite.config.ts'
       - 'tsconfig*.json'
-      - 'docker/Dockerfile.frontend'
-      - 'docker/Caddyfile'
-      - 'docker/Caddyfile.standalone'
+      - 'docker/frontend/**'
+      - '.dockerignore'
+      - '.github/workflows/validate.yml'
       - '.github/workflows/docker-frontend.yml'
   workflow_dispatch:
 
@@ -24,10 +28,14 @@ concurrency:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository_owner }}/opencodeui-frontend
+  IMAGE_NAME: ${{ github.repository_owner }}/opencode-studio-frontend
 
 jobs:
+  validate:
+    uses: ./.github/workflows/validate.yml
+
   build-and-push:
+    needs: validate
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -56,12 +64,15 @@ jobs:
             type=raw,value=latest,enable={{is_default_branch}}
             type=sha,prefix=
             type=ref,event=branch
+            type=semver,pattern={{version}}
+            type=ref,event=tag
+          flavor: latest=false
 
       - name: Build and push
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: docker/Dockerfile.frontend
+          file: docker/frontend/Dockerfile
           build-args: |
             NPM_REGISTRY=https://registry.npmjs.org/
             NPM_REGISTRY_FALLBACK=https://registry.npmmirror.com/
