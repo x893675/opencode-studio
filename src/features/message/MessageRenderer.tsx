@@ -594,7 +594,7 @@ const AssistantMessageView = memo(function AssistantMessageView({
   const wrapperRef = useEntryGrowAnimation(message.time.created, allowEntryGrow)
 
   // 收集连续的 tool content 合并渲染；过程折叠时按 scope 拆分
-  const renderItems = useMemo(() => {
+  const scopedItems = useMemo(() => {
     const items = groupContentForRender(message)
     if (processContentScope === 'all' || processContentScope === 'inline') return items
     // 流式未完成：整袋当 process，不拆 final
@@ -606,6 +606,16 @@ const AssistantMessageView = memo(function AssistantMessageView({
     if (processContentScope === 'final') return split.finalItems
     return items
   }, [message, processContentScope])
+
+  // 思考过程显示设为「关闭」：推理条目直接剔除，只含推理的消息不会留下空壳和间距
+  const { reasoningDisplayMode } = useTheme()
+  const renderItems = useMemo(
+    () =>
+      reasoningDisplayMode === 'off'
+        ? scopedItems.filter(item => !(item.type === 'single' && item.content.type === 'reasoning'))
+        : scopedItems,
+    [scopedItems, reasoningDisplayMode],
+  )
 
   // 哪些文本 / 推理块已经结束：后面出现了别的 content。
   // 平滑只属于仍处于「打开」状态的最后一块；块一旦结束就直接显示完整内容，

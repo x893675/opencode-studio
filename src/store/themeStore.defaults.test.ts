@@ -29,6 +29,20 @@ describe('themeStore 默认值', () => {
     expect((await freshStore()).composerSelectorStyle).toBe('icons')
   })
 
+  it('思考过程显示：capsule 与 off 都能在刷新后读回，非法值回落到默认 markdown', async () => {
+    expect((await freshStore()).reasoningDisplayMode).toBe('markdown')
+
+    for (const mode of ['capsule', 'italic', 'off'] as const) {
+      localStorage.setItem('reasoning-display-mode', mode)
+      vi.resetModules()
+      expect((await freshStore()).reasoningDisplayMode).toBe(mode)
+    }
+
+    localStorage.setItem('reasoning-display-mode', 'bogus')
+    vi.resetModules()
+    expect((await freshStore()).reasoningDisplayMode).toBe('markdown')
+  })
+
   it('用户长消息默认折叠', async () => {
     expect((await freshStore()).collapseUserMessages).toBe(true)
   })

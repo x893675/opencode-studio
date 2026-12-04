@@ -2,7 +2,12 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PathAutoIcon, PathUnixIcon, PathWindowsIcon } from '../../../components/Icons'
 import { usePathMode, useTheme } from '../../../hooks'
-import { themeStore, type ReasoningDisplayMode, type CompletedAtFormat, type ComposerSelectorStyle } from '../../../store/themeStore'
+import {
+  themeStore,
+  type ReasoningDisplayMode,
+  type CompletedAtFormat,
+  type ComposerSelectorStyle,
+} from '../../../store/themeStore'
 import { Toggle, SegmentedControl, SettingRow, SettingField, SettingsSection } from './SettingsUI'
 import type { PathMode } from '../../../utils/directoryUtils'
 
@@ -190,6 +195,7 @@ export function ChatSettings() {
                 { value: 'capsule', label: t('chat.capsule') },
                 { value: 'italic', label: t('chat.italic') },
                 { value: 'markdown', label: t('chat.markdown') },
+                { value: 'off', label: t('chat.thinkingOff') },
               ]}
               onChange={v => {
                 setReasoningDisplayMode(v as ReasoningDisplayMode)

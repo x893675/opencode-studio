@@ -118,7 +118,14 @@ export interface StepFinishDisplay {
 
 export type CompletedAtFormat = 'time' | 'dateTime'
 
-export type ReasoningDisplayMode = 'capsule' | 'italic' | 'markdown'
+// off：完全不渲染推理内容（界面上看不到 thinking）
+export type ReasoningDisplayMode = 'capsule' | 'italic' | 'markdown' | 'off'
+
+const REASONING_DISPLAY_MODES: readonly ReasoningDisplayMode[] = ['capsule', 'italic', 'markdown', 'off']
+
+function isReasoningDisplayMode(value: unknown): value is ReasoningDisplayMode {
+  return typeof value === 'string' && (REASONING_DISPLAY_MODES as readonly string[]).includes(value)
+}
 /** 输入框选择器样式：icons=模型/推理/Agent 各自独立图标按钮；seat=DSH 风格汇总菜单（模型 · 推理 · Agent 单入口） */
 export type ComposerSelectorStyle = 'icons' | 'seat'
 
@@ -499,9 +506,7 @@ class ThemeStore {
       savedMarkdownCodeFold === null ? DEFAULT_MARKDOWN_CODE_FOLD_ENABLED : savedMarkdownCodeFold === 'true'
     const savedReasoningDisplay = localStorage.getItem(STORAGE_KEY_REASONING_DISPLAY_MODE)
     const reasoningDisplayMode: ReasoningDisplayMode =
-      savedReasoningDisplay === 'italic' || savedReasoningDisplay === 'markdown'
-        ? savedReasoningDisplay
-        : DEFAULT_REASONING_DISPLAY_MODE
+      isReasoningDisplayMode(savedReasoningDisplay) ? savedReasoningDisplay : DEFAULT_REASONING_DISPLAY_MODE
 
     let stepFinishDisplay = DEFAULT_STEP_FINISH_DISPLAY
     try {
@@ -1801,7 +1806,7 @@ function normalizeThemeBackup(raw: unknown): ThemeBackup {
         : DEFAULT_STEP_FINISH_DISPLAY,
     completedAtFormat: parsed?.completedAtFormat === 'dateTime' ? 'dateTime' : DEFAULT_COMPLETED_AT_FORMAT,
     reasoningDisplayMode:
-      parsed?.reasoningDisplayMode === 'italic' || parsed?.reasoningDisplayMode === 'markdown'
+      isReasoningDisplayMode(parsed?.reasoningDisplayMode)
         ? parsed.reasoningDisplayMode
         : DEFAULT_REASONING_DISPLAY_MODE,
     wideMode: parsed?.wideMode === true,
