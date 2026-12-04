@@ -16,7 +16,6 @@ export function WorkspaceSettings() {
     setManualTerminalTitles,
   } = useTheme()
   const {
-    sidebarFolderRecents,
     sidebarFolderRecentsShowDiff,
     sidebarShowChildSessions,
     terminalCopyOnSelect,
@@ -33,7 +32,11 @@ export function WorkspaceSettings() {
   return (
     <div>
       <SettingsSection title={t('workspace.layout')} description={t('workspace.layoutDesc')}>
-        <SettingRow label={t('appearance.wideMode')} description={t('appearance.wideModeDesc')} onClick={toggleWideMode}>
+        <SettingRow
+          label={t('appearance.wideMode')}
+          description={t('appearance.wideModeDesc')}
+          onClick={toggleWideMode}
+        >
           <Toggle enabled={isWideMode} onChange={toggleWideMode} />
         </SettingRow>
 
@@ -100,17 +103,6 @@ export function WorkspaceSettings() {
       </SettingsSection>
 
       <SettingsSection title={t('workspace.sidebar')} description={t('workspace.sidebarDesc')}>
-        <SettingRow
-          label={t('appearance.folderStyleRecents')}
-          description={t('appearance.folderStyleRecentsDesc')}
-          onClick={() => layoutStore.setSidebarFolderRecents(!sidebarFolderRecents)}
-        >
-          <Toggle
-            enabled={sidebarFolderRecents}
-            onChange={() => layoutStore.setSidebarFolderRecents(!sidebarFolderRecents)}
-          />
-        </SettingRow>
-
         <SettingRow
           label={t('appearance.folderStyleRecentsShowDiff')}
           description={t('appearance.folderStyleRecentsShowDiffDesc')}

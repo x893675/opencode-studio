@@ -3,8 +3,10 @@ import { SidePanel } from './sidebar/SidePanel'
 import { ProjectDialog } from './ProjectDialog'
 import { useMultiServerStore, multiServerStore } from '../../store/multiServerStore'
 import { addServerWorkspace } from '../../utils/serverWorkspaces'
+import { projectsStore } from '../../store/projectsStore'
+import { serverStore } from '../../store/serverStore'
 import { useDirectory } from '../../hooks'
-import { type ApiSession } from '../../api'
+import { getPath, type ApiSession } from '../../api'
 import { useChatViewport } from './chatViewport'
 
 function clampSidebarWidth(width: number, minWidth: number, maxWidth: number) {
@@ -25,7 +27,6 @@ interface SidebarProps {
   onNewSession: () => void
   onOpen: () => void
   onClose: () => void
-  contextLimit?: number
   onOpenSettings?: () => void
   projectDialogOpen?: boolean
   onProjectDialogClose?: () => void
@@ -39,7 +40,6 @@ export const Sidebar = memo(function Sidebar({
   onNewSession,
   onOpen,
   onClose,
-  contextLimit,
   onOpenSettings,
   projectDialogOpen,
   onProjectDialogClose,
@@ -47,7 +47,7 @@ export const Sidebar = memo(function Sidebar({
 }: SidebarProps) {
   const [isProjectDialogOpen, setIsProjectDialogOpen] = useState(false)
   const [projectDialogKey, setProjectDialogKey] = useState(0)
-  const { addDirectory, pathInfo, currentDirectory } = useDirectory()
+  const { addDirectory, setCurrentDirectory, pathInfo, currentDirectory } = useDirectory()
   // 已在项目里时，从当前项目路径起步，方便加相邻目录；否则回落服务器工作目录
   // （v2 的 LocationPublicInfo 没有 home 字段）
   const projectDialogInitialPath = currentDirectory || pathInfo?.directory
@@ -65,17 +65,35 @@ export const Sidebar = memo(function Sidebar({
   const multiServerConfig = useMultiServerStore()
   const handleAddProject = useCallback(
     (path: string) => {
-      if (multiServerConfig.enabled) {
-        // 多服务器模式：写入「焦点服务器」的 saved-directories（与单服务器模式同一套存储）
-        addServerWorkspace(multiServerStore.getFocusedServerId(), path)
-      } else {
-        addDirectory(path)
-      }
+      const serverId = multiServerConfig.enabled
+        ? multiServerStore.getFocusedServerId()
+        : serverStore.getActiveServerId()
+
+      // 多服务器模式：写入「焦点服务器」的 saved-directories（与单服务器模式同一套存储）
+      if (multiServerConfig.enabled) addServerWorkspace(serverId, path)
+      else addDirectory(path)
+      setCurrentDirectory(path)
+
+      // 注册项目（location.get 会让 server persist 项目行）+ 置顶：
+      // 项目自动发现只列「有会话 / 置顶 / 手动添加过」的项目，新打开的空项目
+      // 必须置顶才不会立刻消失。
+      void (async () => {
+        try {
+          const location = await getPath(path, serverId)
+          await projectsStore.refresh(serverId)
+          if (!projectsStore.getSnapshot(serverId).pinned.includes(location.project.id)) {
+            projectsStore.togglePin(serverId, location.project.id)
+          }
+        } catch {
+          // 注册失败不阻塞打开：项目会随第一次会话出现
+        }
+      })()
+
       if (!isOverlay) {
         onOpen()
       }
     },
-    [addDirectory, isOverlay, onOpen, multiServerConfig.enabled],
+    [addDirectory, isOverlay, onOpen, multiServerConfig.enabled, setCurrentDirectory],
   )
 
   const openProjectDialog = useCallback(() => {
@@ -300,7 +318,6 @@ export const Sidebar = memo(function Sidebar({
               isMobile={true}
               isExpanded={true}
               onToggleSidebar={onClose}
-              contextLimit={contextLimit}
               onOpenSettings={onOpenSettings}
             />
           </div>
@@ -325,7 +342,10 @@ export const Sidebar = memo(function Sidebar({
             transition-opacity duration-300
             ${isOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}
           `}
-          style={{ top: 'calc(var(--safe-area-inset-top) + var(--desktop-titlebar-height, 0px))', height: 'calc(100% - var(--safe-area-inset-top) - var(--desktop-titlebar-height, 0px))' }}
+          style={{
+            top: 'calc(var(--safe-area-inset-top) + var(--desktop-titlebar-height, 0px))',
+            height: 'calc(100% - var(--safe-area-inset-top) - var(--desktop-titlebar-height, 0px))',
+          }}
           onClick={handleBackdropClick}
         />
 
@@ -356,7 +376,6 @@ export const Sidebar = memo(function Sidebar({
             isMobile={true}
             isExpanded={true}
             onToggleSidebar={onClose}
-            contextLimit={contextLimit}
             onOpenSettings={onOpenSettings}
           />
         </div>
@@ -393,7 +412,6 @@ export const Sidebar = memo(function Sidebar({
           isMobile={false}
           isExpanded={isOpen}
           onToggleSidebar={handleToggle}
-          contextLimit={contextLimit}
           onOpenSettings={onOpenSettings}
         />
 

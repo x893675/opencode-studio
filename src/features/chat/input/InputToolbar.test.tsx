@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useRef } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ApiAgent } from '../../../api/client'
+import { themeStore } from '../../../store/themeStore'
 import { InputToolbar } from './InputToolbar'
 
 const useIsMobileMock = vi.fn()
@@ -10,8 +11,24 @@ const isTauriMobileMock = vi.fn()
 const openMock = vi.fn()
 const readFileMock = vi.fn()
 const agents: ApiAgent[] = [
-  { id: 'build', name: 'Build', description: 'Build things', mode: 'primary', permissions: [], request: { settings: {}, headers: {}, body: {} }, hidden: false },
-  { id: 'plan', name: 'Plan', description: 'Plan work', mode: 'primary', permissions: [], request: { settings: {}, headers: {}, body: {} }, hidden: false },
+  {
+    id: 'build',
+    name: 'Build',
+    description: 'Build things',
+    mode: 'primary',
+    permissions: [],
+    request: { settings: {}, headers: {}, body: {} },
+    hidden: false,
+  },
+  {
+    id: 'plan',
+    name: 'Plan',
+    description: 'Plan work',
+    mode: 'primary',
+    permissions: [],
+    request: { settings: {}, headers: {}, body: {} },
+    hidden: false,
+  },
 ]
 
 vi.mock('../../../hooks', () => ({
@@ -97,6 +114,9 @@ describe('InputToolbar file selection', () => {
     isTauriMobileMock.mockReturnValue(false)
     openMock.mockReset()
     readFileMock.mockReset()
+    // 选择器默认样式是「汇总菜单」，agent 按钮不在工具栏上直接可见；
+    // 这个文件里的 agent 下拉用例验证的是图标模式，显式钉住它
+    themeStore.setComposerSelectorStyle('icons')
   })
 
   it('always offers the attach control and does not filter the file input by accept', () => {

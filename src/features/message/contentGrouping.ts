@@ -9,6 +9,11 @@ export type ProcessSplit = {
   hasFinal: boolean
 }
 
+/** 分组选项：思考过程关闭时，推理条目要在分组阶段就剔除 */
+export type ContentGroupingOptions = {
+  reasoningVisible?: boolean
+}
+
 // ============================================
 // 渲染条目
 //
@@ -97,13 +102,18 @@ export function messageHasFinalContent(message: SessionMessageInfo): boolean {
  *
  * 规则取自官方 `renderable()`（packages/session-ui/src/timeline/projection.ts）：
  *   - text / reasoning：正文非空白才渲染
+ *   - reasoning：思考过程显示设为「关闭」时不渲染
  *   - tool：始终渲染（解析中的 streaming 工具也要让用户看到正在做什么）
+ *
+ * 可见性只看内容本身、**不看是否在流式**：早期版本在流式期间保留空片段，
+ * 结果每个工具前那段还没收到 delta 的空文本都成了分组边界，工具被拆成
+ * 「读取了 1 个文件」×N；消息一结束空片段被丢弃，又合并成一行，界面就在
+ * 两种形态之间跳。空片段渲染出来是零高度，保留它没有任何视觉收益。
  */
-function isRenderableContent(content: AssistantContent, isStreaming: boolean): boolean {
+function isRenderableContent(content: AssistantContent, options: Required<ContentGroupingOptions>): boolean {
   if (content.type === 'tool') return true
-  if (hasVisibleText(content)) return true
-  // 流式中的空片段保留，避免文字刚到时闪一下
-  return isStreaming
+  if (content.type === 'reasoning' && !options.reasoningVisible) return false
+  return hasVisibleText(content)
 }
 
 /**
@@ -116,20 +126,27 @@ function isRenderableContent(content: AssistantContent, isStreaming: boolean): b
 /** 按消息快照缓存内容分组：长会话里每个 assistant 每帧重算一遍分组纯属浪费 */
 const renderGroupCache = new WeakMap<
   AssistantMessage,
-  { source: AssistantContent[]; length: number; completed: number | undefined; items: RenderItem[] }
+  {
+    source: AssistantContent[]
+    length: number
+    completed: number | undefined
+    reasoningVisible: boolean
+    items: RenderItem[]
+  }
 >()
 
-export function groupContentForRender(message: AssistantMessage): RenderItem[] {
+export function groupContentForRender(message: AssistantMessage, options?: ContentGroupingOptions): RenderItem[] {
+  const resolved: Required<ContentGroupingOptions> = { reasoningVisible: options?.reasoningVisible ?? true }
   const cached = renderGroupCache.get(message)
   if (
     cached &&
     cached.source === message.content &&
     cached.length === message.content.length &&
-    cached.completed === message.time.completed
+    cached.completed === message.time.completed &&
+    cached.reasoningVisible === resolved.reasoningVisible
   ) {
     return cached.items
   }
-  const isStreaming = message.time.completed == null
   const result: RenderItem[] = []
   let toolGroup: ToolEntry[] = []
 
@@ -140,7 +157,7 @@ export function groupContentForRender(message: AssistantMessage): RenderItem[] {
   }
 
   for (const entry of contentEntries(message)) {
-    if (!isRenderableContent(entry.content, isStreaming)) continue
+    if (!isRenderableContent(entry.content, resolved)) continue
 
     if (entry.content.type === 'tool') {
       // todowrite：官方整卡不渲染（session-ui/tool-renderer.tsx:1197）
@@ -158,6 +175,7 @@ export function groupContentForRender(message: AssistantMessage): RenderItem[] {
     source: message.content,
     length: message.content.length,
     completed: message.time.completed,
+    reasoningVisible: resolved.reasoningVisible,
     items: result,
   })
   return result
@@ -165,8 +183,8 @@ export function groupContentForRender(message: AssistantMessage): RenderItem[] {
 
 const processSplitCache = new WeakMap<RenderItem[], ProcessSplit>()
 
-export function getProcessSplit(message: AssistantMessage): ProcessSplit {
-  const items = groupContentForRender(message)
+export function getProcessSplit(message: AssistantMessage, options?: ContentGroupingOptions): ProcessSplit {
+  const items = groupContentForRender(message, options)
   const cached = processSplitCache.get(items)
   if (cached) return cached
   const split = splitProcessRenderItems(items)

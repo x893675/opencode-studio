@@ -1,12 +1,9 @@
 import { useState, useCallback, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react'
-import {
-  createSession as apiCreateSession,
-  deleteSession as apiDeleteSession,
-  getSession,
-} from '../api'
+import { createSession as apiCreateSession, deleteSession as apiDeleteSession, getSession } from '../api'
 import { serverStore } from '../store/serverStore'
 import { pinnedSessionsStore } from '../store/pinnedSessionsStore'
 import { sessionIndexStore } from '../store/sessionIndexStore'
+import { projectsStore } from '../store/projectsStore'
 import { useDirectory } from './useDirectory'
 import { isSameDirectory, normalizeToForwardSlash } from '../utils'
 import { clearSessionRuntimeState } from '../utils/sessionLifecycle'
@@ -67,8 +64,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   // 当前目录在索引里一条都没有、而服务端还有没拉到的页：按目录兜底补一次。
   // 索引只保证最近若干页，旧项目可能整段被挤出；补拉后就有数据了。
-  const needsDirectoryFetch =
-    !!currentDirectory && snapshot.ready && snapshot.hasMore && directorySessions.length === 0
+  const needsDirectoryFetch = !!currentDirectory && snapshot.ready && snapshot.hasMore && directorySessions.length === 0
   useEffect(() => {
     if (!needsDirectoryFetch || !currentDirectory) return
     void sessionIndexStore.ensureDirectory(serverId, currentDirectory)
@@ -149,16 +145,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     } finally {
       setIsLoadingMore(false)
     }
-  }, [
-    isLoadingMore,
-    hasMore,
-    filteredSessions.length,
-    limit,
-    grow,
-    snapshot.hasMore,
-    serverId,
-    currentDirectory,
-  ])
+  }, [isLoadingMore, hasMore, filteredSessions.length, limit, grow, snapshot.hasMore, serverId, currentDirectory])
 
   const createSession = useCallback(
     async (title?: string) => {
@@ -166,6 +153,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const newSession = await apiCreateSession({ title, directory: targetDir })
       // 直接进索引，不等 SSE（新建会话已经是完整元信息）
       if (!newSession.parentID) sessionIndexStore.upsert(serverId, newSession)
+      // 建会话会让 server persist 项目行：强制刷新一次，侧栏立刻能列出这个项目
+      // （ensure 会命中 TTL 缓存，新项目要等一分钟才出现）
+      void projectsStore.refresh(serverId)
       return newSession
     },
     [currentDirectory, serverId],

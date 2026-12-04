@@ -101,7 +101,6 @@ export function SessionList({
     sessionId: null,
   })
 
-
   // 滚动加载
   const handleScroll = useCallback(() => {
     const el = listRef.current
@@ -213,7 +212,12 @@ export function SessionList({
             {hasUnavailablePinned && (
               <div className={`${isEditMode ? 'space-y-0' : 'space-y-0.5'} mt-1`}>
                 {unavailablePinnedEntries.map(entry => (
-                  <UnavailablePinnedSessionItem key={entry.sessionId} entry={entry} density={density} preferTouchUi={preferTouchUi} />
+                  <UnavailablePinnedSessionItem
+                    key={entry.sessionId}
+                    entry={entry}
+                    density={density}
+                    preferTouchUi={preferTouchUi}
+                  />
                 ))}
                 {sessions.length > 0 && <div className="mx-3 my-1.5 h-px bg-border-200/45" />}
               </div>
@@ -286,7 +290,12 @@ export function SessionList({
             {lastAvailablePinnedIndex < 0 && hasUnavailablePinned && (
               <>
                 {unavailablePinnedEntries.map(entry => (
-                  <UnavailablePinnedSessionItem key={entry.sessionId} entry={entry} density={density} preferTouchUi={preferTouchUi} />
+                  <UnavailablePinnedSessionItem
+                    key={entry.sessionId}
+                    entry={entry}
+                    density={density}
+                    preferTouchUi={preferTouchUi}
+                  />
                 ))}
                 {sessions.length > 0 && <div className="mx-3 my-1.5 h-px bg-border-200/45" />}
               </>
@@ -298,8 +307,7 @@ export function SessionList({
               const showPinnedDivider = pinnedDividerAfterIds?.has(session.id)
               const showUnavailableAfter = hasUnavailablePinned && index === lastAvailablePinnedIndex
               const isChecked = selectedSessionIds?.has(session.id) ?? false
-              const prevChecked =
-                isEditMode && index > 0 && (selectedSessionIds?.has(sessions[index - 1].id) ?? false)
+              const prevChecked = isEditMode && index > 0 && (selectedSessionIds?.has(sessions[index - 1].id) ?? false)
               const nextChecked =
                 isEditMode &&
                 index < sessions.length - 1 &&
@@ -341,7 +349,12 @@ export function SessionList({
                   <SessionShellsSlot parentSession={session} serverId={serverId} />
                   {showUnavailableAfter &&
                     unavailablePinnedEntries.map(entry => (
-                      <UnavailablePinnedSessionItem key={entry.sessionId} entry={entry} density={density} preferTouchUi={preferTouchUi} />
+                      <UnavailablePinnedSessionItem
+                        key={entry.sessionId}
+                        entry={entry}
+                        density={density}
+                        preferTouchUi={preferTouchUi}
+                      />
                     ))}
                   {showPinnedDivider && <div className="mx-3 my-1.5 h-px bg-border-200/45" />}
                 </div>
@@ -399,6 +412,8 @@ export interface SessionListItemProps {
   /** 下一项也选中时，去掉下圆角 */
   checkedNext?: boolean
   onToggleCheck?: (options?: { shiftKey?: boolean }) => void
+  /** 跨项目视图的第二行（项目/服务器标识）；只在 minimal 密度下渲染 */
+  subtitle?: React.ReactNode
 }
 
 export function SessionListItem({
@@ -417,6 +432,7 @@ export function SessionListItem({
   checkedPrev = false,
   checkedNext = false,
   onToggleCheck,
+  subtitle,
 }: SessionListItemProps) {
   const { t } = useTranslation(['commands', 'common', 'chat'])
   const [isEditing, setIsEditing] = useState(false)
@@ -605,15 +621,12 @@ export function SessionListItem({
     if (isEditMode || isEditing) {
       return
     }
-    startInternalDrag(
-      e,
-      {
-        kind: 'session',
-        sessionId: session.id,
-        serverId: activeSessionKey ? splitSessionKey(activeSessionKey).serverId : undefined,
-        directory: session.location?.directory,
-      },
-    )
+    startInternalDrag(e, {
+      kind: 'session',
+      sessionId: session.id,
+      serverId: activeSessionKey ? splitSessionKey(activeSessionKey).serverId : undefined,
+      directory: session.location?.directory,
+    })
   }
 
   const isDraggable = !isEditMode && !isEditing
@@ -710,11 +723,15 @@ export function SessionListItem({
               showActions ? 'pr-20' : 'pr-0 group-hover:pr-20'
             }`}
           >
-            <span
-              className="min-w-0 flex-1 truncate text-[length:var(--fs-sm)]"
-              title={displayTitle}
-            >
-              {displayTitle}
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="min-w-0 truncate text-[length:var(--fs-sm)]" title={displayTitle}>
+                {displayTitle}
+              </span>
+              {subtitle && (
+                <span className="flex min-w-0 items-center gap-1 text-[length:var(--fs-xxs)] text-text-400/85">
+                  {subtitle}
+                </span>
+              )}
             </span>
 
             {((hasCostStats && session.cost) || session.time?.updated) && (
@@ -819,9 +836,7 @@ export function SessionListItem({
         >
           <p
             className={`${isCompact ? 'text-[length:var(--fs-md)]' : 'text-[length:var(--fs-base)]'} truncate font-medium ${
-              (isEditMode ? isChecked : isSelected)
-                ? 'text-text-100'
-                : 'text-text-200 group-hover:text-text-100'
+              (isEditMode ? isChecked : isSelected) ? 'text-text-100' : 'text-text-200 group-hover:text-text-100'
             }`}
             title={displayTitle}
           >
@@ -1003,11 +1018,7 @@ export function UnavailablePinnedSessionItem({
     >
       <div
         className={`flex-1 min-w-0 mr-1 ${
-          preferTouchUi
-            ? actionsVisible
-              ? 'mr-8'
-              : ''
-            : 'group-hover:mr-8 transition-[margin] duration-200'
+          preferTouchUi ? (actionsVisible ? 'mr-8' : '') : 'group-hover:mr-8 transition-[margin] duration-200'
         }`}
       >
         <p
@@ -1016,7 +1027,9 @@ export function UnavailablePinnedSessionItem({
         >
           {title}
         </p>
-        <div className={`flex items-center ${isCompact ? 'mt-1' : 'mt-1.5'} h-4 text-[length:var(--fs-xxs)] text-text-500`}>
+        <div
+          className={`flex items-center ${isCompact ? 'mt-1' : 'mt-1.5'} h-4 text-[length:var(--fs-xxs)] text-text-500`}
+        >
           <span>{t('sessions.unavailable')}</span>
         </div>
       </div>
@@ -1048,4 +1061,3 @@ function LoadingSpinner({ size = 'md' }: { size?: 'sm' | 'md' }) {
   const sizeClass = size === 'sm' ? 'w-3 h-3' : 'w-5 h-5'
   return <SpinnerIcon className={`animate-spin text-text-400 ${sizeClass}`} size={size === 'sm' ? 12 : 20} />
 }
-

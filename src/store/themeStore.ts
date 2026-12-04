@@ -118,7 +118,14 @@ export interface StepFinishDisplay {
 
 export type CompletedAtFormat = 'time' | 'dateTime'
 
-export type ReasoningDisplayMode = 'capsule' | 'italic' | 'markdown'
+// off：完全不渲染推理内容（界面上看不到 thinking）
+export type ReasoningDisplayMode = 'capsule' | 'italic' | 'markdown' | 'off'
+
+const REASONING_DISPLAY_MODES: readonly ReasoningDisplayMode[] = ['capsule', 'italic', 'markdown', 'off']
+
+function isReasoningDisplayMode(value: unknown): value is ReasoningDisplayMode {
+  return typeof value === 'string' && (REASONING_DISPLAY_MODES as readonly string[]).includes(value)
+}
 /** 输入框选择器样式：icons=模型/推理/Agent 各自独立图标按钮；seat=DSH 风格汇总菜单（模型 · 推理 · Agent 单入口） */
 export type ComposerSelectorStyle = 'icons' | 'seat'
 
@@ -147,8 +154,8 @@ const DEFAULT_STEP_FINISH_DISPLAY: StepFinishDisplay = {
   duration: true,
   turnDuration: true,
   agent: false,
-  model: false,
-  completedAt: false,
+  model: true,
+  completedAt: true,
 }
 
 const DEFAULT_COMPLETED_AT_FORMAT: CompletedAtFormat = 'time'
@@ -246,7 +253,7 @@ const DEFAULT_ACTIONS_ON_LATEST_ASSISTANT_ONLY = true
 /** 桌面端是否启用输入框上滚收起（移动端始终可用） */
 const DEFAULT_DESKTOP_COLLAPSED_INPUT_DOCK = true
 /** 过程折叠：按用户消息把中间过程收成计时折叠块 */
-const DEFAULT_PROCESS_COLLAPSE_ENABLED = false
+const DEFAULT_PROCESS_COLLAPSE_ENABLED = true
 /** 时间线提示行（模型/agent 切换、移动、技能、指令更新、合成上下文）默认关闭 */
 const DEFAULT_SHOW_TIMELINE_NOTICES = false
 /** 回合文件变更摘要默认关闭 */
@@ -254,7 +261,8 @@ const DEFAULT_SHOW_TURN_DIFF = false
 /** 压缩排队提示默认关闭 */
 const DEFAULT_SHOW_QUEUED_COMPACTION = false
 /** 输入框选择器默认样式：独立图标按钮 */
-const DEFAULT_COMPOSER_SELECTOR_STYLE: ComposerSelectorStyle = 'icons'
+// 默认「汇总菜单」：模型 / 推理 / Agent 收进一个入口，输入框右侧不再挤三个按钮
+const DEFAULT_COMPOSER_SELECTOR_STYLE: ComposerSelectorStyle = 'seat'
 
 export interface ThemeState {
   /** 当前选中的主题风格 ID */
@@ -498,9 +506,7 @@ class ThemeStore {
       savedMarkdownCodeFold === null ? DEFAULT_MARKDOWN_CODE_FOLD_ENABLED : savedMarkdownCodeFold === 'true'
     const savedReasoningDisplay = localStorage.getItem(STORAGE_KEY_REASONING_DISPLAY_MODE)
     const reasoningDisplayMode: ReasoningDisplayMode =
-      savedReasoningDisplay === 'italic' || savedReasoningDisplay === 'markdown'
-        ? savedReasoningDisplay
-        : DEFAULT_REASONING_DISPLAY_MODE
+      isReasoningDisplayMode(savedReasoningDisplay) ? savedReasoningDisplay : DEFAULT_REASONING_DISPLAY_MODE
 
     let stepFinishDisplay = DEFAULT_STEP_FINISH_DISPLAY
     try {
@@ -646,7 +652,9 @@ class ThemeStore {
 
     const savedComposerSelectorStyle = localStorage.getItem(STORAGE_KEY_COMPOSER_SELECTOR_STYLE)
     const composerSelectorStyle: ComposerSelectorStyle =
-      savedComposerSelectorStyle === 'seat' ? 'seat' : DEFAULT_COMPOSER_SELECTOR_STYLE
+      savedComposerSelectorStyle === 'seat' || savedComposerSelectorStyle === 'icons'
+        ? savedComposerSelectorStyle
+        : DEFAULT_COMPOSER_SELECTOR_STYLE
 
     const codeBlockThemeLight = normalizeCodeBlockTheme(
       localStorage.getItem(STORAGE_KEY_CODE_BLOCK_THEME_LIGHT) || DEFAULT_CODE_BLOCK_THEME_LIGHT,
@@ -1798,7 +1806,7 @@ function normalizeThemeBackup(raw: unknown): ThemeBackup {
         : DEFAULT_STEP_FINISH_DISPLAY,
     completedAtFormat: parsed?.completedAtFormat === 'dateTime' ? 'dateTime' : DEFAULT_COMPLETED_AT_FORMAT,
     reasoningDisplayMode:
-      parsed?.reasoningDisplayMode === 'italic' || parsed?.reasoningDisplayMode === 'markdown'
+      isReasoningDisplayMode(parsed?.reasoningDisplayMode)
         ? parsed.reasoningDisplayMode
         : DEFAULT_REASONING_DISPLAY_MODE,
     wideMode: parsed?.wideMode === true,
@@ -1886,7 +1894,9 @@ function normalizeThemeBackup(raw: unknown): ThemeBackup {
         ? parsed.showQueuedCompaction
         : DEFAULT_SHOW_QUEUED_COMPACTION,
     composerSelectorStyle:
-      parsed?.composerSelectorStyle === 'seat' ? 'seat' : DEFAULT_COMPOSER_SELECTOR_STYLE,
+      parsed?.composerSelectorStyle === 'seat' || parsed?.composerSelectorStyle === 'icons'
+        ? parsed.composerSelectorStyle
+        : DEFAULT_COMPOSER_SELECTOR_STYLE,
     codeBlockThemeLight: normalizeCodeBlockTheme(
       typeof parsed?.codeBlockThemeLight === 'string' ? parsed.codeBlockThemeLight : DEFAULT_CODE_BLOCK_THEME_LIGHT,
       DEFAULT_CODE_BLOCK_THEME_LIGHT,

@@ -189,7 +189,6 @@ describe('messageStore（原生 v2 消息）', () => {
     })
   })
 
-
   // ============================================
   // 整条落库
   // ============================================
@@ -739,17 +738,13 @@ describe('messageStore（原生 v2 消息）', () => {
 
   describe('8) 压缩（session.compaction.*）', () => {
     it('started 插入 running 压缩消息，delta 追加到 summary，ended 改写成 completed', () => {
-      messageStore.handleCompactionStarted(
-        { sessionID: SESSION, reason: 'auto', recent: 'recent-context' },
-        { id: 'evt_compact', created: 300 },
-      )
+      messageStore.handleCompactionStarted({ sessionID: SESSION, reason: 'auto' }, { id: 'evt_compact', created: 300 })
 
       expect(messageStore.getSessionState(SESSION)?.messages.at(-1)).toMatchObject({
         id: 'msg_compact',
         type: 'compaction',
         status: 'running',
         summary: '',
-        recent: 'recent-context',
         time: { created: 300 },
       })
 
@@ -758,7 +753,7 @@ describe('messageStore（原生 v2 消息）', () => {
       expect(messageStore.getSessionState(SESSION)?.messages.at(-1)).toMatchObject({ summary: 'summary' })
 
       messageStore.handleCompactionEnded(
-        { sessionID: SESSION, reason: 'auto', text: 'final summary', recent: 'r2' },
+        { sessionID: SESSION, reason: 'auto', text: 'final summary' },
         { id: 'evt_ended', created: 320 },
       )
 
@@ -767,13 +762,12 @@ describe('messageStore（原生 v2 消息）', () => {
         type: 'compaction',
         status: 'completed',
         summary: 'final summary',
-        recent: 'r2',
       })
     })
 
     it('没有 running 压缩时，ended 会新插一条 completed', () => {
       messageStore.handleCompactionEnded(
-        { sessionID: SESSION, reason: 'manual', text: 'late', recent: 'r' },
+        { sessionID: SESSION, reason: 'manual', text: 'late' },
         { id: 'evt_late', created: 400 },
       )
 
@@ -786,10 +780,7 @@ describe('messageStore（原生 v2 消息）', () => {
     })
 
     it('failed 把 running 压缩改写成 failed（id 沿用 running 那条）', () => {
-      messageStore.handleCompactionStarted(
-        { sessionID: SESSION, reason: 'auto', recent: 'r' },
-        { id: 'evt_compact', created: 300 },
-      )
+      messageStore.handleCompactionStarted({ sessionID: SESSION, reason: 'auto' }, { id: 'evt_compact', created: 300 })
       messageStore.handleCompactionFailed({
         sessionID: SESSION,
         reason: 'auto',
@@ -812,12 +803,9 @@ describe('messageStore（原生 v2 消息）', () => {
         createAssistantMessage('message-1', textContent('before compaction'), 2),
       ])
 
-      messageStore.handleCompactionStarted(
-        { sessionID: SESSION, reason: 'auto', recent: '' },
-        { id: 'evt_compact', created: 3 },
-      )
+      messageStore.handleCompactionStarted({ sessionID: SESSION, reason: 'auto' }, { id: 'evt_compact', created: 3 })
       messageStore.handleCompactionEnded(
-        { sessionID: SESSION, reason: 'auto', text: 'summary', recent: '' },
+        { sessionID: SESSION, reason: 'auto', text: 'summary' },
         { id: 'evt_compact_end', created: 4 },
       )
 
@@ -1197,10 +1185,7 @@ describe('会话持有量与闲置回收', () => {
 
   it('getHeldChatSize 按正文量统计，并按体积排序', () => {
     messageStore.setMessages('s-small', [createUserMessage('u1')])
-    messageStore.setMessages('s-big', [
-      createUserMessage('u1'),
-      createAssistantMessage('a1', textContent('xxxxx'), 1),
-    ])
+    messageStore.setMessages('s-big', [createUserMessage('u1'), createAssistantMessage('a1', textContent('xxxxx'), 1)])
 
     const held = messageStore.getHeldChatSize()
 

@@ -129,6 +129,9 @@ export const ReasoningPartView = memo(function ReasoningPartView({
 
   if (!hasContent) return null
 
+  // 用户选择完全关闭思考过程显示：不渲染任何节点（不留空行和间距）
+  if (reasoningDisplayMode === 'off') return null
+
   if (reasoningDisplayMode === 'italic' || reasoningDisplayMode === 'markdown') {
     const isMarkdownMode = reasoningDisplayMode === 'markdown'
     const shouldUseToggle = isPartStreaming || hasLineBreak || summaryOverflow

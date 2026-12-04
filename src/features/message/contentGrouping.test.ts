@@ -44,12 +44,65 @@ describe('contentGrouping', () => {
     expect(items[0].tools.map(entry => entry.content.name)).toEqual(['read', 'bash'])
   })
 
-  it('流式中的空文本片段保留，结束后丢弃', () => {
+  it('空文本片段不渲染，流式与完成后分组一致', () => {
     const streaming = assistant([text('hello'), text('   ')])
-    expect(groupContentForRender(streaming)).toHaveLength(2)
-
     const completed = assistant([text('hello'), text('   ')], 10)
+
+    expect(groupContentForRender(streaming)).toHaveLength(1)
     expect(groupContentForRender(completed)).toHaveLength(1)
+  })
+
+  it('流式中的空片段不打断工具分组，结束后也不合并', () => {
+    // 真实流式形态：每个工具前都有一段还没收到 delta 的空文本
+    const content = [tool('read'), text(''), tool('read'), text(''), tool('grep')]
+    const streaming = assistant(content)
+    const completed = assistant(content, 10)
+
+    const groupOf = (message: AssistantMessage) => {
+      const items = groupContentForRender(message)
+      expect(items).toHaveLength(1)
+      if (items[0]?.type !== 'tool-group') throw new Error('expected tool group')
+      return items[0].tools.length
+    }
+
+    expect(groupOf(streaming)).toBe(3)
+    expect(groupOf(completed)).toBe(3)
+  })
+
+  it('空白推理片段同样不打断工具分组', () => {
+    const content = [tool('read'), reasoning(''), tool('read')]
+    const streaming = assistant(content)
+    const completed = assistant(content, 10)
+
+    expect(groupContentForRender(streaming)).toHaveLength(1)
+    expect(groupContentForRender(completed)).toHaveLength(1)
+  })
+
+  it('思考过程关闭时，推理不隔断工具分组', () => {
+    const message = assistant([tool('read'), reasoning('思考'), tool('read')], 10)
+
+    const items = groupContentForRender(message, { reasoningVisible: false })
+
+    expect(items).toHaveLength(1)
+    if (items[0]?.type !== 'tool-group') throw new Error('expected tool group')
+    expect(items[0].tools).toHaveLength(2)
+  })
+
+  it('思考过程开启时，有正文的推理仍然隔断工具分组', () => {
+    const message = assistant([tool('read'), reasoning('思考'), tool('read')], 10)
+
+    const items = groupContentForRender(message, { reasoningVisible: true })
+
+    expect(items.map(item => item.type)).toEqual(['tool-group', 'single', 'tool-group'])
+  })
+
+  it('思考过程关闭只影响分组，不改变最终回答的拆分', () => {
+    const message = assistant([tool('read'), reasoning('思考'), text('答案')], 10)
+
+    const split = getProcessSplit(message, { reasoningVisible: false })
+
+    expect(split.finalItems).toHaveLength(1)
+    expect(split.processItems).toHaveLength(1)
   })
 
   it('同一快照复用分组结果，内容变化后重建', () => {
@@ -61,6 +114,14 @@ describe('contentGrouping', () => {
     const rebuilt = groupContentForRender(message)
     expect(rebuilt).not.toBe(first)
     expect(rebuilt).toHaveLength(2)
+  })
+
+  it('思考过程开关变化时重建分组结果', () => {
+    const message = assistant([tool('read'), reasoning('思考'), tool('read')], 10)
+
+    expect(groupContentForRender(message)).toHaveLength(3)
+    expect(groupContentForRender(message, { reasoningVisible: false })).toHaveLength(1)
+    expect(groupContentForRender(message)).toHaveLength(3)
   })
 
   it('尾部连续文本划成最终回答，其余进过程', () => {

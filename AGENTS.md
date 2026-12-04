@@ -2,7 +2,7 @@
 
 ## 开发与验证
 
-- 统一使用 pnpm，不使用 npm/npx；`packageManager` 固定 pnpm 10.34.9，安装用 `pnpm install --frozen-lockfile`。Node 版本见 `.tool-versions`（22.22.0）。`@opencode/client` 固定为 2.0.21，新版 SDK 的消息字段不兼容，升级需单独适配。
+- 统一使用 pnpm，不使用 npm/npx；`packageManager` 固定 pnpm 10.34.9，安装用 `pnpm install --frozen-lockfile`。Node 版本见 `.tool-versions`（22.22.0）。`@opencode/client` 固定为 2.4.4，消息 / 工具 / 推理 / 压缩等片段的状态字段统一为 `native`（不再有 `providerState`/`state`/`resultState`），升级需单独适配。
 - `pnpm run dev` 启动 Vite；实际后端需另行运行 OpenCode **v2** 的 `opencode serve`（默认 `127.0.0.1:4096`）。前端默认 API 地址见 `src/constants/api.ts`，不要假定所有请求都经过 Vite 代理。
 - `pnpm run validate` 依次执行 typecheck → lint → test:run → build；格式另外用 `pnpm run format:check`。CI 的 `.github/workflows/validate.yml` 还检查独立 Rust router。
 - 单测用 `pnpm run test:run src/api/sdk.test.ts`，可追加 `-t '测试名称'`；`pnpm test` 默认是 watch 模式。Vitest 使用 jsdom，DOM/storage polyfill 和 i18n 初始化在 `src/test/setup.ts`。

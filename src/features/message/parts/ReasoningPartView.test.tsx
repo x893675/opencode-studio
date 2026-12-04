@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ReasoningPartView } from './ReasoningPartView'
 import type { AssistantReasoning } from '../../../types/api/message'
 
-let mockReasoningDisplayMode: 'italic' | 'markdown' | 'capsule' = 'italic'
+let mockReasoningDisplayMode: 'italic' | 'markdown' | 'capsule' | 'off' = 'italic'
 
 vi.mock('../../../hooks', () => ({
   useDelayedRender: (show: boolean) => show,
@@ -93,6 +93,16 @@ describe('ReasoningPartView', () => {
     const markdown = screen.getAllByTestId('markdown-content')[0]
     expect(markdown).toHaveTextContent('First line with **bold**')
     expect(markdown).not.toHaveTextContent('Second line')
+  })
+
+  it('renders nothing when reasoning display is off', () => {
+    mockReasoningDisplayMode = 'off'
+
+    const part = createReasoning('hidden thoughts\nsecond line', { created: 1, completed: 100 })
+    const { container } = render(<ReasoningPartView part={part} partID="message-1:reasoning:0" isStreaming={false} />)
+
+    expect(container).toBeEmptyDOMElement()
+    expect(screen.queryByText(/hidden thoughts/)).not.toBeInTheDocument()
   })
 
   it('renders single-line content without toggle button', () => {

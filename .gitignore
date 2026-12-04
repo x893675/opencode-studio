@@ -29,6 +29,10 @@ src-router/target/
 # Generated material icons (copied from node_modules at postinstall)
 public/material-icons/
 
+# 设计文档 / 交互原型：本地维护，不进版本控制
+docs/plans/
+docs/prototypes/
+
 # Editor directories and files
 .zed/*
 .vscode/*

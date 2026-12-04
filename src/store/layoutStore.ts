@@ -120,7 +120,6 @@ interface LayoutState {
 
   // 侧边栏
   sidebarExpanded: boolean
-  sidebarFolderRecents: boolean
   sidebarFolderRecentsShowDiff: boolean
   sidebarShowChildSessions: boolean
 
@@ -144,7 +143,6 @@ type Subscriber = () => void
 
 const STORAGE_KEY_WAKE_LOCK = 'opencode-wake-lock'
 const STORAGE_KEY_SIDEBAR = 'opencode-sidebar-expanded'
-const STORAGE_KEY_SIDEBAR_FOLDER_RECENTS = 'opencode-sidebar-folder-recents'
 const STORAGE_KEY_SIDEBAR_FOLDER_RECENTS_SHOW_DIFF = 'opencode-sidebar-folder-recents-show-diff'
 const STORAGE_KEY_SIDEBAR_SHOW_CHILD_SESSIONS = 'opencode-sidebar-show-child-sessions'
 const STORAGE_KEY_PANEL_LAYOUT = 'opencode-panel-layout'
@@ -332,7 +330,6 @@ export class LayoutStore {
       right: 'files',
     },
     sidebarExpanded: true,
-    sidebarFolderRecents: false,
     sidebarFolderRecentsShowDiff: true,
     sidebarShowChildSessions: false,
     rightPanelOpen: false,
@@ -418,11 +415,6 @@ export class LayoutStore {
       const savedSidebar = localStorage.getItem(STORAGE_KEY_SIDEBAR)
       if (savedSidebar !== null) {
         this.state.sidebarExpanded = savedSidebar !== 'false'
-      }
-
-      const savedFolderRecents = localStorage.getItem(STORAGE_KEY_SIDEBAR_FOLDER_RECENTS)
-      if (savedFolderRecents !== null) {
-        this.state.sidebarFolderRecents = savedFolderRecents === 'true'
       }
 
       const savedFolderRecentsShowDiff = localStorage.getItem(STORAGE_KEY_SIDEBAR_FOLDER_RECENTS_SHOW_DIFF)
@@ -511,17 +503,6 @@ export class LayoutStore {
     this.state.sidebarExpanded = expanded
     try {
       localStorage.setItem(STORAGE_KEY_SIDEBAR, String(expanded))
-    } catch {
-      // ignore
-    }
-    this.notify()
-  }
-
-  setSidebarFolderRecents(enabled: boolean) {
-    if (this.state.sidebarFolderRecents === enabled) return
-    this.state.sidebarFolderRecents = enabled
-    try {
-      localStorage.setItem(STORAGE_KEY_SIDEBAR_FOLDER_RECENTS, String(enabled))
     } catch {
       // ignore
     }
@@ -1216,7 +1197,6 @@ export const layoutStore = new LayoutStore()
 
 export interface LayoutBackup {
   sidebarExpanded: boolean
-  sidebarFolderRecents: boolean
   sidebarFolderRecentsShowDiff: boolean
   sidebarShowChildSessions: boolean
   wakeLock: boolean
@@ -1260,7 +1240,6 @@ export function exportLayoutBackup(): LayoutBackup {
 
   return {
     sidebarExpanded: state.sidebarExpanded,
-    sidebarFolderRecents: state.sidebarFolderRecents,
     sidebarFolderRecentsShowDiff: state.sidebarFolderRecentsShowDiff,
     sidebarShowChildSessions: state.sidebarShowChildSessions,
     wakeLock: state.wakeLock,
@@ -1291,7 +1270,6 @@ export function importLayoutBackup(raw: unknown): void {
       : null
 
   localStorage.setItem(STORAGE_KEY_SIDEBAR, String(parsed?.sidebarExpanded === true))
-  localStorage.setItem(STORAGE_KEY_SIDEBAR_FOLDER_RECENTS, String(parsed?.sidebarFolderRecents === true))
   localStorage.setItem(
     STORAGE_KEY_SIDEBAR_FOLDER_RECENTS_SHOW_DIFF,
     String(parsed?.sidebarFolderRecentsShowDiff !== false),
