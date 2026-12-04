@@ -101,4 +101,68 @@ describe('useSessionStats', () => {
     rerender()
     expect(result.current).toBe(first)
   })
+
+  it('指定 sessionId 时读该会话，不再跟随 focused session', async () => {
+    messageStore.setMessages('session-1', [
+      createAssistantMessage('assistant-1', 1, 'focused', {
+        input: 100,
+        output: 20,
+        reasoning: 0,
+        cache: { read: 0, write: 0 },
+      }),
+    ])
+    messageStore.setMessages('session-2', [
+      createAssistantMessage('assistant-2', 1, 'other pane', {
+        input: 50000,
+        output: 4000,
+        reasoning: 0,
+        cache: { read: 0, write: 0 },
+      }),
+    ])
+    await flushFrames()
+
+    const { result } = renderHook(() => useSessionStats(200000, 'session-2'))
+
+    expect(result.current.contextUsed).toBe(54000)
+  })
+
+  it('未指定 sessionId 时保持跟随 focused session', async () => {
+    messageStore.setMessages('session-1', [
+      createAssistantMessage('assistant-1', 1, 'focused', {
+        input: 800,
+        output: 200,
+        reasoning: 0,
+        cache: { read: 0, write: 0 },
+      }),
+    ])
+    messageStore.setMessages('session-2', [
+      createAssistantMessage('assistant-2', 1, 'other pane', {
+        input: 50000,
+        output: 4000,
+        reasoning: 0,
+        cache: { read: 0, write: 0 },
+      }),
+    ])
+    await flushFrames()
+
+    const { result } = renderHook(() => useSessionStats(200000))
+
+    expect(result.current.contextUsed).toBe(1000)
+  })
+
+  it('显式传 null（新会话）时不回落到 focused 的用量', async () => {
+    messageStore.setMessages('session-1', [
+      createAssistantMessage('assistant-1', 1, 'focused', {
+        input: 800,
+        output: 200,
+        reasoning: 0,
+        cache: { read: 0, write: 0 },
+      }),
+    ])
+    await flushFrames()
+
+    const { result } = renderHook(() => useSessionStats(200000, null))
+
+    expect(result.current.contextUsed).toBe(0)
+  })
 })

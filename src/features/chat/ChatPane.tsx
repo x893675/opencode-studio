@@ -1224,6 +1224,7 @@ export const ChatPane = memo(function ChatPane({
           rootPath={effectiveDirectory}
           sessionId={routeSessionId}
           serverId={paneServerId}
+          contextLimit={contextLimit}
           revertedText={revertedMessage?.text}
           revertedAttachments={revertedMessage?.attachments}
           composerDraft={composerDraft}

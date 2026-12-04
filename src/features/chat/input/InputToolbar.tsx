@@ -4,6 +4,7 @@ import { ChevronDownIcon, SendIcon, StopIcon, PaperclipIcon, AgentIcon, Thinking
 import { DropdownMenu, MenuItem, IconButton, AnimatedPresence } from '../../../components/ui'
 import { ModelSelector, type ModelSelectorHandle } from '../ModelSelector'
 import { ComposerSeatMenu } from './ComposerSeatMenu'
+import { ContextMeter } from './ContextMeter'
 import { useChatViewport } from '../chatViewport'
 import { useTheme } from '../../../hooks/useTheme'
 import { getModelKey } from '../../../utils/modelUtils'
@@ -52,6 +53,11 @@ interface InputToolbarProps {
   // 输入框容器 ref，用于约束菜单边界
   inputContainerRef?: React.RefObject<HTMLDivElement | null>
   modelSelectorRef?: React.RefObject<ModelSelectorHandle | null>
+
+  /** 上下文占用：显示在附件按钮左侧，传了 onOpenContextDetails 才出现 */
+  sessionId?: string | null
+  contextLimit?: number
+  onOpenContextDetails?: () => void
 }
 
 export function InputToolbar({
@@ -78,6 +84,9 @@ export function InputToolbar({
   modelsLoading = false,
   inputContainerRef,
   modelSelectorRef,
+  sessionId,
+  contextLimit,
+  onOpenContextDetails,
 }: InputToolbarProps) {
   const { t } = useTranslation(['chat', 'common'])
   const { presentation } = useChatViewport()
@@ -549,6 +558,16 @@ export function InputToolbar({
             {busyDelivery === 'steer' ? t('inputToolbar.steer') : t('inputToolbar.followUp')}
           </button>
         </AnimatedPresence>
+        {/* 上下文占用：附件左侧，紧贴输入动作但不与发送按钮同组 */}
+        {onOpenContextDetails && (
+          <ContextMeter
+            sessionId={sessionId}
+            contextLimit={contextLimit}
+            compact={isCompact}
+            onOpenDetails={onOpenContextDetails}
+            className="h-8 w-8 justify-center"
+          />
+        )}
         <AnimatedPresence show={true}>
           <>
             {/* 浏览器模式下的隐藏文件输入（不设 accept：任意文件都可上传，Issue #182） */}

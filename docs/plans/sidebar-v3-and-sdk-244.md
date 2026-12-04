@@ -499,3 +499,31 @@ node scripts/i18n-key-audit.mjs  ✅ 仅剩 2 条既有缺失（chat:inputArea.*
 - 取「最近 7 天」而不是自然周：周一会把列表塌成当天一条；滚动窗口也让「本周」分组边界和折叠边界用同一个常量（`allSessionBucket` 复用 `recentCutoff`），被折叠的行一定落在「更早」。
 - 原来的「项目下默认 6 条」被时间窗口取代（`COLLAPSED_SESSION_COUNT` 与 `sidebar.showMoreChats` 一起删除）：两个嵌套的折叠门只会让人多点两次。
 - 置顶项目不参与窗口：置顶是显式意图，被时间挡住等于置顶失效。
+
+## D.7 上下文占用从侧栏移到会话页（2026-12-04 追加）
+
+侧栏底部原本是一个按钮里塞了两件事：**会话级**的上下文环形进度（`75.7k / 1.0M · 8%`）和**全局**的「外观 / 宽屏 / 分享 / 设置 / 连接状态」菜单。在全局导航区的底端放会话指标既突兀，又让「点开其实是系统设置」成为预期外的结果；没有会话时还要显示一个 `0%` 的空环。
+
+| 位置           | 改前                                                  | 改后                                                                     |
+| -------------- | ----------------------------------------------------- | ------------------------------------------------------------------------ |
+| 侧栏底部       | 环形进度 + `75.7k / 1.0M` + `8%`，点击开设置菜单      | 只有 `⚙ 设置`（右下角小点是连接状态），菜单里去掉了「上下文用量」块     |
+| 会话页输入框   | —                                                     | 工具栏右侧、附件按钮左侧一个小环 + 百分比，点击开上下文详情              |
+| 阈值           | 70% 黄 / 90% 红（侧栏环）                             | 同上，平时低对比度灰字，接近上限才自我强调                               |
+
+- 位置选在输入框工具栏右侧、**附件按钮左侧**：紧贴输入动作，但不和发送按钮同组（避免误认成发送态）。
+- 无消息时 `ContextMeter` 返回 null，连按钮一起不渲染，工具栏不会留空位。
+- `ContextMeter`（`src/features/chat/input/ContextMeter.tsx`）没有消息时整块不渲染，不再出现 `0%`；窄屏只留环。
+- `useSessionStats(contextLimit, sessionId?)` 支持按会话取值：**分屏下每个 pane 必须显示自己的用量**，不能统一跟 focused pane 走。`undefined` = 跟随 focused（保留旧调用语义），`null` = 明确「新会话，没有会话」，不回退到 focused。
+- `contextLimit` 改为从 `ChatPane`（`currentModel?.limit?.context`）直接传给 `InputBox`，原先 `App → Sidebar → SidePanel → SidebarFooter` 那条透传链整条删除。
+- `ContextDetailsDialog` 增加可选 `sessionId`，从输入框打开时看的是当前 pane 的会话。
+
+测试：`ContextMeter.test.tsx`（7）、`InputFooter.test.tsx`（3）、`SidebarFooter.test.tsx`（3）、`useSessionStats.test.tsx` 新增 3 条（其中「指定 sessionId」「显式 null 不回退」在旧实现上会失败）。
+
+## D.8 祖先目录项目抢「当前项目」（2026-12-04 追加）
+
+home 目录被当成项目后（`/Users/zhuxiaowei`），它与真正在用的项目 `/Users/zhuxiaowei/work/github/opencode-studio` 都满足 `projectContainsDirectory`，于是**两行同时高亮、同时自动展开**，而且 home 还永远跳过 7 天窗口常驻列表顶部。
+
+修法：多个项目根都包含 `currentDirectory` 时，**只认路径最深（最长）的那个**。`ServerProjects` 里算出唯一的 `currentProjectKey`，`ProjectGroup` 的高亮与自动展开、`visibleProjects` 的窗口豁免都用它。
+
+- 子目录场景不受影响：在 `/w/proj/src/features` 开会话，`/w/proj` 仍是唯一的当前项目。
+- 测试：`ProjectsPane.test.tsx` 新增 3 条（祖先不抢高亮、子目录仍归父项目、窗口豁免只给最深命中），前两条在旧实现上失败。

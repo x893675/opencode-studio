@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Dialog } from '../../../components/ui'
 import { CodeBlock } from '../../../components/CodeBlock'
 import { ChevronDownIcon, ChevronUpIcon, CpuIcon, DollarSignIcon } from '../../../components/Icons'
-import { useCurrentSessionId, useMessages } from '../../../store'
+import { useCurrentSessionId, useMessages, useSessionState } from '../../../store'
 import { useSessionStats, formatTokens, formatCost } from '../../../hooks'
 import {
   isAssistantMessage,
@@ -16,6 +16,8 @@ interface ContextDetailsDialogProps {
   isOpen: boolean
   onClose: () => void
   contextLimit: number
+  /** 指定会话；缺省回落到 focused pane（侧栏时期的调用语义） */
+  sessionId?: string | null
 }
 
 /** v2 的 token 用量形状（`AssistantMessage.tokens`） */
@@ -44,22 +46,29 @@ function Stat({ label, value }: { label: string; value: string }) {
   )
 }
 
-export function ContextDetailsDialog({ isOpen, onClose, contextLimit }: ContextDetailsDialogProps) {
+export function ContextDetailsDialog({ isOpen, onClose, contextLimit, sessionId }: ContextDetailsDialogProps) {
   const { t } = useTranslation(['chat', 'common'])
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} title={t('contextDetails.context')} width={900} className="w-full">
       {/* 关闭时不挂 body，避免 useMessages / stats 在流式时空转 */}
-      {isOpen ? <ContextDetailsBody contextLimit={contextLimit} /> : null}
+      {isOpen ? <ContextDetailsBody contextLimit={contextLimit} sessionId={sessionId} /> : null}
     </Dialog>
   )
 }
 
-function ContextDetailsBody({ contextLimit }: { contextLimit: number }) {
+const EMPTY_MESSAGES: SessionMessageInfo[] = []
+
+function ContextDetailsBody({ contextLimit, sessionId }: { contextLimit: number; sessionId?: string | null }) {
   const { t } = useTranslation(['chat', 'common'])
-  const sessionId = useCurrentSessionId()
-  const messages = useMessages()
-  const stats = useSessionStats(contextLimit)
+  const focusedSessionId = useCurrentSessionId()
+  const focusedMessages = useMessages()
+  const explicitSessionId = sessionId ?? null
+  const explicitState = useSessionState(explicitSessionId)
+  const resolvedSessionId = explicitSessionId ?? focusedSessionId
+  // 显式指定会话时读该会话，否则沿用 focused pane（两个钩子都会调用，保持 hook 顺序）
+  const messages = explicitSessionId ? (explicitState?.messages ?? EMPTY_MESSAGES) : focusedMessages
+  const stats = useSessionStats(contextLimit, resolvedSessionId)
 
   const [expandedId, setExpandedId] = useState<string | null>(null)
 
@@ -101,7 +110,7 @@ function ContextDetailsBody({ contextLimit }: { contextLimit: number }) {
     <>
       <div className="flex flex-col gap-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Stat label={t('contextDetails.session')} value={sessionId || '—'} />
+          <Stat label={t('contextDetails.session')} value={resolvedSessionId || '—'} />
           <Stat
             label={t('contextDetails.messages')}
             value={`${counts.all} (user ${counts.user}, assistant ${counts.assistant})`}

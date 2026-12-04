@@ -15,6 +15,7 @@ import { getCommands } from '../../api/command'
 import { InputToolbar } from './input/InputToolbar'
 import type { ModelSelectorHandle } from './ModelSelector'
 import { InputFooter } from './input/InputFooter'
+import { ContextDetailsDialog } from './sidebar/ContextDetailsDialog'
 import { FloatingActions, CollapsedCapsule } from './input/InputActions'
 import { useMobileCollapse } from './input/useMobileCollapse'
 import { useAndroidImeSafeTextarea } from './input/useAndroidImeSafeTextarea'
@@ -194,6 +195,8 @@ export interface InputBoxProps {
   sessionId?: string | null
   /** pane 绑定的服务器 id（附件上传目标；缺省回落到活动服务器） */
   serverId?: string
+  /** 当前模型上下文窗口（上下文占用指示器用；缺省 200k） */
+  contextLimit?: number
   // Undo/Redo
   revertedText?: string
   revertedAttachments?: Attachment[]
@@ -264,6 +267,7 @@ function InputBoxComponent({
   rootPath = '',
   sessionId,
   serverId: serverIdProp,
+  contextLimit,
   revertedText,
   revertedAttachments,
   composerDraft,
@@ -515,6 +519,9 @@ function InputBoxComponent({
   const [composerMaxHeight, setComposerMaxHeight] = useState(280)
   const [inputContainerMaxHeight, setInputContainerMaxHeight] = useState(240)
   const [textareaMaxHeight, setTextareaMaxHeight] = useState(180)
+  const [contextDetailsOpen, setContextDetailsOpen] = useState(false)
+  const openContextDetails = useCallback(() => setContextDetailsOpen(true), [])
+  const closeContextDetails = useCallback(() => setContextDetailsOpen(false), [])
 
   // 附件横向轨道
   const {
@@ -2126,6 +2133,9 @@ function InputBoxComponent({
                       modelsLoading={modelsLoading}
                       inputContainerRef={inputContainerRef}
                       modelSelectorRef={modelSelectorRef}
+                      sessionId={sessionId}
+                      contextLimit={contextLimit}
+                      onOpenContextDetails={openContextDetails}
                     />
                   </div>
                 </div>
@@ -2151,6 +2161,13 @@ function InputBoxComponent({
             backgroundMoving={backgroundMoving}
           />
         </div>
+
+        <ContextDetailsDialog
+          isOpen={contextDetailsOpen}
+          onClose={closeContextDetails}
+          contextLimit={contextLimit ?? 200000}
+          sessionId={sessionId}
+        />
       </div>
     </div>
   )

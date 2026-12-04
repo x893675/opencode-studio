@@ -53,7 +53,6 @@ interface SidePanelProps {
   isMobile?: boolean
   isExpanded?: boolean
   onToggleSidebar: () => void
-  contextLimit?: number
   onOpenSettings?: () => void
 }
 
@@ -77,7 +76,6 @@ export function SidePanel({
   isMobile = false,
   isExpanded = true,
   onToggleSidebar,
-  contextLimit = 200000,
   onOpenSettings,
 }: SidePanelProps) {
   const { t } = useTranslation(['chat', 'common'])
@@ -1119,12 +1117,7 @@ export function SidePanel({
       {!showLabels && <div className="flex-1" />}
 
       {/* ===== Footer ===== */}
-      <SidebarFooter
-        showLabels={showLabels}
-        connectionState={connectionDisplay}
-        contextLimit={contextLimit}
-        onOpenSettings={onOpenSettings}
-      />
+      <SidebarFooter showLabels={showLabels} connectionState={connectionDisplay} onOpenSettings={onOpenSettings} />
 
       {/* 批量删除会话确认弹窗 */}
       <ConfirmDialog
