@@ -1,14 +1,12 @@
 import { useCallback, useMemo, useState, useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { SessionList } from '../../sessions'
-import { FolderRecentList } from './FolderRecentList'
-import { MultiServerFolderList } from './MultiServerFolderList'
+import { ProjectsPane } from './ProjectsPane'
 import { SearchResults } from './SearchResults'
 import { SessionShellsSlot } from './SessionShellsSlot'
 import { shellInventoryStore, useShellActiveSessionIds } from '../../../store/shellInventoryStore'
 import { useMultiServerStore, multiServerStore } from '../../../store/multiServerStore'
+import { projectsStore } from '../../../store/projectsStore'
 import { useServerStore } from '../../../hooks/useServerStore'
-import { getProjectGroupIdentity } from './projectGrouping'
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog'
 import { ActiveSessionItem } from './ActiveSessionItem'
 import { NotificationItem } from './NotificationItem'
@@ -30,22 +28,16 @@ import {
   CheckIcon,
 } from '../../../components/Icons'
 import { useDirectory, useKeybindingLabel, useVcsInfo } from '../../../hooks'
+import { useProjects, type ProjectNode } from '../../../hooks/useProjects'
 import { useSessionContext } from '../../../contexts/useSessionContext'
 import { useLayoutStore, childSessionStore } from '../../../store'
 import { useBusySessions, useBusyCount, type ActiveSessionEntry } from '../../../store/activeSessionStore'
 import { notificationStore, useNotifications, useUnreadNotificationCount } from '../../../store/notificationStore'
 import { pinnedSessionsStore } from '../../../store/pinnedSessionsStore'
 import { serverStore } from '../../../store/serverStore'
-import { readServerWorkspaces, addServerWorkspace } from '../../../utils/serverWorkspaces'
-import { subscribePerServerStorageVersion, getStorageVersion } from '../../../utils/perServerStorage'
 import type { NotificationEntry } from '../../../store/notificationStore'
-import {
-  updateSession,
-  deleteSession as apiDeleteSession,
-  getSession,
-  type ApiSession,
-} from '../../../api'
-import { getDirectoryName, isSameDirectory, normalizeToForwardSlash } from '../../../utils'
+import { updateSession, deleteSession as apiDeleteSession, getSession, type ApiSession } from '../../../api'
+import { isSameDirectory, normalizeToForwardSlash } from '../../../utils'
 import { healthToConnectionDisplay } from '../../../utils/connectionDisplay'
 import { createSessionPlaceholder } from '../../../utils/sessionPlaceholder'
 import { makeSessionKey, splitSessionKey } from '../../../utils/sessionKey'
@@ -70,14 +62,6 @@ interface SidePanelProps {
   onOpenSettings?: () => void
 }
 
-interface ProjectItem {
-  id: string
-  worktree: string
-  name: string
-  canReorder?: boolean
-  reorderPath?: string
-}
-
 function getSelectionRange(visibleIds: string[], anchorId: string, targetId: string) {
   const startIndex = visibleIds.indexOf(anchorId)
   const endIndex = visibleIds.indexOf(targetId)
@@ -87,12 +71,6 @@ function getSelectionRange(visibleIds: string[], anchorId: string, targetId: str
   const from = Math.min(startIndex, endIndex)
   const to = Math.max(startIndex, endIndex)
   return visibleIds.slice(from, to + 1)
-}
-
-function findProjectGroupForDirectory(projects: ProjectItem[], directory: string) {
-  return projects.find(
-    project => isSameDirectory(project.id, directory) || isSameDirectory(project.worktree, directory),
-  )
 }
 
 export function SidePanel({
@@ -108,15 +86,7 @@ export function SidePanel({
   onOpenSettings,
 }: SidePanelProps) {
   const { t } = useTranslation(['chat', 'common'])
-  const {
-    currentDirectory,
-    savedDirectories,
-    setCurrentDirectory,
-    removeDirectory,
-    addDirectory,
-    reorderDirectories,
-    recentProjects,
-  } = useDirectory()
+  const { currentDirectory, setCurrentDirectory } = useDirectory()
   // 多服务器订阅模式配置
   const multiServerConfig = useMultiServerStore()
   // 多服务器模式：Git/路径信息跟随「焦点服务器」（焦点缺省 = 活动服务器）
@@ -131,35 +101,15 @@ export function SidePanel({
     currentDirectory,
     catalogServerId,
   )
-  const { sidebarFolderRecents, sidebarShowChildSessions } = useLayoutStore()
-  // per-server storage 版本（添加/排序工作区时刷新项目选择器；版本号递增触发重渲染）
-  const storageVersionSnapshot = useSyncExternalStore(
-    subscribePerServerStorageVersion,
-    getStorageVersion,
-    getStorageVersion,
-  )
+  const { sidebarShowChildSessions } = useLayoutStore()
   const subscribedServerIds = useMemo(() => {
     // 白名单精确生效：只展示用户在设置里勾选的服务器（且已注册进 serverStore）
     return multiServerConfig.subscribedServerIds.filter(id => registryServers.some(s => s.id === id))
   }, [multiServerConfig.subscribedServerIds, registryServers])
   // 多服务器列表按复合 key（serverId::sessionId）比较，避免跨服务器同名 session 串高亮
   const multiServerSelectedSessionKey = selectedSessionId
-  const [globalFolderIndex, setGlobalFolderIndex] = useState<number>(() => {
-    const saved = localStorage.getItem('opencode-sidebar-global-folder-index')
-    const parsed = saved ? Number.parseInt(saved, 10) : 0
-    return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0
-  })
-  const normalizedCurrentDirectory = useMemo(
-    () => (currentDirectory ? normalizeToForwardSlash(currentDirectory) : undefined),
-    [currentDirectory],
-  )
-  const [projectDeleteConfirm, setProjectDeleteConfirm] = useState<{ isOpen: boolean; projectId: string | null }>({
-    isOpen: false,
-    projectId: null,
-  })
   const [projectsExpanded, setProjectsExpanded] = useState(false)
-  const [sidebarTab, setSidebarTab] = useState<'recents' | 'active'>('recents')
-  const [expandedRecentProjectIds, setExpandedRecentProjectIds] = useState<string[]>([])
+  const [sidebarTab, setSidebarTab] = useState<'projects' | 'all' | 'active'>('projects')
 
   // ---- 编辑模式状态 ----
   const [isEditMode, setIsEditMode] = useState(false)
@@ -298,11 +248,7 @@ export function SidePanel({
   // Active sessions
   const busySessions = useBusySessions()
   const busyCount = useBusyCount()
-  useSyncExternalStore(
-    childSessionStore.subscribe,
-    childSessionStore.getVersion,
-    childSessionStore.getVersion,
-  )
+  useSyncExternalStore(childSessionStore.subscribe, childSessionStore.getVersion, childSessionStore.getVersion)
   // Notification history
   const notifications = useNotifications()
   const unreadNotificationCount = useUnreadNotificationCount()
@@ -322,8 +268,7 @@ export function SidePanel({
     void serverStore.checkHealth(footerServerId).catch(() => {})
   }, [footerHealth, footerServerId])
 
-  const { sessions, isLoading, isLoadingMore, hasMore, search, setSearch, loadMore, deleteSession, refresh } =
-    useSessionContext()
+  const { sessions, search, setSearch, refresh } = useSessionContext()
 
   const pinnedEntries = useSyncExternalStore(
     pinnedSessionsStore.subscribe,
@@ -395,29 +340,9 @@ export function SidePanel({
     return entries
   }, [shellActiveSessionIds, busySessions, sessionLookup])
 
-  const mergedBusySessions = useMemo(
-    () => [...busySessions, ...shellActiveEntries],
-    [busySessions, shellActiveEntries],
-  )
+  const mergedBusySessions = useMemo(() => [...busySessions, ...shellActiveEntries], [busySessions, shellActiveEntries])
   const attentionCount = busyCount + shellActiveEntries.length + unreadNotificationCount
 
-  const orderedSessions = useMemo(() => {
-    const pinnedSet = new Set(pinnedEntries.map(e => e.sessionId))
-    const pinned = pinnedEntries
-      .map(entry => sessionLookup.get(entry.sessionId))
-      .filter((session): session is ApiSession => Boolean(session))
-    const rest = sessions.filter(s => !pinnedSet.has(s.id))
-    return [...pinned, ...rest]
-  }, [pinnedEntries, sessionLookup, sessions])
-  const pinnedDividerAfterIds = useMemo(() => {
-    const lastPinned = pinnedEntries
-      .map(entry => sessionLookup.get(entry.sessionId))
-      .filter((session): session is ApiSession => Boolean(session))
-      .at(-1)
-    if (!lastPinned) return undefined
-    const pinnedSet = new Set(pinnedEntries.map(e => e.sessionId))
-    return sessions.some(s => !pinnedSet.has(s.id)) ? new Set([lastPinned.id]) : undefined
-  }, [pinnedEntries, sessionLookup, sessions])
   const resolvedPinnedSessions = useMemo(
     () =>
       pinnedEntries
@@ -572,7 +497,7 @@ export function SidePanel({
     for (const entry of busySessions) {
       const pid = findParentId(entry.sessionId)
       // 单服务器：父必须在当前列表（rootSessionIds）；多服务器：父在各自服务器列表，放宽
-      const pidOk = multiServerConfig.enabled ? !!pid : (pid ? rootSessionIds.has(pid) : false)
+      const pidOk = multiServerConfig.enabled ? !!pid : pid ? rootSessionIds.has(pid) : false
       if (pid && pidOk) {
         const rawId = splitSessionKey(entry.sessionId).sessionId
         // sessionLookup 只含 active 服务器会话；其他服务器的子 session 用 entry 构造
@@ -613,204 +538,53 @@ export function SidePanel({
     [mergedBusySessions, findParentId],
   )
 
-  // worktree 不合并进项目：每个已保存目录都是独立文件夹（见 projectGrouping.ts）
-  const buildProjectGroups = useCallback((directories: typeof savedDirectories): ProjectItem[] => {
-    return directories.map(directory => {
-      const { projectId } = getProjectGroupIdentity(directory.path)
-      return {
-        id: projectId,
-        worktree: projectId,
-        name: directory.name || getDirectoryName(projectId),
-        canReorder: true,
-        reorderPath: directory.path,
-      }
-    })
-  }, [])
+  // 项目选择器 / 当前项目：项目是 v2 实体，不再用目录字符串当身份
+  const selectorServerId = multiServerConfig.enabled
+    ? multiServerStore.getFocusedServerId()
+    : serverStore.getActiveServerId()
+  const { projects: selectorProjects } = useProjects(selectorServerId)
 
-  const folderProjectGroups = useMemo<ProjectItem[]>(() => {
-    return buildProjectGroups(savedDirectories)
-  }, [buildProjectGroups, savedDirectories])
-
-  // 多服务器模式：项目选择器显示「焦点服务器」的工作区（读该服务器 per-server saved-directories）
-  const focusedServerWorkspaces = useMemo(() => {
-    if (!multiServerConfig.enabled) return [] as (typeof savedDirectories)[number][]
-    const serverId = multiServerStore.getFocusedServerId()
-    return readServerWorkspaces(serverId).map(
-      dir => ({ path: dir, addedAt: 0 } as (typeof savedDirectories)[number]),
-    )
-  }, [multiServerConfig, storageVersionSnapshot])
-
-  const selectorProjectGroups = useMemo<ProjectItem[]>(() => {
-    if (multiServerConfig.enabled) {
-      return buildProjectGroups(focusedServerWorkspaces)
+  // 当前项目：按目录（含子目录 / worktree）匹配最近的挂载点
+  const currentProjectNode = useMemo<ProjectNode | undefined>(() => {
+    if (!currentDirectory) return undefined
+    const normalized = normalizeToForwardSlash(currentDirectory)
+    const contains = (root: string) => {
+      const base = normalizeToForwardSlash(root).replace(/\/+$/, '')
+      return normalized === base || normalized.startsWith(`${base}/`)
     }
-    const sortedDirectories = [...savedDirectories].sort((a, b) => {
-      const aTime = recentProjects[a.path] || a.addedAt
-      const bTime = recentProjects[b.path] || b.addedAt
-      return bTime - aTime
-    })
+    return [...selectorProjects]
+      .filter(node => contains(node.directory))
+      .sort((a, b) => b.directory.length - a.directory.length)[0]
+  }, [currentDirectory, selectorProjects])
 
-    return buildProjectGroups(sortedDirectories)
-  }, [multiServerConfig.enabled, focusedServerWorkspaces, buildProjectGroups, recentProjects, savedDirectories])
-
-  const globalProject = useMemo<ProjectItem>(
-    () => ({
-      id: 'global',
-      worktree: t('sidebar.allProjects'),
-      name: t('sidebar.global'),
-    }),
-    [t],
-  )
-
-  const projects = useMemo<ProjectItem[]>(() => {
-    return [globalProject, ...selectorProjectGroups]
-  }, [globalProject, selectorProjectGroups])
-
-  const currentProject = useMemo<ProjectItem>(() => {
-    if (!currentDirectory) return globalProject
-
-    const groupedProject = findProjectGroupForDirectory(folderProjectGroups, normalizedCurrentDirectory!)
-    if (groupedProject) return groupedProject
-
-    const { projectId } = getProjectGroupIdentity(normalizedCurrentDirectory!)
-
-    return {
-      id: projectId,
-      worktree: projectId,
-      name: getDirectoryName(projectId),
-      canReorder: false,
-    }
-  }, [currentDirectory, folderProjectGroups, globalProject, normalizedCurrentDirectory])
-
+  const currentProjectBranch = currentDirectoryVcsInfo?.branch?.current
   const currentProjectLabel = useMemo(() => {
-    const baseLabel = currentProject?.name || t('sidebar.global')
-    if (!currentDirectory || currentProject?.id === 'global') return baseLabel
-
-    // v2 的 branch 是 { current?, default? }，不是字符串（v1 才是）
-    const branchLabel = currentDirectoryVcsInfo?.branch?.current ?? (isCurrentDirectoryVcsLoading ? '...' : undefined)
-    return branchLabel ? `${baseLabel} · ${branchLabel}` : baseLabel
-  }, [
-    currentDirectory,
-    currentDirectoryVcsInfo?.branch?.current,
-    currentProject?.id,
-    currentProject?.name,
-    isCurrentDirectoryVcsLoading,
-    t,
-  ])
-
-  const globalFolderProject = useMemo<ProjectItem>(
-    () => ({ id: 'global', worktree: '', name: t('sidebar.global'), canReorder: true }),
-    [t],
-  )
-
-  const folderProjects = useMemo<ProjectItem[]>(() => {
-    const list = [...folderProjectGroups]
-
-    if (currentDirectory && !list.some(project => isSameDirectory(project.worktree, currentProject.worktree))) {
-      list.push({ ...currentProject, canReorder: false })
-    }
-
-    const insertAt = Math.min(Math.max(globalFolderIndex, 0), list.length)
-    return [...list.slice(0, insertAt), globalFolderProject, ...list.slice(insertAt)]
-  }, [folderProjectGroups, currentDirectory, currentProject, globalFolderProject, globalFolderIndex])
-  // 文件夹模式开启（搜索时由 SearchResults 接管，文件夹与 session 一起搜）
-
-  const handleSelectFolderProject = useCallback(
-    (project: ProjectItem) => {
-      if (!project.worktree) {
-        if (!currentDirectory) return
-        setCurrentDirectory(undefined)
-        return
-      }
-      if (currentDirectory && isSameDirectory(currentDirectory, project.worktree)) return
-      setCurrentDirectory(project.worktree)
-    },
-    [currentDirectory, setCurrentDirectory],
-  )
-
-  const getProjectDirectoriesToRemove = useCallback((projectId: string) => {
-    // worktree 不合并后，一个项目条目就是一个目录
-    return [projectId]
-  }, [])
+    const base = currentProjectNode?.name ?? t('sidebar.noProject', { defaultValue: '未选择项目' })
+    if (!currentProjectNode) return base
+    const branch = currentProjectBranch ?? (isCurrentDirectoryVcsLoading ? '...' : undefined)
+    return branch ? `${base} · ${branch}` : base
+  }, [currentProjectNode, currentProjectBranch, isCurrentDirectoryVcsLoading, t])
 
   const handleSelectProject = useCallback(
-    (projectId: string) => {
-      if (projectId === 'global') {
-        setCurrentDirectory(undefined)
-      } else {
-        setCurrentDirectory(projectId)
-      }
+    (node: ProjectNode) => {
+      if (multiServerStore.isEnabled()) multiServerStore.setFocusedServerId(node.serverId)
+      setCurrentDirectory(node.directory)
       setProjectsExpanded(false)
     },
     [setCurrentDirectory],
   )
 
-  const handleRemoveProject = useCallback(
-    (projectId: string) => {
-      getProjectDirectoriesToRemove(projectId).forEach(directory => removeDirectory(directory))
+  const handleNewSessionInProject = useCallback(
+    (node: ProjectNode) => {
+      if (multiServerStore.isEnabled()) multiServerStore.setFocusedServerId(node.serverId)
+      setCurrentDirectory(node.directory)
+      onNewSession()
     },
-    [getProjectDirectoriesToRemove, removeDirectory],
+    [onNewSession, setCurrentDirectory],
   )
 
-  const handleReorderProjectGroup = useCallback(
-    (draggedId: string, targetId: string) => {
-      const draggedIdx = folderProjects.findIndex(project => project.id === draggedId)
-      const targetIdx = folderProjects.findIndex(project => project.id === targetId)
-      if (draggedIdx === -1 || targetIdx === -1 || draggedIdx === targetIdx) return
-
-      const draggedIsGlobal = folderProjects[draggedIdx].id === 'global'
-      const targetIsGlobal = folderProjects[targetIdx].id === 'global'
-
-      if (draggedIsGlobal) {
-        // 全局移到 target 位置：globalFolderIndex 直接等于 targetIdx
-        if (targetIdx !== globalFolderIndex) {
-          setGlobalFolderIndex(targetIdx)
-          localStorage.setItem('opencode-sidebar-global-folder-index', String(targetIdx))
-        }
-        return
-      }
-
-      if (targetIsGlobal) {
-        // 普通目录拖到全局位置 = 交换：全局到普通目录原位，普通目录移到全局旁
-        const adjacentIdx = draggedIdx < targetIdx ? targetIdx - 1 : targetIdx + 1
-        if (draggedIdx !== adjacentIdx) {
-          const draggedReorderPath = folderProjects[draggedIdx].reorderPath
-          const adjacentReorderPath = folderProjects[adjacentIdx].reorderPath
-          if (draggedReorderPath && adjacentReorderPath) {
-            reorderDirectories(draggedReorderPath, adjacentReorderPath)
-          }
-        }
-        if (draggedIdx !== globalFolderIndex) {
-          setGlobalFolderIndex(draggedIdx)
-          localStorage.setItem('opencode-sidebar-global-folder-index', String(draggedIdx))
-        }
-        return
-      }
-
-      const draggedReorderPath = folderProjects[draggedIdx].reorderPath
-      const targetReorderPath = folderProjects[targetIdx].reorderPath
-      if (!draggedReorderPath || !targetReorderPath) return
-      reorderDirectories(draggedReorderPath, targetReorderPath)
-    },
-    [folderProjects, reorderDirectories, globalFolderIndex],
-  )
-
-  const handleSelect = useCallback(
-    (session: ApiSession) => {
-      // Global 模式下，点击 session 自动切换到该 session 的工作目录并添加到项目列表
-      if (!currentDirectory && session.location?.directory) {
-        addDirectory(session.location?.directory)
-      }
-      onSelectSession(session)
-      if (window.innerWidth < 768 && onCloseMobile) {
-        onCloseMobile()
-      }
-    },
-    [currentDirectory, addDirectory, onSelectSession, onCloseMobile],
-  )
-
-  // 多服务器模式：从分组列表选择 session（serverId 已由 MultiServerFolderList 附加）
-  const handleSelectMultiServer = useCallback(
+  // 所有会话列表共用：serverId 由调用方附加（多服务器），单服务器缺省走活动服务器
+  const handleSelectAnySession = useCallback(
     (session: ApiSession & { serverId?: string }) => {
       onSelectSession(session)
       if (window.innerWidth < 768 && onCloseMobile) {
@@ -834,28 +608,6 @@ export function SidePanel({
     return Array.from(map.entries()).map(([serverId, roots]) => ({ serverId, roots }))
   }, [multiServerConfig.enabled, activeSessionTree.rootEntries])
 
-  const handleSelectActive = useCallback(
-    (session: ApiSession & { serverId?: string }) => {
-      if (session.location?.directory) {
-        // 调用点无条件给 session 附加 serverId（splitSessionKey 对非复合 key
-        // 也回退活动服务器），所以这里必须看模式而不是 serverId 是否存在，
-        // 否则单服务器永远走 addServerWorkspace（只添加、不切换工作区）
-        if (multiServerConfig.enabled && session.serverId) {
-          // 多服务器模式：写入该 session 所属服务器的工作区（避免污染活动服务器）
-          addServerWorkspace(session.serverId, session.location?.directory)
-        } else {
-          addDirectory(session.location?.directory)
-        }
-      }
-      // 多服务器模式：session 附带 serverId（App 用它合成复合 key 打开）
-      onSelectSession(session)
-      if (window.innerWidth < 768 && onCloseMobile) {
-        onCloseMobile()
-      }
-    },
-    [multiServerConfig.enabled, addDirectory, onSelectSession, onCloseMobile],
-  )
-
   const renderActiveSessionNode = useCallback(
     function renderActiveSessionNode(entry: (typeof busySessions)[number], level = 0): ReactNode {
       // entry.sessionId 是复合 key（serverId::sessionId），解析出服务器与原始 id
@@ -874,9 +626,7 @@ export function SidePanel({
             entry={entry}
             resolvedSession={resolvedSession}
             isSelected={entry.sessionId === selectedSessionId}
-            onSelect={session =>
-              handleSelectActive({ ...session, serverId } as ApiSession & { serverId?: string })
-            }
+            onSelect={session => handleSelectAnySession({ ...session, serverId } as ApiSession & { serverId?: string })}
           />
           {/* 活跃列表也挂后台 shell（resolvedSession 带 location.directory，数据按目录取） */}
           {resolvedSession && <SessionShellsSlot parentSession={resolvedSession} serverId={serverId} />}
@@ -884,31 +634,7 @@ export function SidePanel({
         </div>
       )
     },
-    [activeSessionTree.childrenByParent, handleSelectActive, selectedSessionId, sessionLookup],
-  )
-
-  const handleRename = useCallback(
-    async (sessionId: string, newTitle: string) => {
-      try {
-        await updateSession(sessionId, { title: newTitle }, currentDirectory)
-        pinnedSessionsStore.update(sessionId, { title: newTitle })
-        refresh()
-      } catch (e) {
-        uiErrorHandler('rename session', e)
-      }
-    },
-    [currentDirectory, refresh],
-  )
-
-  const handleDeleteSession = useCallback(
-    async (sessionId: string) => {
-      await deleteSession(sessionId)
-
-      if (selectedSessionId === sessionId) {
-        onNewSession()
-      }
-    },
-    [deleteSession, onNewSession, selectedSessionId],
+    [activeSessionTree.childrenByParent, handleSelectAnySession, selectedSessionId, sessionLookup],
   )
 
   const handleRenameFolderSession = useCallback(
@@ -979,35 +705,16 @@ export function SidePanel({
     }
   }, [selectedSessionIds, selectedSessionId, sessionLookup, currentDirectory, refresh, onNewSession])
 
-  // ---- 批量移除项目 ----
+  // ---- 批量移除项目（本地隐藏；服务端项目与会话保留） ----
   const handleBatchRemoveProjects = useCallback(() => {
     if (selectedProjectIds.size === 0) return
     for (const projectId of selectedProjectIds) {
-      getProjectDirectoriesToRemove(projectId).forEach(directory => removeDirectory(directory))
+      projectsStore.hide(selectorServerId, projectId)
     }
     setSelectedProjectIds(new Set())
     projectSelectionAnchorIdRef.current = null
     setBatchRemoveProjectConfirm(false)
-  }, [getProjectDirectoriesToRemove, selectedProjectIds, removeDirectory])
-
-  const commonFolderRecentListProps = {
-    currentDirectory,
-    selectedSessionId,
-    expandedProjectIds: expandedRecentProjectIds,
-    onExpandedProjectIdsChange: setExpandedRecentProjectIds,
-    onSelectProject: handleSelectFolderProject,
-    onSelectSession: handleSelectActive,
-    onRenameSession: handleRenameFolderSession,
-    onDeleteSession: handleDeleteFolderSession,
-    expandedChildSessionIds,
-    inlineChildSessions,
-    onSelectChildSession: handleSelectActive,
-    isEditMode,
-    selectedSessionIds,
-    selectedProjectIds,
-    onToggleSessionSelection: toggleSessionSelection,
-    onToggleProjectSelection: toggleProjectSelection,
-  }
+  }, [selectedProjectIds, selectorServerId])
 
   useEffect(() => {
     let frameId: number | null = null
@@ -1062,31 +769,61 @@ export function SidePanel({
 
       {/* ===== Navigation - 图标位置固定；间距与 Header 面板按钮对齐 ===== */}
       <div className="flex flex-col gap-0.5 mx-2 -mt-2.5">
-        {/* New Chat - 图标始终在 padding-left: 6px 位置，收起时刚好居中 */}
+        {/* 新建会话：目标固定在「当前项目」，没有项目上下文时禁用 */}
         <button
           type="button"
-          onClick={onNewSession}
-          aria-label={t('sidebar.newChat')}
-          className="h-8 flex items-center rounded-lg text-text-300 hover:text-text-100 hover:bg-bg-200 active:scale-[0.98] transition-all duration-300 group overflow-hidden"
+          onClick={() => {
+            if (!currentProjectNode) {
+              setProjectsExpanded(true)
+              return
+            }
+            onNewSession()
+          }}
+          disabled={!currentProjectNode}
+          aria-label={
+            currentProjectNode
+              ? t('sidebar.newSessionInProject', {
+                  name: currentProjectNode.name,
+                  defaultValue: '在 {{name}} 新建会话',
+                })
+              : t('sidebar.pickProjectFirst', { defaultValue: '先选择一个项目' })
+          }
+          className={`h-8 flex items-center rounded-lg transition-all duration-300 group overflow-hidden ${
+            currentProjectNode
+              ? 'text-text-300 hover:text-text-100 hover:bg-bg-200 active:scale-[0.98]'
+              : 'text-text-400/60 cursor-default'
+          }`}
           style={{
             width: showLabels ? '100%' : 32,
             paddingLeft: 6,
             paddingRight: 6,
           }}
-          title={t('sidebar.newChat')}
+          title={
+            currentProjectNode
+              ? t('sidebar.newSessionInProject', {
+                  name: currentProjectNode.name,
+                  defaultValue: '在 {{name}} 新建会话',
+                })
+              : t('sidebar.pickProjectFirst', { defaultValue: '先选择一个项目' })
+          }
         >
           <span className="size-5 flex items-center justify-center shrink-0">
             <NewChatIcon size={16} />
           </span>
           <span
-            className="ml-2 text-[length:var(--fs-base)] whitespace-nowrap transition-opacity duration-300"
+            className="ml-2 min-w-0 truncate text-[length:var(--fs-base)] whitespace-nowrap transition-opacity duration-300"
             style={{ opacity: showLabels ? 1 : 0 }}
           >
-            {t('sidebar.newChat')}
+            {currentProjectNode
+              ? t('sidebar.newSessionInProject', {
+                  name: currentProjectNode.name,
+                  defaultValue: '在 {{name}} 新建会话',
+                })
+              : t('sidebar.pickProjectFirst', { defaultValue: '先选择一个项目' })}
           </span>
           <span
-            className="ml-auto text-[length:var(--fs-xxs)] text-text-500 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap"
-            style={{ opacity: showLabels ? undefined : 0 }}
+            className="ml-auto shrink-0 text-[length:var(--fs-xxs)] text-text-500 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap"
+            style={{ opacity: showLabels && currentProjectNode ? undefined : 0 }}
           >
             {newChatShortcut}
           </span>
@@ -1119,7 +856,7 @@ export function SidePanel({
           title={currentProjectLabel}
         >
           <span className="size-5 flex items-center justify-center shrink-0">
-            {currentProject?.id === 'global' ? (
+            {currentProjectNode && currentProjectNode.vcs !== 'git' ? (
               <GlobeIcon size={16} className="text-accent-main-100" />
             ) : (
               <FolderIcon size={16} />
@@ -1162,75 +899,42 @@ export function SidePanel({
           aria-hidden={!showLabels || !projectsExpanded}
         >
           <div className="rounded-lg border border-border-200/60 glass-alt shadow-sm overflow-hidden">
-            <div className="max-h-48 overflow-y-auto custom-scrollbar p-1">
-              {projects.map(project => {
-                const isGlobal = project.id === 'global'
-                const isActive = currentProject?.id === project.id
-                const itemLabel =
-                  isActive && !isGlobal
-                    ? currentProjectLabel
-                    : project.name || (isGlobal ? t('sidebar.global') : project.worktree)
-                return (
-                  <div
-                    key={project.id}
-                    onClick={() => handleSelectProject(project.id)}
-                    className={`group w-full flex items-center gap-2 px-2 py-1.5 rounded-md transition-colors ${
-                      isActive ? 'bg-bg-200/60 text-text-100' : 'text-text-300 hover:text-text-100 hover:bg-bg-200/50'
-                    }`}
-                  >
+            <div className="max-h-64 overflow-y-auto custom-scrollbar p-1">
+              {selectorProjects.length === 0 ? (
+                <div className="px-2 py-3 text-center text-[length:var(--fs-xs)] text-text-400/70">
+                  {t('sidebar.noProjects', { defaultValue: '还没有项目' })}
+                </div>
+              ) : (
+                selectorProjects.map(node => {
+                  const isActive = currentProjectNode?.key === node.key
+                  return (
                     <button
+                      key={node.key}
                       type="button"
-                      onClick={e => {
-                        e.stopPropagation()
-                        handleSelectProject(project.id)
-                      }}
+                      onClick={() => handleSelectProject(node)}
                       aria-current={isActive ? 'true' : undefined}
-                      className="min-w-0 flex flex-1 items-center gap-2 text-left bg-transparent border-none p-0"
-                      title={project.worktree}
+                      className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-left transition-colors ${
+                        isActive ? 'bg-bg-200/60 text-text-100' : 'text-text-300 hover:text-text-100 hover:bg-bg-200/50'
+                      }`}
+                      title={node.directory}
                     >
                       <span className="w-5 h-5 flex items-center justify-center shrink-0">
-                        {isGlobal ? <GlobeIcon size={14} className="text-accent-main-100" /> : <FolderIcon size={14} />}
+                        {node.vcs === 'git' ? (
+                          <FolderIcon size={14} />
+                        ) : (
+                          <GlobeIcon size={14} className="text-accent-main-100" />
+                        )}
                       </span>
-                      <div className="flex-1 min-w-0 text-left">
-                        <div className="text-left text-[length:var(--fs-sm)]">
-                          <div
-                            className="overflow-hidden whitespace-nowrap text-left"
-                            style={{
-                              WebkitMaskImage: 'linear-gradient(to right, black 82%, transparent 100%)',
-                              maskImage: 'linear-gradient(to right, black 82%, transparent 100%)',
-                            }}
-                          >
-                            {itemLabel}
-                          </div>
-                        </div>
-                        <div
-                          className={`text-[length:var(--fs-xxs)] text-text-400 truncate opacity-70 ${isGlobal ? '' : 'font-mono'}`}
-                        >
-                          {isGlobal
-                            ? t('sidebar.globalProjectHint')
-                            : project.worktree
-                              ? getParentPath(project.worktree)
-                              : ''}
-                        </div>
-                      </div>
+                      <span className="flex-1 min-w-0">
+                        <span className="block truncate text-[length:var(--fs-sm)]">{node.name}</span>
+                        <span className="block truncate font-mono text-[length:var(--fs-xxs)] text-text-400 opacity-70">
+                          {getParentPath(node.directory)}
+                        </span>
+                      </span>
                     </button>
-                    {!isGlobal && (
-                      <button
-                        type="button"
-                        onClick={e => {
-                          e.stopPropagation()
-                          setProjectDeleteConfirm({ isOpen: true, projectId: project.id })
-                        }}
-                        aria-label={t('sidebar.removeProject')}
-                        className="p-1 rounded text-text-400 hover:text-danger-100 hover:bg-danger-100/10 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 md:focus-visible:opacity-100 transition-all"
-                        title={t('common:remove')}
-                      >
-                        <TrashIcon size={12} />
-                      </button>
-                    )}
-                  </div>
-                )
-              })}
+                  )
+                })
+              )}
             </div>
             <div className="relative p-1 pt-1.5">
               <div className="pointer-events-none absolute inset-x-3 top-0 h-px bg-border-200/30" />
@@ -1324,7 +1028,7 @@ export function SidePanel({
         {/* Tab Bar: Recents / Active */}
         <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
           <div className="flex items-center mx-2 gap-1 shrink-0">
-            {isEditMode && sidebarTab === 'recents' ? (
+            {isEditMode && sidebarTab !== 'active' ? (
               <>
                 {/* 与 tab 同字号字重，左侧文案变成状态提示 */}
                 <span className="pl-[6px] pr-2 py-1.5 text-[length:var(--fs-xxs)] font-semibold uppercase tracking-wider text-text-100 min-w-0 truncate">
@@ -1380,14 +1084,26 @@ export function SidePanel({
                 <button
                   type="button"
                   onClick={() => {
-                    setSidebarTab('recents')
-                    if (sidebarTab !== 'recents') exitEditMode()
+                    setSidebarTab('projects')
+                    if (sidebarTab !== 'projects') exitEditMode()
                   }}
                   className={`pl-[6px] pr-2 py-1.5 text-[length:var(--fs-xxs)] font-semibold uppercase tracking-wider transition-colors duration-150 ${
-                    sidebarTab === 'recents' ? 'text-text-100' : 'text-text-500 hover:text-text-300'
+                    sidebarTab === 'projects' ? 'text-text-100' : 'text-text-500 hover:text-text-300'
                   }`}
                 >
-                  {t('sidebar.recents')}
+                  {t('sidebar.projects', { defaultValue: '项目' })}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSidebarTab('all')
+                    if (sidebarTab !== 'all') exitEditMode()
+                  }}
+                  className={`pl-[6px] pr-2 py-1.5 text-[length:var(--fs-xxs)] font-semibold uppercase tracking-wider transition-colors duration-150 ${
+                    sidebarTab === 'all' ? 'text-text-100' : 'text-text-500 hover:text-text-300'
+                  }`}
+                >
+                  {t('sidebar.allSessions', { defaultValue: '全部会话' })}
                 </button>
                 <button
                   type="button"
@@ -1412,7 +1128,7 @@ export function SidePanel({
                     </span>
                   )}
                 </button>
-                {sidebarTab === 'recents' && (
+                {sidebarTab !== 'active' && (
                   <button
                     type="button"
                     onMouseDown={e => e.preventDefault()}
@@ -1428,89 +1144,57 @@ export function SidePanel({
             )}
           </div>
 
-          {/* Recents Tab */}
-          {sidebarTab === 'recents' && (
+          {/* 项目 / 全部会话 */}
+          {(sidebarTab === 'projects' || sidebarTab === 'all') && (
             <div
               ref={recentsSelectionRootRef}
-              className={`flex-1 overflow-hidden ${isEditMode ? 'select-none' : ''}`}
+              className={`flex-1 overflow-y-auto custom-scrollbar ${isEditMode ? 'select-none' : ''}`}
             >
-              {multiServerConfig.enabled ? (
-                subscribedServerIds.length > 0 ? (
-                  search ? (
-                    <SearchResults
-                      search={search}
-                      selectedSessionId={multiServerSelectedSessionKey}
-                      onSelectSession={handleSelectMultiServer}
-                    />
-                  ) : (
-                    <MultiServerFolderList
-                      serverIds={subscribedServerIds}
-                      selectedSessionId={multiServerSelectedSessionKey}
-                      currentDirectory={currentDirectory}
-                      onSelectSession={handleSelectMultiServer}
-                      onNewSession={onNewSession}
-                      expandedChildSessionIds={expandedChildSessionIds}
-                      inlineChildSessions={inlineChildSessions}
-                      onSelectChildSession={handleSelectActive}
-                    />
-                  )
-                ) : (
-                  <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-[length:var(--fs-xs)] text-text-400/70">
-                    <span>{t('sidebar.noSubscribedServers', { defaultValue: 'No servers subscribed yet.' })}</span>
-                    <button
-                      type="button"
-                      onClick={onOpenSettings}
-                      className="rounded-md px-2 py-1 text-[length:var(--fs-xs)] text-accent-main-100 hover:bg-accent-main-100/10 transition-colors"
-                    >
-                      {t('sidebar.openServerSettings', { defaultValue: 'Open Server Settings' })}
-                    </button>
-                  </div>
-                )
-              ) : sidebarFolderRecents ? (
-                search ? (
-                  /* 文件夹模式 + 搜索：文件夹 + session 一起搜（单服务器：无服务器组头） */
-                  <SearchResults
-                    search={search}
-                    selectedSessionId={selectedSessionId}
-                    onSelectSession={handleSelect}
-                  />
-                ) : (
-                  <FolderRecentList
-                    projects={folderProjects}
-                    {...commonFolderRecentListProps}
-                    onReorderProject={handleReorderProjectGroup}
-                    pinnedSessions={resolvedPinnedSessions}
-                    unavailablePinnedEntries={unavailablePinnedEntries}
-                  />
-                )
-              ) : (
-                <SessionList
-                  sessions={orderedSessions}
-                  selectedId={selectedSessionId}
-                  isLoading={isLoading}
-                  isLoadingMore={isLoadingMore}
-                  hasMore={hasMore}
+              {search ? (
+                <SearchResults
                   search={search}
-                  onSearchChange={setSearch}
-                  onSelect={handleSelect}
-                  onDelete={handleDeleteSession}
-                  onRename={handleRename}
-                  onLoadMore={loadMore}
-                  onNewChat={onNewSession}
-                  showHeader={false}
-                  grouped={false}
-                  density="compact"
-                  showStats
-                  showDirectory={!currentDirectory}
+                  selectedSessionId={multiServerSelectedSessionKey}
+                  onSelectSession={handleSelectAnySession}
+                />
+              ) : multiServerConfig.enabled && subscribedServerIds.length === 0 ? (
+                <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-[length:var(--fs-xs)] text-text-400/70">
+                  <span>{t('sidebar.noSubscribedServers', { defaultValue: 'No servers subscribed yet.' })}</span>
+                  <button
+                    type="button"
+                    onClick={onOpenSettings}
+                    className="rounded-md px-2 py-1 text-[length:var(--fs-xs)] text-accent-main-100 hover:bg-accent-main-100/10 transition-colors"
+                  >
+                    {t('sidebar.openServerSettings', { defaultValue: 'Open Server Settings' })}
+                  </button>
+                </div>
+              ) : (
+                <ProjectsPane
+                  mode={sidebarTab}
+                  serverIds={multiServerConfig.enabled ? subscribedServerIds : [serverStore.getActiveServerId()]}
+                  multiServer={multiServerConfig.enabled}
+                  selectedSessionId={multiServerSelectedSessionKey}
+                  currentDirectory={currentDirectory}
+                  focusedServerId={
+                    multiServerConfig.enabled
+                      ? (multiServerConfig.focusedServerId ?? serverStore.getActiveServerId())
+                      : serverStore.getActiveServerId()
+                  }
+                  onSelectProject={handleSelectProject}
+                  onNewSessionInProject={handleNewSessionInProject}
+                  onOpenProjectDialog={onAddProject}
+                  pinnedSessions={multiServerConfig.enabled ? undefined : resolvedPinnedSessions}
+                  unavailablePinnedEntries={unavailablePinnedEntries}
+                  onSelectSession={handleSelectAnySession}
+                  onRenameSession={handleRenameFolderSession}
+                  onDeleteSession={handleDeleteFolderSession}
                   expandedChildSessionIds={expandedChildSessionIds}
                   inlineChildSessions={inlineChildSessions}
-                  onSelectChildSession={handleSelectActive}
-                  pinnedDividerAfterIds={pinnedDividerAfterIds}
-                  unavailablePinnedEntries={unavailablePinnedEntries}
-                  availablePinnedCount={resolvedPinnedSessions.length}
+                  onSelectChildSession={handleSelectAnySession}
                   isEditMode={isEditMode}
                   selectedSessionIds={selectedSessionIds}
+                  selectedProjectIds={selectedProjectIds}
                   onToggleSessionSelection={toggleSessionSelection}
+                  onToggleProjectSelection={toggleProjectSelection}
                 />
               )}
             </div>
@@ -1531,9 +1215,7 @@ export function SidePanel({
                       <div className="px-[6px] pt-0.5 pb-1 text-[length:var(--fs-xxs)] font-medium uppercase tracking-wider text-text-400">
                         {serverStore.getServer(serverId)?.name ?? serverId}
                       </div>
-                      <div className="space-y-0.5">
-                        {roots.map(entry => renderActiveSessionNode(entry))}
-                      </div>
+                      <div className="space-y-0.5">{roots.map(entry => renderActiveSessionNode(entry))}</div>
                     </div>
                   ))}
 
@@ -1572,7 +1254,7 @@ export function SidePanel({
                         entry={entry}
                         resolvedSession={resolvedSession}
                         onSelect={session =>
-                          handleSelectActive({ ...session, serverId } as ApiSession & { serverId?: string })
+                          handleSelectAnySession({ ...session, serverId } as ApiSession & { serverId?: string })
                         }
                       />
                     )
@@ -1620,7 +1302,7 @@ export function SidePanel({
                         entry={entry}
                         resolvedSession={resolvedSession}
                         onSelect={session =>
-                          handleSelectActive({ ...session, serverId } as ApiSession & { serverId?: string })
+                          handleSelectAnySession({ ...session, serverId } as ApiSession & { serverId?: string })
                         }
                       />
                     )
@@ -1641,22 +1323,6 @@ export function SidePanel({
         connectionState={connectionDisplay}
         contextLimit={contextLimit}
         onOpenSettings={onOpenSettings}
-      />
-
-      {/* Confirm Dialog */}
-      <ConfirmDialog
-        isOpen={projectDeleteConfirm.isOpen}
-        onClose={() => setProjectDeleteConfirm({ isOpen: false, projectId: null })}
-        onConfirm={() => {
-          if (projectDeleteConfirm.projectId) {
-            handleRemoveProject(projectDeleteConfirm.projectId)
-          }
-          setProjectDeleteConfirm({ isOpen: false, projectId: null })
-        }}
-        title={t('sidebar.removeProject')}
-        description={t('sidebar.removeProjectConfirm')}
-        confirmText={t('common:remove')}
-        variant="danger"
       />
 
       {/* 批量删除会话确认弹窗 */}

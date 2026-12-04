@@ -165,7 +165,6 @@ describe('MessageRenderer assistant fork', () => {
       status: 'completed',
       reason: 'auto',
       summary: 'summary',
-      recent: 'recent',
       time: { created: 1 },
     }
 

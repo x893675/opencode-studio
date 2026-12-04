@@ -104,11 +104,18 @@ export async function getDefaultModel(directory?: string, serverId?: string): Pr
 /**
  * 获取项目列表。
  *
- * v2 的 `project.list()` 不接受参数，返回全部项目。
+ * v2 的 `project.list()` 不接受必填入参，返回全部项目（2.4.x 起支持
+ * `{ archived }` 过滤）。服务端默认只列未归档项目；这里显式传
+ * `archived: false`，旧版 server 不认这个参数时回退到无参调用。
  */
-export async function getProjects(_directory?: string, serverId?: string): Promise<ApiProject[]> {
+export async function getProjects(options: { archived?: boolean } = {}, serverId?: string): Promise<ApiProject[]> {
   const sdk = getSDKClient(serverId)
-  return await sdk.project.list()
+  try {
+    return await sdk.project.list({ archived: options.archived ?? false })
+  } catch {
+    // 2.0.x server 没有该 query 参数（部分实现会 400），回退到无参
+    return await sdk.project.list()
+  }
 }
 
 /**

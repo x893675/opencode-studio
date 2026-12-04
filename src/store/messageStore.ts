@@ -789,7 +789,12 @@ class MessageStore {
     this.notify([sessionId])
   }
 
-  prependMessages(sessionId: string, apiMessages: SessionMessageInfo[], hasMore: boolean, historyCursor?: string | null) {
+  prependMessages(
+    sessionId: string,
+    apiMessages: SessionMessageInfo[],
+    hasMore: boolean,
+    historyCursor?: string | null,
+  ) {
     const state = this.sessions.get(sessionId)
     if (!state) return
 
@@ -951,7 +956,7 @@ class MessageStore {
       existing.error = undefined
       existing.finish = undefined
       existing.rawFinish = undefined
-      existing.providerState = undefined
+      existing.native = undefined
       existing.time.created = data.started
       existing.time.streamed = undefined
       existing.time.completed = undefined
@@ -1004,7 +1009,7 @@ class MessageStore {
     message.time.completed = facts?.created ?? Date.now()
     message.finish = data.finish
     message.rawFinish = data.rawFinish
-    message.providerState = data.providerState
+    message.native = data.native
     message.cost = data.cost
     message.tokens = data.tokens
     this.mergeSnapshot(message, data.snapshot, data.files)
@@ -1023,7 +1028,7 @@ class MessageStore {
     message.time.completed = facts?.created ?? Date.now()
     message.finish = data.finish ?? 'error'
     message.rawFinish = data.rawFinish
-    message.providerState = data.providerState
+    message.native = data.native
     message.error = data.error
     message.retry = undefined
     if (data.cost !== undefined && data.tokens !== undefined) {
@@ -1072,14 +1077,14 @@ class MessageStore {
   }
 
   handleReasoningStarted(data: EventPayload<'session.reasoning.started'>, facts?: EventFacts) {
-    const { sessionID, assistantMessageID, state: providerState } = data
+    const { sessionID, assistantMessageID, native: providerState } = data
     const created = facts?.created ?? Date.now()
     this.ensureAssistantMessage(sessionID, assistantMessageID)
     this.editAssistant(sessionID, assistantMessageID, assistant => {
       const reasoning: AssistantReasoning = {
         type: 'reasoning',
         text: '',
-        state: providerState,
+        native: providerState,
         time: { created },
       }
       assistant.content.push(reasoning)
@@ -1099,12 +1104,12 @@ class MessageStore {
 
   /** `session.reasoning.ended`：写回权威文本，并标记该片段已完成 */
   handleReasoningEnded(data: EventPayload<'session.reasoning.ended'>, facts?: EventFacts) {
-    const { sessionID, assistantMessageID, text, state: providerState } = data
+    const { sessionID, assistantMessageID, text, native: providerState } = data
     const created = facts?.created ?? Date.now()
     this.editReasoning(sessionID, assistantMessageID, reasoning => {
       reasoning.text = text
       reasoning.time = { created: reasoning.time?.created ?? created, completed: created }
-      if (providerState !== undefined) reasoning.state = providerState
+      if (providerState !== undefined) reasoning.native = providerState
     })
     this.notify([sessionID])
   }
@@ -1154,7 +1159,7 @@ class MessageStore {
         break
       }
       case 'session.tool.called': {
-        const { input: toolInput, executed, state: providerState } = input.data
+        const { input: toolInput, executed, native: providerState } = input.data
         const ranAt = created
         // 重连/回放时 progress 可能先于 called 被处理（彼时 part 还在 streaming，
         // progress 的 metadata 会被运行态守卫丢弃）——先签收暂存，这里合并
@@ -1162,7 +1167,7 @@ class MessageStore {
         this.editTool(sessionID, assistantMessageID, id, tool => {
           tool.time.ran = ranAt
           tool.executed = executed
-          tool.providerState = providerState
+          tool.native = providerState
           tool.state = { status: 'running', input: toolInput, metadata: stashed ?? {} }
         })
         break
@@ -1183,7 +1188,7 @@ class MessageStore {
         break
       }
       case 'session.tool.success': {
-        const { content, metadata, executed, resultState } = input.data
+        const { content, metadata, executed, native: resultState } = input.data
         const completedAt = created
         this.takePendingToolProgress(sessionID, assistantMessageID, id)
         this.editTool(sessionID, assistantMessageID, id, tool => {
@@ -1195,13 +1200,13 @@ class MessageStore {
             content: [...content] as [ToolContent, ...ToolContent[]],
           }
           tool.executed = executed || tool.executed === true
-          tool.providerResultState = resultState
+          tool.native = resultState
           tool.time.completed = completedAt
         })
         break
       }
       case 'session.tool.failed': {
-        const { error, content, metadata, executed, resultState } = input.data
+        const { error, content, metadata, executed, native: resultState } = input.data
         const completedAt = created
         this.takePendingToolProgress(sessionID, assistantMessageID, id)
         this.editTool(sessionID, assistantMessageID, id, tool => {
@@ -1215,7 +1220,7 @@ class MessageStore {
             content,
           }
           tool.executed = executed || tool.executed === true
-          tool.providerResultState = resultState
+          tool.native = resultState
           tool.time.completed = completedAt
         })
         break
@@ -1328,7 +1333,7 @@ class MessageStore {
 
   /** `session.compaction.started`：插入一条 running 的压缩消息 */
   handleCompactionStarted(data: EventPayload<'session.compaction.started'>, facts?: EventFacts) {
-    const { sessionID, inputID, reason, recent } = data
+    const { sessionID, inputID, reason } = data
     const state = this.ensureSession(sessionID)
     this.appendMessage(state, {
       id: inputID ?? messageIDFromFacts(facts),
@@ -1336,7 +1341,6 @@ class MessageStore {
       status: 'running',
       reason,
       summary: '',
-      recent: recent ?? '',
       time: { created: facts?.created ?? Date.now() },
     })
     this.notify([sessionID])
@@ -1356,7 +1360,7 @@ class MessageStore {
 
   /** `session.compaction.ended`：把 running 的压缩消息改写成 completed */
   handleCompactionEnded(data: EventPayload<'session.compaction.ended'>, facts?: EventFacts) {
-    const { sessionID, reason, model, providerState, providerContext, text, recent, cost, tokens } = data
+    const { sessionID, reason, model, native, text, cost, tokens } = data
     const state = this.ensureSession(sessionID)
     const current = state.messages.findLast(isRunningCompaction)
 
@@ -1367,10 +1371,8 @@ class MessageStore {
         status: 'completed',
         reason,
         model,
-        providerState,
-        providerContext,
+        native,
         summary: text,
-        recent,
         cost,
         tokens,
         metadata: current.metadata,
@@ -1384,10 +1386,8 @@ class MessageStore {
         status: 'completed',
         reason,
         model,
-        providerState,
-        providerContext,
+        native,
         summary: text,
-        recent,
         cost,
         tokens,
         time: { created: facts?.created ?? Date.now() },

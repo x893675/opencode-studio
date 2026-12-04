@@ -1,27 +1,26 @@
 // ============================================
-// SearchResults - 侧栏全局搜索结果（多服务器模式）
+// SearchResults — 侧栏全局搜索结果
 //
-// 搜索范围：服务器节点 + 文件夹（工作区）+ session
-//   - 服务器 / 文件夹：本地即时过滤（白名单服务器 + 每服务器 saved-directories）
-//   - session：per-server API 搜索（getSessions({search}, serverId)，防抖 300ms）
+// 搜索范围：项目（名称 / 路径）+ 会话（服务端 title 搜索）
+//   - 项目：本地即时过滤（自动发现出来的项目列表）
+//   - 会话：per-server API 搜索（getSessions({search}, serverId)，防抖 300ms）
 //
-// 结果按「服务器 → 文件夹 → session」三级分组展示，与浏览视图结构一致。
-// 单服务器模式不启用本组件（保持原有 SessionList 搜索行为不变）。
+// 结果按「服务器 → 项目 → 会话」分组，与浏览视图结构一致。
+// 会话行必须带项目标识：跨项目列表里光有标题分不清归属。
 // ============================================
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getSessions, type ApiSession } from '../../../api'
 import { makeSessionKey } from '../../../utils/sessionKey'
 import { sessionDisplayTitle } from '../../../utils/sessionTitle'
-import { serverStore, subscribeServerStore } from '../../../store/serverStore'
+import { serverStore } from '../../../store/serverStore'
 import { multiServerStore, useMultiServerStore } from '../../../store/multiServerStore'
 import { useDirectory } from '../../../contexts/useDirectory'
-import { readServerWorkspaces } from '../../../utils/serverWorkspaces'
-import { getStorageVersion, subscribePerServerStorageVersion } from '../../../utils/perServerStorage'
-import { healthToConnectionDisplay, type ConnectionDisplayState } from '../../../utils/connectionDisplay'
+import { useProjects } from '../../../hooks/useProjects'
 import { ChevronDownIcon, FolderIcon, MessageSquareIcon } from '../../../components/Icons'
 import { useServerStore } from '../../../hooks/useServerStore'
+import { healthToConnectionDisplay, type ConnectionDisplayState } from '../../../utils/connectionDisplay'
 
 function statusDotClass(state: ConnectionDisplayState): string {
   switch (state) {
@@ -38,11 +37,7 @@ function statusDotClass(state: ConnectionDisplayState): string {
 
 /** 关键词分词（空格分隔，任一分词命中即匹配） */
 function splitTerms(search: string): string[] {
-  return search
-    .trim()
-    .toLowerCase()
-    .split(/\s+/)
-    .filter(Boolean)
+  return search.trim().toLowerCase().split(/\s+/).filter(Boolean)
 }
 
 interface ServerSearchGroupProps {
@@ -50,7 +45,7 @@ interface ServerSearchGroupProps {
   search: string
   selectedSessionId: string | null
   onSelectSession: (session: ApiSession & { serverId?: string }) => void
-  /** 是否显示服务器组头（多服务器模式；单服务器模式直接平铺文件夹/session） */
+  /** 是否显示服务器组头（多服务器模式；单服务器模式直接平铺项目/会话） */
   showHeader?: boolean
 }
 
@@ -68,23 +63,17 @@ function ServerSearchGroup({
   const health = getHealth(serverId)
   const displayState = healthToConnectionDisplay(health)
   const [expanded, setExpanded] = useState(true)
+  const { projects } = useProjects(serverId)
 
-  // 工作区列表（本地；storage 写入时刷新）
-  const storageVersion = useSyncExternalStore(subscribePerServerStorageVersion, getStorageVersion, getStorageVersion)
-  const workspaces = useMemo(() => {
-    void storageVersion
-    return readServerWorkspaces(serverId)
-  }, [serverId, storageVersion])
-
-  // 本地匹配：服务器名称/URL + 文件夹路径
-  const matchedFolders = useMemo(() => {
+  // 本地匹配：项目名 / 项目路径 / 服务器名 / URL
+  const matchedProjects = useMemo(() => {
     const terms = splitTerms(search)
     if (terms.length === 0) return []
-    return workspaces.filter(dir => {
-      const name = dir.split('/').pop() ?? dir
-      return terms.some(term => dir.toLowerCase().includes(term) || name.toLowerCase().includes(term))
+    return projects.filter(node => {
+      const haystack = `${node.name} ${node.directory}`.toLowerCase()
+      return terms.some(term => haystack.includes(term))
     })
-  }, [workspaces, search])
+  }, [projects, search])
 
   const serverMatched = useMemo(() => {
     const terms = splitTerms(search)
@@ -94,73 +83,79 @@ function ServerSearchGroup({
     return terms.some(term => name.toLowerCase().includes(term) || url.toLowerCase().includes(term))
   }, [server, serverId, search])
 
-  // session：per-server API 搜索（防抖）
-  const [sessions, setSessions] = useState<ApiSession[]>([])
-  const [isLoadingSessions, setIsLoadingSessions] = useState(false)
+  // 会话：per-server API 搜索（防抖）
+  // 结果与「查到它的关键词」一起存，避免清空关键词时 setState-in-effect，
+  // 也避免上一次搜索的残留结果闪现在新关键词下面。
+  const [result, setResult] = useState<{ query: string; sessions: ApiSession[]; loading: boolean }>({
+    query: '',
+    sessions: [],
+    loading: false,
+  })
   const requestIdRef = useRef(0)
 
   useEffect(() => {
-    const terms = splitTerms(search)
     const requestId = ++requestIdRef.current
-    if (terms.length === 0) {
-      setSessions([])
-      setIsLoadingSessions(false)
-      return
-    }
+    if (splitTerms(search).length === 0) return
     const timer = window.setTimeout(() => {
-      setIsLoadingSessions(true)
+      setResult({ query: search, sessions: [], loading: true })
       // 官方命令面板同款：只要根会话（parentID: null），limit 50
       getSessions({ parentID: null, search, limit: 50 }, serverId)
         .then(data => {
-          if (requestId === requestIdRef.current) setSessions(data)
+          if (requestId === requestIdRef.current) setResult({ query: search, sessions: data, loading: false })
         })
         .catch(() => {
-          if (requestId === requestIdRef.current) setSessions([])
-        })
-        .finally(() => {
-          if (requestId === requestIdRef.current) setIsLoadingSessions(false)
+          if (requestId === requestIdRef.current) setResult({ query: search, sessions: [], loading: false })
         })
     }, 300)
     return () => window.clearTimeout(timer)
   }, [search, serverId])
 
-  const hasMatch = serverMatched || matchedFolders.length > 0 || sessions.length > 0
+  const matched = result.query === search
+  const sessions = matched ? result.sessions : []
+  const isLoadingSessions = matched && result.loading
+
+  // 会话 → 项目（搜索结果是跨项目的，必须能显示归属）
+  const projectNameById = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const node of projects) {
+      for (const id of node.samePathProjectIds) map.set(id, node.name)
+    }
+    return map
+  }, [projects])
+
+  const hasMatch = serverMatched || matchedProjects.length > 0 || sessions.length > 0
   if (!hasMatch) return null
 
   const displayName = server?.name ?? serverId
-  const folderCount = matchedFolders.length
+  const projectCount = matchedProjects.length
   const sessionCount = sessions.length
 
-  // 单服务器模式：无组头，直接展开内容
   const body = (
     <div className="ml-1.5 pl-2 border-l border-border-200/40">
-      {/* 匹配文件夹：点击切焦点服务器 + 目录 */}
-      {matchedFolders.map(dir => (
+      {matchedProjects.map(node => (
         <button
-          key={dir}
+          key={node.key}
           type="button"
           onClick={() => {
-            if (multiServerStore.isEnabled()) {
-              multiServerStore.setFocusedServerId(serverId)
-            }
-            setCurrentDirectory(dir)
+            if (multiServerStore.isEnabled()) multiServerStore.setFocusedServerId(serverId)
+            setCurrentDirectory(node.directory)
           }}
           className="flex w-full items-center gap-2 px-2 py-1 rounded-md text-left hover:bg-bg-200/40"
-          title={dir}
+          title={node.directory}
         >
           <FolderIcon size={13} className="shrink-0 text-text-400" />
-          <span className="min-w-0 flex-1 truncate text-[length:var(--fs-sm)] text-text-200">
-            {dir.split('/').pop() || dir}
+          <span className="min-w-0 flex-1 truncate text-[length:var(--fs-sm)] text-text-200">{node.name}</span>
+          <span className="shrink-0 max-w-[40%] truncate text-[length:var(--fs-xxs)] text-text-400/70">
+            {node.directory}
           </span>
-          <span className="shrink-0 max-w-[40%] truncate text-[length:var(--fs-xxs)] text-text-400/70">{dir}</span>
         </button>
       ))}
 
-      {/* 匹配 session */}
       {sessions.map(session => {
         // 精确匹配复合 key（serverId::sessionId）：两个服务器连同一后端时 session.id 相同，
         // 用 endsWith 会把两个服务器的同名 session 都高亮，必须带服务器前缀精确匹配
         const isSelected = !!selectedSessionId && selectedSessionId === makeSessionKey(serverId, session.id)
+        const projectName = projectNameById.get(session.projectID ?? '')
         return (
           <button
             key={session.id}
@@ -172,30 +167,28 @@ function ServerSearchGroup({
             title={session.location?.directory}
           >
             <MessageSquareIcon size={13} className="shrink-0 text-text-400" />
-            <span className="min-w-0 flex-1 truncate text-[length:var(--fs-sm)] text-text-200">
-              {sessionDisplayTitle(session, {
-                newSession: t('commands:sessions.newSession'),
-                childSession: t('commands:sessions.childSession'),
-              })}
-            </span>
-            {session.location?.directory && (
-              <span className="shrink-0 max-w-[40%] truncate text-[length:var(--fs-xxs)] text-text-400/70">
-                {session.location?.directory}
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="truncate text-[length:var(--fs-sm)] text-text-200">
+                {sessionDisplayTitle(session, {
+                  newSession: t('commands:sessions.newSession'),
+                  childSession: t('commands:sessions.childSession'),
+                })}
               </span>
-            )}
+              {projectName && (
+                <span className="truncate text-[length:var(--fs-xxs)] text-text-400/80">{projectName}</span>
+              )}
+            </span>
           </button>
         )
       })}
 
-      {/* session 搜索中 */}
       {isLoadingSessions && sessions.length === 0 && (
         <div className="px-2 py-1 text-[length:var(--fs-xxs)] text-text-400/70">
           {t('sidebar.searchingSessions', { defaultValue: '搜索会话中…' })}
         </div>
       )}
 
-      {/* 服务器本身命中但无文件夹/session */}
-      {serverMatched && sessions.length === 0 && matchedFolders.length === 0 && (
+      {serverMatched && sessions.length === 0 && matchedProjects.length === 0 && (
         <div className="px-2 py-1 text-[length:var(--fs-xxs)] text-text-400/70">
           {t('sidebar.searchServerMatchHint', { defaultValue: '服务器匹配 · 点击组头切换焦点' })}
         </div>
@@ -203,13 +196,10 @@ function ServerSearchGroup({
     </div>
   )
 
-  if (!showHeader) {
-    return body
-  }
+  if (!showHeader) return body
 
   return (
     <div className="mb-0.5">
-      {/* 服务器组头：点击切换焦点服务器 + 折叠/展开 */}
       <button
         type="button"
         onClick={() => {
@@ -226,10 +216,10 @@ function ServerSearchGroup({
           {displayName}
           {health?.status === 'online' && health.version ? ` · v${health.version}` : ''}
         </span>
-        {(folderCount > 0 || sessionCount > 0) && (
+        {(projectCount > 0 || sessionCount > 0) && (
           <span className="shrink-0 text-[length:var(--fs-xxs)] text-text-400/80">
-            {folderCount > 0 ? `${folderCount}${t('sidebar.searchFolderUnit', { defaultValue: ' 文件夹' })}` : ''}
-            {folderCount > 0 && sessionCount > 0 ? ' · ' : ''}
+            {projectCount > 0 ? `${projectCount}${t('sidebar.searchFolderUnit', { defaultValue: ' 项目' })}` : ''}
+            {projectCount > 0 && sessionCount > 0 ? ' · ' : ''}
             {sessionCount > 0 ? `${sessionCount}${t('sidebar.searchSessionUnit', { defaultValue: ' 会话' })}` : ''}
           </span>
         )}
@@ -252,15 +242,8 @@ interface SearchResultsProps {
 
 export function SearchResults({ search, selectedSessionId, onSelectSession }: SearchResultsProps) {
   const { t } = useTranslation(['chat', 'common'])
-
-  // 活动服务器（响应式：单服务器模式切服务器后刷新）
-  const activeServerId = useSyncExternalStore(
-    subscribeServerStore,
-    () => serverStore.getActiveServerId(),
-    () => serverStore.getActiveServerId(),
-  )
-  // 响应式订阅多服务器配置：白名单增删 / 拖拽重排 / 开关切换都会重算服务器集合
   const multiServerConfig = useMultiServerStore()
+  const activeServerId = serverStore.getActiveServerId()
 
   // 多服务器模式：白名单服务器（过滤已删除的）；单服务器：活动服务器
   const serverIds = useMemo(() => {
@@ -288,9 +271,7 @@ export function SearchResults({ search, selectedSessionId, onSelectSession }: Se
         />
       ))}
       <div className="px-2 py-3 text-center text-[length:var(--fs-xs)] text-text-400/70">
-        {t('sidebar.searchHint', {
-          defaultValue: '按服务器、文件夹或会话名称搜索',
-        })}
+        {t('sidebar.searchHint', { defaultValue: '按项目或会话名称搜索' })}
       </div>
     </div>
   )

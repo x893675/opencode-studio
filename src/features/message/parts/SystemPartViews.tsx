@@ -174,7 +174,7 @@ export const CompactionPartView = memo(function CompactionPartView({
   // 结果标签（官方 outcome 同款）
   const outcome = (() => {
     if (!isFailed) {
-      const providerContext = message.status === 'completed' ? message.providerContext : undefined
+      const providerContext = message.status === 'completed' ? message.native : undefined
       return providerContext ? t('system.providerCompaction') : t('system.contextCompacted')
     }
     const errorType = message.error?.type
@@ -251,7 +251,9 @@ export const CompactionPartView = memo(function CompactionPartView({
         className="flex w-full items-center gap-2 bg-transparent border-none p-0 text-left"
       >
         <span className="flex-1 h-px bg-border-200/70" />
-        <span className="shrink-0 px-3 py-1.5 text-[length:var(--fs-xs)] leading-none text-text-400">{headerLabel}</span>
+        <span className="shrink-0 px-3 py-1.5 text-[length:var(--fs-xs)] leading-none text-text-400">
+          {headerLabel}
+        </span>
         <ChevronDownIcon className={chevronClass(expanded, 'sm')} />
         <span className="flex-1 h-px bg-border-200/70" />
       </button>
