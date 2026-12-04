@@ -3,7 +3,7 @@
 //
 // 数据来源：`project.list({ archived: false })`（v2 实体）。
 //
-// 重要边界（见 docs/plans/sidebar-v3-and-sdk-244.md）：
+// 重要边界：
 //   - server 会在**任何**带 location 的请求上 persist 项目行（浏览目录也算），
 //     所以 `project.list()` 不是「有会话的项目」；交集由 useProjects 负责。
 //   - `global` 是 v1 迁移遗留桶，永不展示。
