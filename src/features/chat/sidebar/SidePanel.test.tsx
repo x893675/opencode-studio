@@ -112,7 +112,19 @@ describe('SidePanel', () => {
     expect(screen.getByTestId('pane-all')).toBeInTheDocument()
   })
 
-  it('没有项目时新建按钮禁用，点击改为展开项目下拉', () => {
+  it('项目名只出现在新建会话入口，不再单独占一行选择器', () => {
+    render(<SidePanel {...baseProps} />)
+
+    // 新建会话按钮已经写明目标项目；切换项目走列表里的项目行
+    const projectButtons = screen.getAllByRole('button', { name: /opencode-studio/ })
+    expect(projectButtons).toHaveLength(1)
+    expect(projectButtons[0]).toHaveAccessibleName(
+      i18n.t('chat:sidebar.newSessionInProject', { name: 'opencode-studio' }),
+    )
+    expect(screen.queryByRole('button', { name: /main/ })).not.toBeInTheDocument()
+  })
+
+  it('没有项目时新建按钮禁用，点击也不会新建', () => {
     projectState.projects = []
     render(<SidePanel {...baseProps} />)
 

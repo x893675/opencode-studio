@@ -226,7 +226,6 @@
   },
   "sidebar": {
     "active": "Active",
-    "addProject": "Add project...",
     "allSessions": "All sessions",
     "allSessionsFilterAll": "All",
     "appearance": "Appearance",
@@ -244,7 +243,6 @@
     "doneManaging": "Done",
     "dragToReorder": "Drag to reorder",
     "expandSidebar": "Expand sidebar",
-    "focusServerHint": "Focused server · click a server node in the list to switch",
     "hideProject": "Hide from sidebar",
     "hideProjectConfirm": "“{{name}}” will be hidden from the sidebar. The project and its sessions stay on the server; opening it again brings it back.",
     "loadFailed": "Failed to load, click to retry",
@@ -256,7 +254,6 @@
     "newChat": "New chat",
     "newSessionInProject": "New session in {{name}}",
     "noActiveSessions": "No active sessions",
-    "noProject": "No project selected",
     "noProjects": "No projects yet",
     "noProjectsWithSessions": "No sessions yet",
     "noSubscribedServers": "No servers subscribed yet",

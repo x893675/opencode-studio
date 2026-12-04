@@ -12,22 +12,17 @@ import { ActiveSessionItem } from './ActiveSessionItem'
 import { NotificationItem } from './NotificationItem'
 import { SidebarFooter } from './SidebarFooter'
 import { buildActiveSessionTree } from './activeSessionTree'
-import { getParentPath } from './sidebarUtils'
 import {
   SidebarIcon,
-  FolderIcon,
-  GlobeIcon,
-  PlusIcon,
   NewChatIcon,
   TrashIcon,
   SearchIcon,
   CloseIcon,
-  ChevronDownIcon,
   ListFilterIcon,
   FolderMinusIcon,
   CheckIcon,
 } from '../../../components/Icons'
-import { useDirectory, useKeybindingLabel, useVcsInfo } from '../../../hooks'
+import { useDirectory, useKeybindingLabel } from '../../../hooks'
 import { useProjects, type ProjectNode } from '../../../hooks/useProjects'
 import { useSessionContext } from '../../../contexts/useSessionContext'
 import { useLayoutStore, childSessionStore } from '../../../store'
@@ -89,18 +84,10 @@ export function SidePanel({
   const { currentDirectory, setCurrentDirectory } = useDirectory()
   // 多服务器订阅模式配置
   const multiServerConfig = useMultiServerStore()
-  // 多服务器模式：Git/路径信息跟随「焦点服务器」（焦点缺省 = 活动服务器）
   // servers 快照同时喂给下方 subscribedServerIds 的过滤：WSL 服务器就绪注册
   // （upsert）只更新 serverStore，订阅白名单本身不变，漏了它 memo 会停留在
   // 「服务器还不存在」的旧过滤结果上，侧边栏永远缺 WSL 分组
-  const { activeServer, servers: registryServers, getHealth } = useServerStore()
-  const catalogServerId = multiServerConfig.enabled
-    ? (multiServerConfig.focusedServerId ?? activeServer?.id)
-    : undefined
-  const { vcsInfo: currentDirectoryVcsInfo, isLoading: isCurrentDirectoryVcsLoading } = useVcsInfo(
-    currentDirectory,
-    catalogServerId,
-  )
+  const { servers: registryServers, getHealth } = useServerStore()
   const { sidebarShowChildSessions } = useLayoutStore()
   const subscribedServerIds = useMemo(() => {
     // 白名单精确生效：只展示用户在设置里勾选的服务器（且已注册进 serverStore）
@@ -108,7 +95,6 @@ export function SidePanel({
   }, [multiServerConfig.subscribedServerIds, registryServers])
   // 多服务器列表按复合 key（serverId::sessionId）比较，避免跨服务器同名 session 串高亮
   const multiServerSelectedSessionKey = selectedSessionId
-  const [projectsExpanded, setProjectsExpanded] = useState(false)
   const [sidebarTab, setSidebarTab] = useState<'projects' | 'all' | 'active'>('projects')
 
   // ---- 编辑模式状态 ----
@@ -118,10 +104,7 @@ export function SidePanel({
   const sessionSelectionAnchorIdRef = useRef<string | null>(null)
   const projectSelectionAnchorIdRef = useRef<string | null>(null)
   const recentsSelectionRootRef = useRef<HTMLDivElement>(null)
-  const projectToggleRef = useRef<HTMLButtonElement>(null)
-  const projectsDropdownRef = useRef<HTMLDivElement>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
-  const pendingOpenProjectsRef = useRef(false)
   const pendingFocusSearchRef = useRef(false)
   // 批量删除确认弹窗
   const [batchDeleteSessionConfirm, setBatchDeleteSessionConfirm] = useState(false)
@@ -219,22 +202,9 @@ export function SidePanel({
   const showLabels = isExpanded || isMobile
   const newChatShortcut = useKeybindingLabel('newSession')
 
-  useEffect(() => {
-    if (showLabels && projectsExpanded) return
-    const activeElement = document.activeElement as Node | null
-    if (activeElement && projectsDropdownRef.current?.contains(activeElement)) {
-      projectToggleRef.current?.focus()
-    }
-  }, [projectsExpanded, showLabels])
-
-  // 收起态点项目/搜索：展开后再执行打开列表或聚焦输入
+  // 收起态点搜索：展开后再聚焦输入
   useEffect(() => {
     if (!showLabels) return
-
-    if (pendingOpenProjectsRef.current) {
-      pendingOpenProjectsRef.current = false
-      setProjectsExpanded(true)
-    }
 
     if (pendingFocusSearchRef.current) {
       pendingFocusSearchRef.current = false
@@ -557,19 +527,10 @@ export function SidePanel({
       .sort((a, b) => b.directory.length - a.directory.length)[0]
   }, [currentDirectory, selectorProjects])
 
-  const currentProjectBranch = currentDirectoryVcsInfo?.branch?.current
-  const currentProjectLabel = useMemo(() => {
-    const base = currentProjectNode?.name ?? t('sidebar.noProject', { defaultValue: '未选择项目' })
-    if (!currentProjectNode) return base
-    const branch = currentProjectBranch ?? (isCurrentDirectoryVcsLoading ? '...' : undefined)
-    return branch ? `${base} · ${branch}` : base
-  }, [currentProjectNode, currentProjectBranch, isCurrentDirectoryVcsLoading, t])
-
   const handleSelectProject = useCallback(
     (node: ProjectNode) => {
       if (multiServerStore.isEnabled()) multiServerStore.setFocusedServerId(node.serverId)
       setCurrentDirectory(node.directory)
-      setProjectsExpanded(false)
     },
     [setCurrentDirectory],
   )
@@ -716,20 +677,6 @@ export function SidePanel({
     setBatchRemoveProjectConfirm(false)
   }, [selectedProjectIds, selectorServerId])
 
-  useEffect(() => {
-    let frameId: number | null = null
-
-    if (!isExpanded) {
-      frameId = requestAnimationFrame(() => {
-        setProjectsExpanded(false)
-      })
-    }
-
-    return () => {
-      if (frameId !== null) cancelAnimationFrame(frameId)
-    }
-  }, [isExpanded])
-
   // 统一的结构，通过 CSS 控制显示/隐藏
   return (
     <div className="flex flex-col h-full overflow-hidden">
@@ -772,13 +719,7 @@ export function SidePanel({
         {/* 新建会话：目标固定在「当前项目」，没有项目上下文时禁用 */}
         <button
           type="button"
-          onClick={() => {
-            if (!currentProjectNode) {
-              setProjectsExpanded(true)
-              return
-            }
-            onNewSession()
-          }}
+          onClick={() => onNewSession()}
           disabled={!currentProjectNode}
           aria-label={
             currentProjectNode
@@ -828,146 +769,6 @@ export function SidePanel({
             {newChatShortcut}
           </span>
         </button>
-
-        {/* Project Selector - 收起时仅图标，点击展开侧栏并打开列表 */}
-        <button
-          ref={projectToggleRef}
-          type="button"
-          onClick={() => {
-            if (!showLabels) {
-              pendingOpenProjectsRef.current = true
-              onToggleSidebar()
-              return
-            }
-            setProjectsExpanded(!projectsExpanded)
-          }}
-          aria-expanded={showLabels ? projectsExpanded : false}
-          aria-label={currentProjectLabel}
-          className={`h-8 flex items-center rounded-lg active:scale-[0.98] transition-all duration-300 overflow-hidden ${
-            projectsExpanded && showLabels
-              ? 'bg-bg-200 text-text-100'
-              : 'text-text-300 hover:text-text-100 hover:bg-bg-200'
-          }`}
-          style={{
-            width: showLabels ? '100%' : 32,
-            paddingLeft: 6,
-            paddingRight: 6,
-          }}
-          title={currentProjectLabel}
-        >
-          <span className="size-5 flex items-center justify-center shrink-0">
-            {currentProjectNode && currentProjectNode.vcs !== 'git' ? (
-              <GlobeIcon size={16} className="text-accent-main-100" />
-            ) : (
-              <FolderIcon size={16} />
-            )}
-          </span>
-          <div
-            className="ml-2 min-w-0 flex-1 text-left text-[length:var(--fs-base)] transition-opacity duration-300"
-            style={{ opacity: showLabels ? 1 : 0 }}
-          >
-            <div
-              className="block overflow-hidden whitespace-nowrap text-left"
-              style={{
-                WebkitMaskImage: 'linear-gradient(to right, black 82%, transparent 100%)',
-                maskImage: 'linear-gradient(to right, black 82%, transparent 100%)',
-              }}
-            >
-              {currentProjectLabel}
-            </div>
-          </div>
-          <ChevronDownIcon
-            size={14}
-            className={`ml-auto text-text-400 transition-all duration-200 shrink-0 ${
-              projectsExpanded && showLabels ? '' : '-rotate-90'
-            }`}
-            style={{ opacity: showLabels ? 1 : 0 }}
-          />
-        </button>
-
-        {/* Projects Dropdown */}
-        <div
-          ref={projectsDropdownRef}
-          className="overflow-hidden transition-[max-height,opacity,margin] duration-300 ease-out"
-          style={{
-            maxHeight: showLabels && projectsExpanded ? 304 : 0,
-            opacity: showLabels && projectsExpanded ? 1 : 0,
-            marginTop: showLabels && projectsExpanded ? 4 : 0,
-            visibility: showLabels && projectsExpanded ? 'visible' : 'hidden',
-            pointerEvents: showLabels && projectsExpanded ? 'auto' : 'none',
-          }}
-          aria-hidden={!showLabels || !projectsExpanded}
-        >
-          <div className="rounded-lg border border-border-200/60 glass-alt shadow-sm overflow-hidden">
-            <div className="max-h-64 overflow-y-auto custom-scrollbar p-1">
-              {selectorProjects.length === 0 ? (
-                <div className="px-2 py-3 text-center text-[length:var(--fs-xs)] text-text-400/70">
-                  {t('sidebar.noProjects', { defaultValue: '还没有项目' })}
-                </div>
-              ) : (
-                selectorProjects.map(node => {
-                  const isActive = currentProjectNode?.key === node.key
-                  return (
-                    <button
-                      key={node.key}
-                      type="button"
-                      onClick={() => handleSelectProject(node)}
-                      aria-current={isActive ? 'true' : undefined}
-                      className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-left transition-colors ${
-                        isActive ? 'bg-bg-200/60 text-text-100' : 'text-text-300 hover:text-text-100 hover:bg-bg-200/50'
-                      }`}
-                      title={node.directory}
-                    >
-                      <span className="w-5 h-5 flex items-center justify-center shrink-0">
-                        {node.vcs === 'git' ? (
-                          <FolderIcon size={14} />
-                        ) : (
-                          <GlobeIcon size={14} className="text-accent-main-100" />
-                        )}
-                      </span>
-                      <span className="flex-1 min-w-0">
-                        <span className="block truncate text-[length:var(--fs-sm)]">{node.name}</span>
-                        <span className="block truncate font-mono text-[length:var(--fs-xxs)] text-text-400 opacity-70">
-                          {getParentPath(node.directory)}
-                        </span>
-                      </span>
-                    </button>
-                  )
-                })
-              )}
-            </div>
-            <div className="relative p-1 pt-1.5">
-              <div className="pointer-events-none absolute inset-x-3 top-0 h-px bg-border-200/30" />
-              {/* 多服务器模式：当前「焦点服务器」— 与项目项同款样式（图标位=状态点） */}
-              {multiServerConfig.enabled && subscribedServerIds.length > 0 && (
-                <div className="group mb-1 flex w-full items-center gap-2 rounded-md bg-bg-200/40 px-2 py-1.5">
-                  <span className="relative w-5 h-5 flex items-center justify-center shrink-0">
-                    <span className="h-2 w-2 rounded-full bg-success-100" />
-                  </span>
-                  <div className="flex-1 min-w-0 text-left">
-                    <div className="text-left text-[length:var(--fs-sm)] text-text-200 truncate">
-                      {serverStore.getServer(multiServerStore.getFocusedServerId())?.name ??
-                        multiServerStore.getFocusedServerId()}
-                    </div>
-                    <div className="text-[length:var(--fs-xxs)] text-text-400 truncate opacity-70">
-                      {t('sidebar.focusServerHint', {
-                        defaultValue: '焦点服务器 · 点击列表中服务器节点切换',
-                      })}
-                    </div>
-                  </div>
-                </div>
-              )}
-              <button
-                type="button"
-                onClick={onAddProject}
-                className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-[length:var(--fs-sm)] text-text-300 hover:text-text-100 hover:bg-bg-200/50 transition-colors"
-              >
-                <PlusIcon size={14} />
-                {t('sidebar.addProject')}
-              </button>
-            </div>
-          </div>
-        </div>
 
         {/* Search — 与上方导航同列 gap-0.5；收起时图标，展开时输入框 */}
         {showLabels ? (

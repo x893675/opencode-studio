@@ -226,7 +226,6 @@
   },
   "sidebar": {
     "active": "活跃",
-    "addProject": "添加项目...",
     "allSessions": "全部会话",
     "allSessionsFilterAll": "全部",
     "appearance": "外观",
@@ -244,7 +243,6 @@
     "doneManaging": "完成",
     "dragToReorder": "拖动以重新排序",
     "expandSidebar": "展开侧边栏",
-    "focusServerHint": "Focused server · click a server node in the list to switch",
     "hideProject": "从侧栏隐藏",
     "hideProjectConfirm": "「{{name}}」会从侧栏隐藏，服务端项目与会话都会保留；再次打开该项目会重新出现。",
     "loadFailed": "加载失败，点击重试",
@@ -256,7 +254,6 @@
     "newChat": "新对话",
     "newSessionInProject": "在 {{name}} 新建会话",
     "noActiveSessions": "没有活跃会话",
-    "noProject": "未选择项目",
     "noProjects": "还没有项目",
     "noProjectsWithSessions": "还没有任何会话",
     "noSubscribedServers": "No servers subscribed yet",
