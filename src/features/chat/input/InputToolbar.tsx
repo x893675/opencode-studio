@@ -563,9 +563,8 @@ export function InputToolbar({
           <ContextMeter
             sessionId={sessionId}
             contextLimit={contextLimit}
-            compact={isCompact}
             onOpenDetails={onOpenContextDetails}
-            className="h-8 w-8 justify-center"
+            className="h-8 w-8"
           />
         )}
         <AnimatedPresence show={true}>

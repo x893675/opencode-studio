@@ -85,13 +85,22 @@ describe('InputToolbar 上下文占用', () => {
   it('没有会话消息时不渲染', () => {
     renderToolbar()
 
-    expect(screen.queryByText(/\d+%/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /上下文用量/ })).not.toBeInTheDocument()
   })
 
   it('未提供详情回调时不出现上下文环', () => {
     seed('s1', 20000)
     renderToolbar({ onOpenContextDetails: undefined })
 
-    expect(screen.queryByText('10%')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /上下文用量/ })).not.toBeInTheDocument()
+  })
+
+  it('只留环，不显示百分比文字', () => {
+    seed('s1', 20000)
+    renderToolbar()
+
+    const meter = screen.getByRole('button', { name: i18n.t('chat:inputFooter.contextUsage', { percent: 10 }) })
+    expect(meter).toHaveTextContent('')
+    expect(meter.querySelector('svg')).not.toBeNull()
   })
 })
