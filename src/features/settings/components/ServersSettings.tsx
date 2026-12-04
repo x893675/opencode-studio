@@ -981,7 +981,8 @@ export function ServersSettings() {
                   count: subscribedCount,
                 })
               : t('servers.multiServerModeOffHint', {
-                  defaultValue: 'Only the servers you subscribe to appear in the sidebar session list.',
+                  defaultValue:
+                    'Off: only the active server is listed. On: every subscribed server is merged into the sidebar.',
                 })
           }
         >

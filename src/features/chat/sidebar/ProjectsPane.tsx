@@ -41,6 +41,7 @@ import { pinnedSessionsStore, type PinnedSessionEntry } from '../../../store/pin
 import { updateProject, type ApiSession } from '../../../api'
 import { projectContainsDirectory } from '../../../utils/projectIdentity'
 import { uiErrorHandler } from '../../../utils'
+import { isWithinRecentWindow, recentCutoff } from '../../../utils/recentWindow'
 import { relativeTime } from '../../../utils/relativeTime'
 import { splitSessionKey } from '../../../utils/sessionKey'
 import { useServerStore } from '../../../hooks/useServerStore'
@@ -90,10 +91,14 @@ function MoreDotsIcon({ size = 14 }: { size?: number }) {
   )
 }
 
-const COLLAPSED_SESSION_COUNT = 6
+const DAY_MS = 24 * 60 * 60 * 1000
 
 function sessionKeyFor(serverId: string, sessionId: string): string {
   return `${serverId}::${sessionId}`
+}
+
+function sessionUpdatedAt(session: ApiSession): number {
+  return session.time?.updated ?? session.time?.created ?? 0
 }
 
 /** 项目行的状态点：优先待确认，其次运行中，最后未读完成 */
@@ -406,8 +411,8 @@ function ProjectSessions({
     enabled: isExpanded,
   })
   const [pendingDelete, setPendingDelete] = useState<ApiSession | null>(null)
-  // 默认只展开 6 条：项目多的时候列表不会一下拉得很长
-  const [showAll, setShowAll] = useState(false)
+  // 默认只看本周：项目一多、会话一多，展开哪个项目都是一屏，焦点全丢
+  const [showOlder, setShowOlder] = useState(false)
 
   if (!isExpanded) return null
 
@@ -429,9 +434,20 @@ function ProjectSessions({
     )
   }
 
-  const hasHidden = !showAll && sessions.length > COLLAPSED_SESSION_COUNT
-  const visible = hasHidden ? sessions.slice(0, COLLAPSED_SESSION_COUNT) : sessions
-  const canLoadMore = showAll && hasMore
+  const selectedId = selectedSessionId ? splitSessionKey(selectedSessionId).sessionId : null
+  // 正在看的会话即使更早也留着，否则点进去那一行会当场消失
+  const visible = showOlder
+    ? sessions
+    : sessions.filter(session => session.id === selectedId || isWithinRecentWindow(sessionUpdatedAt(session)))
+  const olderCount = sessions.length - visible.length
+
+  const handleLoadMore = () => {
+    const revealsFetched = !showOlder && olderCount > 0
+    if (!showOlder) setShowOlder(true)
+    if (!revealsFetched && hasMore) void loadMore()
+  }
+
+  const showMoreButton = olderCount > 0 || hasMore
 
   return (
     <>
@@ -481,26 +497,23 @@ function ProjectSessions({
           )
         })}
 
-        {(hasHidden || canLoadMore) && (
+        {showMoreButton && (
           <button
             type="button"
-            onClick={() => {
-              if (hasHidden) {
-                setShowAll(true)
-                return
-              }
-              void loadMore()
-            }}
-            disabled={!hasHidden && isLoadingMore}
+            onClick={handleLoadMore}
+            disabled={isLoadingMore && olderCount === 0}
             className="group w-full rounded-md px-2 py-1.5 pl-9 text-left text-[length:var(--fs-xs)] text-text-400/85 transition-colors hover:text-text-200 disabled:cursor-default disabled:opacity-70"
           >
             <span className="flex items-center gap-1.5">
-              {hasHidden
-                ? t('sidebar.showMoreChats')
+              {olderCount > 0
+                ? t('sidebar.loadOlderSessions', {
+                    count: olderCount,
+                    defaultValue: '加载更早的会话',
+                  })
                 : isLoadingMore
                   ? t('common:loadingMore')
                   : t('sidebar.loadMoreChats', { defaultValue: '加载更多会话' })}
-              {!hasHidden && isLoadingMore ? (
+              {isLoadingMore && olderCount === 0 ? (
                 <SpinnerIcon size={12} className="animate-spin" />
               ) : (
                 <ChevronDownIcon size={12} />
@@ -643,11 +656,12 @@ function PinnedSection({
 
 // ---------- 全部会话 ----------
 
-function allSessionBucket(updated: number): 'today' | 'yesterday' | 'week' | 'earlier' {
-  const age = Date.now() - updated
-  if (age < 86_400_000) return 'today'
-  if (age < 172_800_000) return 'yesterday'
-  if (age < 604_800_000) return 'week'
+function allSessionBucket(updated: number, now = Date.now()): 'today' | 'yesterday' | 'week' | 'earlier' {
+  const age = now - updated
+  if (age < DAY_MS) return 'today'
+  if (age < 2 * DAY_MS) return 'yesterday'
+  // 边界与默认展示窗口同一个常量：折叠线以上永远只可能是今天/昨天/本周
+  if (updated >= recentCutoff(now)) return 'week'
   return 'earlier'
 }
 
@@ -681,32 +695,49 @@ function ServerAllSessions({
     () => sessionIndexStore.getSnapshot(serverId),
   )
   const [isLoadingMore, setIsLoadingMore] = useState(false)
+  // 与项目视图一致：默认只看本周，更早的折叠起来
+  const [showOlder, setShowOlder] = useState(false)
 
   const rows = useMemo(
     () =>
       projects
         .flatMap(node =>
-          node.sessions.filter(() => filter === 'all' || filter === node.key).map(session => ({ node, session })),
+          node.sessions
+            .filter(() => filter === 'all' || filter === node.key)
+            .map(session => ({ node, session, updated: sessionUpdatedAt(session) })),
         )
-        .sort(
-          (a, b) =>
-            (b.session.time?.updated ?? b.session.time?.created ?? 0) -
-            (a.session.time?.updated ?? a.session.time?.created ?? 0),
-        ),
+        .sort((a, b) => b.updated - a.updated),
     [filter, projects],
   )
+
+  const selectedId = selectedSessionId ? splitSessionKey(selectedSessionId).sessionId : null
+  const visibleRows = useMemo(
+    () => (showOlder ? rows : rows.filter(row => row.session.id === selectedId || isWithinRecentWindow(row.updated))),
+    [rows, selectedId, showOlder],
+  )
+  const olderCount = rows.length - visibleRows.length
 
   const chips = projects.filter(node => node.sessionCount > 0)
 
   // 时间分组标签：同一 bucket 的连续行只在第一行显示表头
   const groupedRows = useMemo(() => {
-    const bucketOf = (row?: (typeof rows)[number]) =>
-      row ? allSessionBucket(row.session.time?.updated ?? row.session.time?.created ?? 0) : ''
-    return rows.map((row, index) => {
+    const bucketOf = (row?: (typeof visibleRows)[number]) => (row ? allSessionBucket(row.updated) : '')
+    return visibleRows.map((row, index) => {
       const bucket = bucketOf(row)
-      return { ...row, bucket, showLabel: bucket !== bucketOf(rows[index - 1]) }
+      return { ...row, bucket, showLabel: bucket !== bucketOf(visibleRows[index - 1]) }
     })
-  }, [rows])
+  }, [visibleRows])
+
+  const handleLoadMore = () => {
+    const revealsFetched = !showOlder && olderCount > 0
+    if (!showOlder) setShowOlder(true)
+    if (revealsFetched) return
+    setIsLoadingMore(true)
+    void sessionIndexStore
+      .loadMore(serverId)
+      .catch(() => {})
+      .finally(() => setIsLoadingMore(false))
+  }
 
   if (isLoading && projects.length === 0) {
     return (
@@ -812,23 +843,24 @@ function ServerAllSessions({
         )
       })}
 
-      {index.hasMore && (
+      {(olderCount > 0 || index.hasMore) && (
         <button
           type="button"
-          onClick={async () => {
-            setIsLoadingMore(true)
-            try {
-              await sessionIndexStore.loadMore(serverId)
-            } finally {
-              setIsLoadingMore(false)
-            }
-          }}
-          disabled={isLoadingMore}
+          onClick={handleLoadMore}
+          disabled={isLoadingMore && olderCount === 0}
           className="mt-1 w-full rounded-md px-2 py-1.5 text-left text-[length:var(--fs-xs)] text-text-400/85 transition-colors hover:text-text-200 disabled:cursor-default disabled:opacity-70"
         >
           <span className="flex items-center gap-1.5">
-            {isLoadingMore ? t('common:loadingMore') : t('sidebar.loadMoreChats', { defaultValue: '加载更多会话' })}
-            {isLoadingMore ? <SpinnerIcon size={12} className="animate-spin" /> : <ChevronDownIcon size={12} />}
+            {olderCount > 0
+              ? t('sidebar.loadOlderSessions', { count: olderCount, defaultValue: '加载更早的会话' })
+              : isLoadingMore
+                ? t('common:loadingMore')
+                : t('sidebar.loadMoreChats', { defaultValue: '加载更多会话' })}
+            {isLoadingMore && olderCount === 0 ? (
+              <SpinnerIcon size={12} className="animate-spin" />
+            ) : (
+              <ChevronDownIcon size={12} />
+            )}
           </span>
         </button>
       )}
@@ -892,6 +924,9 @@ function AllSessionsList({
 function ServerProjects({
   serverId,
   showHeader,
+  currentDirectory,
+  focusedServerId,
+  selectedSessionId,
   ...props
 }: { serverId: string; showHeader: boolean } & Omit<
   ProjectsPaneProps,
@@ -903,7 +938,28 @@ function ServerProjects({
   const server = serverStore.getServer(serverId)
   const health = getHealth(serverId)
   const [collapsed, setCollapsed] = useState(false)
+  // 默认只列本周还在动的项目：置顶和当前项目例外，否则正在看的会话会失去归属
+  const [showOlder, setShowOlder] = useState(false)
   const online = health?.status === 'online'
+
+  const visibleProjects = useMemo(() => {
+    if (showOlder) return projects
+    const selectedId = selectedSessionId ? splitSessionKey(selectedSessionId).sessionId : null
+    return projects.filter(node => {
+      if (node.pinned) return true
+      // 正在看的会话所属项目：目录没跟着切（比如从「全部会话」点老会话）时也要留住
+      if (selectedId && node.sessions.some(session => session.id === selectedId)) return true
+      if (
+        projectContainsDirectory(node.directory, currentDirectory) &&
+        (!focusedServerId || focusedServerId === node.serverId)
+      ) {
+        return true
+      }
+      return isWithinRecentWindow(node.lastActive)
+    })
+  }, [currentDirectory, focusedServerId, projects, selectedSessionId, showOlder])
+
+  const olderCount = projects.length - visibleProjects.length
 
   return (
     <div className="mb-1">
@@ -940,7 +996,28 @@ function ServerProjects({
             {t('sidebar.noProjects', { defaultValue: '还没有项目' })}
           </div>
         ) : (
-          projects.map(node => <ProjectGroup key={node.key} node={node} {...props} />)
+          <>
+            {visibleProjects.map(node => (
+              <ProjectGroup
+                key={node.key}
+                node={node}
+                {...props}
+                selectedSessionId={selectedSessionId}
+                currentDirectory={currentDirectory}
+                focusedServerId={focusedServerId}
+              />
+            ))}
+            {olderCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowOlder(true)}
+                className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 pl-3 text-left text-[length:var(--fs-xs)] text-text-400/85 transition-colors hover:text-text-200"
+              >
+                <ChevronDownIcon size={12} />
+                {t('sidebar.loadOlderProjects', { count: olderCount, defaultValue: '加载更早的项目' })}
+              </button>
+            )}
+          </>
         ))}
     </div>
   )

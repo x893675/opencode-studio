@@ -63,29 +63,17 @@
   },
   "tabs": {
     "servers": "Servers",
-    "serversDesc": "Backend connections and fast active endpoint switching",
     "models": "Models",
-    "modelsDesc": "Choose which models stay available in the selector",
     "providers": "Providers",
-    "providersDesc": "Connected providers and credential management",
     "agent": "Agent",
-    "agentDesc": "Permission approval, tool requests, and agent interaction behavior",
     "chat": "Chat",
-    "chatDesc": "Message presentation, path formatting, and step metadata",
     "workspace": "Workspace",
-    "workspaceDesc": "Layout, sidebar, and code viewing preferences",
     "appearance": "Appearance",
-    "appearanceDesc": "Theme, language, typography, and visual styling",
     "notifications": "Notifications",
-    "notificationsDesc": "Desktop and in-app alerts",
     "service": "Service",
-    "serviceDesc": "Local opencode service management",
     "config": "Config",
-    "configDesc": "Visual editor for opencode.json options",
     "shortcuts": "Shortcuts",
-    "shortcutsDesc": "Customize keyboard shortcuts for faster workflows",
-    "about": "About",
-    "aboutDesc": "Version info, update checks, and release links"
+    "about": "About"
   },
   "groups": {
     "core": "Core",
@@ -95,7 +83,6 @@
     "connections": "Connections",
     "connectionsDesc": "Manage backend endpoints and choose which server this session uses",
     "noServersConfigured": "No servers configured",
-    "current": "Current",
     "checkHealth": "Check health",
     "checking": "Checking...",
     "onlineLatency": "Online ({{latency}}ms)",
@@ -121,7 +108,7 @@
     "multiServerMode": "Multi-server mode",
     "multiServerModeDesc": "Subscribe to multiple servers at once. The sidebar session list is grouped by server, and you can interact with sessions on any connected server simultaneously.",
     "subscribedCountHint": "{{count}} servers subscribed. Use the plug icon on each server to join/leave the whitelist.",
-    "multiServerModeOffHint": "When enabled, only the servers you subscribe to appear in the sidebar session list.",
+    "multiServerModeOffHint": "Off: only the active server is listed. On: projects and sessions from every subscribed server are merged into the sidebar.",
     "subscribe": "Subscribe",
     "unsubscribe": "Unsubscribe",
     "enableMultiServerFirst": "Enable multi-server mode first",
@@ -177,8 +164,6 @@
     "unix": "Unix",
     "externalDropMentionMode": "Always Mention Dropped Files",
     "externalDropMentionModeDesc": "Desktop only. When off, native media (images/PDF) is inlined and everything else is uploaded to the server's temp directory and sent as a path attachment; only folders and unreadable files fall back to @mentions.",
-    "agentBehavior": "Agent Behavior",
-    "agentBehaviorDesc": "Execution defaults for tool actions",
     "alwaysAllowMode": "Always Allow Mode",
     "alwaysAllowModeDesc": "How \"Always allow\" is handled. By default it is saved by the backend as a persistent rule (official behavior, survives restarts); you can opt into frontend mode, which remembers rules temporarily and approves with once (browser session only, lost on refresh).",
     "alwaysAllowBackend": "Backend Always",
@@ -190,8 +175,6 @@
     "queueFollowupMessagesDesc": "When the current session is still busy, keep new messages in a queue and send them automatically after the turn finishes",
     "queueDeliveryChipVisible": "Show steer/queue toggle in input",
     "queueDeliveryChipVisibleDesc": "The steer/queue toggle at the bottom-right of the input box while the session is busy; hidden means messages go by the default delivery above",
-    "sidebarRecents": "Sidebar Recents",
-    "sidebarRecentsDesc": "Optional folder view for recent chats",
     "conversationExperience": "Conversation Experience",
     "conversationExperienceDesc": "Message density, reasoning style, and step summary fields",
     "collapseLongMessages": "Collapse Long Messages",
@@ -299,15 +282,13 @@
     "searchPlaceholder": "Search models",
     "clearSearch": "Clear search",
     "keepOneEnabled": "At least one model stays enabled so the chat can still send messages.",
-    "multiSelectHint": "Shift-click for a range, Ctrl/⌘-click to toggle without moving the anchor.",
     "loading": "Loading models...",
     "empty": "No models available on the current server",
     "noResults": "No models match the current search",
     "showAll": "Show all",
     "hideAll": "Hide all",
     "showModel": "Show {{name}}",
-    "hideModel": "Hide {{name}}",
-    "providerCount": "{{count}} models"
+    "hideModel": "Hide {{name}}"
   },
   "appearance": {
     "themePresets": "Theme Presets",
@@ -317,7 +298,6 @@
     "removeCustomTheme": "Remove imported theme",
     "customCss": "Custom CSS",
     "customCssDesc": "Override fonts, colors, and any CSS variables. Works with all themes.",
-    "customCssHelp": "Override fonts, colors, and styles with custom CSS.",
     "customCssSpecificityHelp": "Override fonts, colors, and styles. Use <1>:root:root</1> for higher specificity.",
     "loadTemplate": "Load Template",
     "importCss": "Import CSS",
@@ -328,8 +308,6 @@
     "renameOverride": "Rename",
     "updateOverride": "Save Changes",
     "applyOverride": "Apply",
-    "selectedOverride": "Selected",
-    "activeOverride": "Active",
     "modifiedOverride": "Modified",
     "noSavedOverrides": "No saved overrides yet",
     "deleteOverrideConfirm": "Delete saved override \"{{name}}\"?",
@@ -369,11 +347,6 @@
     "diffStyleDesc": "How changes are indicated in the diff gutter",
     "diffStyleMarkers": "+/− Markers",
     "diffStyleChangeBars": "Change Bars",
-    "fontScale": "Font Size",
-    "fontScaleDesc": "Adjust the overall interface font density",
-    "fontScaleCompact": "Compact",
-    "fontScaleDefault": "Default",
-    "fontScaleComfortable": "Comfortable",
     "uiFontScale": "Interface Font Size",
     "uiFontScaleDesc": "Adjust the font size for menus, labels, and other UI elements",
     "codeFontScale": "Code Font Size",
@@ -397,13 +370,10 @@
     "wakeLockDesc": "Prevent the screen from dimming or locking while the app is in the foreground",
     "language": "Language",
     "languageDesc": "Choose the display language for the interface",
-    "languageAuto": "Auto (Browser)",
     "languages": {
       "en": "English",
       "zh-CN": "简体中文"
     },
-    "sidebar": "Sidebar",
-    "sidebarDesc": "Sidebar layout and recent chats",
     "folderStyleRecentsShowDiff": "Show Session Stats",
     "folderStyleRecentsShowDiffDesc": "Show cost and token stats on sidebar session rows",
     "showChildSessions": "Always Show Child Sessions",
@@ -459,7 +429,6 @@
     "eventQuestionDesc": "When AI is waiting for your input",
     "eventError": "Error",
     "eventErrorDesc": "When a session encounters an error",
-    "builtinSound": "Built-in",
     "customSound": "Custom",
     "noSound": "None",
     "preview": "Preview",
@@ -467,9 +436,6 @@
     "replaceAudio": "Replace",
     "exportAudio": "Export",
     "removeCustom": "Remove",
-    "customAudioActive": "Custom: {{filename}}",
-    "selectSound": "Select sound",
-    "uploadHint": "Upload custom audio (max 2MB)",
     "supportedFormats": "MP3, WAV, OGG, M4A, AAC, WebM",
     "errorFileTooLarge": "File too large (max 2MB)",
     "errorNotAudioFile": "Not a valid audio file",
@@ -477,7 +443,6 @@
     "soundNotSupported": "Sound playback is not supported in this environment"
   },
   "config": {
-    "title": "Config",
     "sourceTitle": "OpenCode v2 config",
     "sourceDesc": "Loads the global config document and the effective config from the active server, then separates configured, inherited, and unconfigured fields.",
     "sdkOnlyWarning": "This editor reads and writes the global config document (opencode.json / opencode.jsonc). Saving rewrites that file as plain JSON, so comments and original formatting are lost.",
@@ -485,7 +450,6 @@
     "openEditor": "Open Config Editor",
     "unsaved": "Unsaved changes",
     "discardChangesConfirm": "Discard unsaved configuration changes?",
-    "effectiveValue": "Effective value",
     "save": "Save",
     "saveAll": "Save all",
     "reset": "Reset",
@@ -497,35 +461,7 @@
     "noResults": "No config fields match the current filters",
     "searchPlaceholder": "Search config fields...",
     "clearSearch": "Clear search",
-    "shellAuto": "Auto (OpenCode default)",
-    "configuredTitle": "Configured",
-    "configuredDesc": "Fields already present in the user's global opencode config. Changes stay local until you click Save all.",
-    "unconfiguredTitle": "Unconfigured",
-    "unconfiguredDesc": "Fields available in the official schema but not yet present in the user's global config. Add one to start configuring it visually.",
-    "noConfigured": "No configured fields match the current search.",
-    "noUnconfigured": "No unconfigured fields match the current search.",
-    "selectHint": "Select a configured field to view and edit it, or choose an unconfigured field to add it.",
-    "addToConfig": "Add to config",
-    "modified": "Modified",
-    "status": {
-      "configured": "Configured",
-      "inherited": "Inherited",
-      "unconfigured": "Unconfigured"
-    },
-    "filter": {
-      "all": "All",
-      "configured": "Configured",
-      "inherited": "Inherited",
-      "unconfigured": "Unconfigured"
-    },
-    "category": {
-      "general": "General",
-      "runtime": "Runtime",
-      "providers": "Providers",
-      "agents": "Agents & Commands",
-      "tools": "Tools & Permissions",
-      "advanced": "Advanced"
-    }
+    "shellAuto": "Auto (OpenCode default)"
   },
   "service": {
     "localService": "Local Service",
@@ -574,7 +510,6 @@
     "invalidPort": "Port must be an integer between 1 and 65535"
   },
   "about": {
-    "title": "About & Updates",
     "versionCardTitle": "Version",
     "versionCardDesc": "Check whether a newer OpenCode Studio release is available and jump to the download page.",
     "backupCardTitle": "Backup & Restore",
@@ -619,7 +554,6 @@
     }
   },
   "wsl": {
-    "addWslServer": "Add WSL Server",
     "deleteServerTitle": "Delete WSL Server",
     "deleteServerConfirm": "Delete {{name}}? Any running instance will be stopped.",
     "server": {
