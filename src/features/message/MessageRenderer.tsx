@@ -577,8 +577,11 @@ const AssistantMessageView = memo(function AssistantMessageView({
   sessionId?: string | null
 }) {
   const { t } = useTranslation('message')
-  const { stepFinishDisplay, completedAtFormat, actionsOnLatestAssistantOnly } = useTheme()
+  const { stepFinishDisplay, completedAtFormat, actionsOnLatestAssistantOnly, reasoningDisplayMode } = useTheme()
   const isStreaming = message.time.completed == null
+  // 思考过程关闭时，推理条目要在分组阶段就剔除，否则会被当成工具组的分隔符
+  // （两条一模一样的「读取了 1 个文件」中间什么都没有）
+  const reasoningVisible = reasoningDisplayMode !== 'off'
   // 整轮最新 assistant 才允许显示 step 完成信息（latestOnly 时中间 assistant 全隐藏）
   const allowStepFinishOnMessage = !stepFinishDisplay.latestOnly || isTurnLatestAssistant
   // 分叉/复制：默认只在回合末尾助手消息显示，避免连续多条打断阅读
@@ -594,28 +597,20 @@ const AssistantMessageView = memo(function AssistantMessageView({
   const wrapperRef = useEntryGrowAnimation(message.time.created, allowEntryGrow)
 
   // 收集连续的 tool content 合并渲染；过程折叠时按 scope 拆分
-  const scopedItems = useMemo(() => {
-    const items = groupContentForRender(message)
+  // 推理条目按 reasoningVisible 在分组阶段剔除，不会留下隔断工具组的空分隔
+  const renderItems = useMemo(() => {
+    const options = { reasoningVisible }
+    const items = groupContentForRender(message, options)
     if (processContentScope === 'all' || processContentScope === 'inline') return items
     // 流式未完成：整袋当 process，不拆 final
     if (message.time.completed == null) {
       return processContentScope === 'process' ? items : []
     }
-    const split = getProcessSplit(message)
+    const split = getProcessSplit(message, options)
     if (processContentScope === 'process') return split.processItems
     if (processContentScope === 'final') return split.finalItems
     return items
-  }, [message, processContentScope])
-
-  // 思考过程显示设为「关闭」：推理条目直接剔除，只含推理的消息不会留下空壳和间距
-  const { reasoningDisplayMode } = useTheme()
-  const renderItems = useMemo(
-    () =>
-      reasoningDisplayMode === 'off'
-        ? scopedItems.filter(item => !(item.type === 'single' && item.content.type === 'reasoning'))
-        : scopedItems,
-    [scopedItems, reasoningDisplayMode],
-  )
+  }, [message, processContentScope, reasoningVisible])
 
   // 哪些文本 / 推理块已经结束：后面出现了别的 content。
   // 平滑只属于仍处于「打开」状态的最后一块；块一旦结束就直接显示完整内容，
@@ -869,20 +864,22 @@ const ToolGroup = memo(function ToolGroup({ tools, messageContext, isStreaming }
 
   // 沉浸模式下：判断工具组是否包含需要用户阅读的工具
   const hasReadableTools = immersiveMode && tools.some(tool => isReadableTool(tool.content.name))
+  // 是否因「有工具在跑」自动展开 body。
+  // 描述型 steps 下摘要行本身就在表达进行中（「正在读取文件」带流光），
+  // 再按 active 开关 body 会让 read/grep 每跑一个就把整块撑开又收回——
+  // 沉浸模式里只留给需要阅读的工具（bash / edit / write / 提问）。
+  const expandOnActivity = descriptiveToolSteps && immersiveMode ? hasReadableTools : hasActiveTools
   // 过程折叠：steps 默认收起，只有权限/提问才自动展开
   // 其它模式：活跃/流式/可读工具时展开
   const shouldStartExpanded = processCollapseEnabled
     ? !!hasPendingInteraction
     : !descriptiveToolSteps ||
-      hasActiveTools ||
+      expandOnActivity ||
       hasPendingInteraction ||
       (immersiveMode && !!isStreaming && hasReadableTools)
 
   const groupStateKey = `message:${messageContext.messageID}:tool-group:${tools[0]?.id || 'empty'}`
   const [expanded, setExpanded] = useUiDisclosureState(groupStateKey, shouldStartExpanded)
-  const hasAutoExpandedReadableRef = useRef(
-    !processCollapseEnabled && shouldStartExpanded && immersiveMode && hasReadableTools,
-  )
   const {
     rootRef: stepsRootRef,
     headerRef: stepsHeaderRef,
@@ -901,31 +898,21 @@ const ToolGroup = memo(function ToolGroup({ tools, messageContext, isStreaming }
     // 过程折叠：不因 active/streaming 自动展开 steps
     if (processCollapseEnabled) return
 
-    // 沉浸模式下没有可读工具：始终收起
+    // 沉浸模式下没有可读工具：始终收起（描述型摘要行已经表达了进行中）
     if (immersiveMode && !hasReadableTools) {
       setExpanded(false, { touched: false, respectUser: true })
       return
     }
-    if (hasActiveTools) {
-      if (immersiveMode && hasReadableTools) {
-        hasAutoExpandedReadableRef.current = true
-      }
-      setExpanded(true, { touched: false, respectUser: true })
-      return
-    }
-    // 某些可读工具（如 todo）可能首帧已完成，错过 running 态；流仍在继续时也自动展开一次
-    if (immersiveMode && isStreaming && hasReadableTools && !hasAutoExpandedReadableRef.current) {
-      hasAutoExpandedReadableRef.current = true
+    if (expandOnActivity) {
       setExpanded(true, { touched: false, respectUser: true })
     }
   }, [
     descriptiveToolSteps,
     processCollapseEnabled,
-    hasActiveTools,
+    expandOnActivity,
     hasPendingInteraction,
     immersiveMode,
     hasReadableTools,
-    isStreaming,
     setExpanded,
   ])
 
