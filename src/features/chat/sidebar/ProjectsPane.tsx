@@ -39,7 +39,7 @@ import { useNotifications } from '../../../store/notificationStore'
 import { projectsStore } from '../../../store/projectsStore'
 import { pinnedSessionsStore, type PinnedSessionEntry } from '../../../store/pinnedSessionsStore'
 import { updateProject, type ApiSession } from '../../../api'
-import { projectContainsDirectory } from '../../../utils/projectIdentity'
+import { projectContainsDirectory, projectPathKey } from '../../../utils/projectIdentity'
 import { uiErrorHandler } from '../../../utils'
 import { isWithinRecentWindow, recentCutoff } from '../../../utils/recentWindow'
 import { relativeTime } from '../../../utils/relativeTime'
@@ -942,6 +942,23 @@ function ServerProjects({
   const [showOlder, setShowOlder] = useState(false)
   const online = health?.status === 'online'
 
+  // 多个项目根都包含当前目录时只认最深的一个：否则 home / ~/work 这类上层目录
+  // 会和真正的项目同时高亮、各自自动展开，还会永远跳过 7 天窗口
+  const currentProjectKey = useMemo(() => {
+    let best: ProjectNode | undefined
+    let bestLength = -1
+    for (const node of projects) {
+      if (focusedServerId && focusedServerId !== node.serverId) continue
+      if (!projectContainsDirectory(node.directory, currentDirectory)) continue
+      const length = projectPathKey(node.directory).length
+      if (length > bestLength) {
+        best = node
+        bestLength = length
+      }
+    }
+    return best?.key
+  }, [currentDirectory, focusedServerId, projects])
+
   const visibleProjects = useMemo(() => {
     if (showOlder) return projects
     const selectedId = selectedSessionId ? splitSessionKey(selectedSessionId).sessionId : null
@@ -949,15 +966,10 @@ function ServerProjects({
       if (node.pinned) return true
       // 正在看的会话所属项目：目录没跟着切（比如从「全部会话」点老会话）时也要留住
       if (selectedId && node.sessions.some(session => session.id === selectedId)) return true
-      if (
-        projectContainsDirectory(node.directory, currentDirectory) &&
-        (!focusedServerId || focusedServerId === node.serverId)
-      ) {
-        return true
-      }
+      if (node.key === currentProjectKey) return true
       return isWithinRecentWindow(node.lastActive)
     })
-  }, [currentDirectory, focusedServerId, projects, selectedSessionId, showOlder])
+  }, [currentProjectKey, projects, selectedSessionId, showOlder])
 
   const olderCount = projects.length - visibleProjects.length
 
@@ -1003,8 +1015,7 @@ function ServerProjects({
                 node={node}
                 {...props}
                 selectedSessionId={selectedSessionId}
-                currentDirectory={currentDirectory}
-                focusedServerId={focusedServerId}
+                currentProjectKey={currentProjectKey}
               />
             ))}
             {olderCount > 0 && (
@@ -1026,8 +1037,7 @@ function ServerProjects({
 function ProjectGroup({
   node,
   selectedSessionId,
-  currentDirectory,
-  focusedServerId,
+  currentProjectKey,
   onSelectProject,
   onNewSessionInProject,
   onSelectSession,
@@ -1053,13 +1063,15 @@ function ProjectGroup({
   | 'unavailablePinnedEntries'
   | 'onSelectProject'
   | 'onNewSessionInProject'
+  | 'currentDirectory'
+  | 'focusedServerId'
 > & {
     onSelectProject: (node: ProjectNode) => void
     onNewSessionInProject: (node: ProjectNode) => void
+    /** 唯一命中当前目录的项目 key（最深匹配）；缺省时没有项目算当前 */
+    currentProjectKey?: string
   }) {
-  const isCurrent =
-    projectContainsDirectory(node.directory, currentDirectory) &&
-    (!focusedServerId || focusedServerId === node.serverId)
+  const isCurrent = currentProjectKey === node.key
   // 展开态派生自「当前目录」：用户没手动折叠过就自动展开，折叠/展开后以手动状态为准
   const [expandedOverride, setExpandedOverride] = useState<boolean | null>(null)
   const expanded = expandedOverride ?? isCurrent

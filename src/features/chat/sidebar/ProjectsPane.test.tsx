@@ -205,6 +205,41 @@ describe('ProjectsPane 默认只看本周', () => {
     expect(screen.getByText('podcast-notes')).toBeInTheDocument()
   })
 
+  it('祖先目录项目不再抢当前项目的高亮', () => {
+    state.nodes = [
+      makeNode({ id: 'home', name: 'zhuxiaowei', directory: '/w/github', lastActive: NOW - HOUR }),
+      makeNode({ id: 'p1', name: 'opencode-studio', directory: '/w/github/opencode-studio', lastActive: NOW - HOUR }),
+    ]
+
+    render(<ProjectsPane {...baseProps} currentDirectory="/w/github/opencode-studio" />)
+
+    // 只有最深匹配的那个项目算当前
+    expect(screen.getByTitle('/w/github/opencode-studio').parentElement).toHaveClass('bg-bg-200/70')
+    expect(screen.getByTitle('/w/github').parentElement).not.toHaveClass('bg-bg-200/70')
+  })
+
+  it('在项目子目录里开会话时，父项目仍然算当前', () => {
+    state.nodes = [
+      makeNode({ id: 'p1', name: 'opencode-studio', directory: '/w/opencode-studio', lastActive: NOW - HOUR }),
+    ]
+
+    render(<ProjectsPane {...baseProps} currentDirectory="/w/opencode-studio/src/features" />)
+
+    expect(screen.getByTitle('/w/opencode-studio').parentElement).toHaveClass('bg-bg-200/70')
+  })
+
+  it('7 天窗口豁免只给最深命中的项目，祖先项目照常按时间过滤', () => {
+    state.nodes = [
+      makeNode({ id: 'home', name: 'zhuxiaowei', directory: '/w', lastActive: NOW - 90 * DAY }),
+      makeNode({ id: 'p1', name: 'opencode-studio', directory: '/w/opencode-studio', lastActive: NOW - HOUR }),
+    ]
+
+    render(<ProjectsPane {...baseProps} currentDirectory="/w/opencode-studio" />)
+
+    expect(screen.getByText('opencode-studio')).toBeInTheDocument()
+    expect(screen.queryByText('zhuxiaowei')).not.toBeInTheDocument()
+  })
+
   it('项目下的会话默认只看本周，点「加载更早的会话」才展开', () => {
     state.nodes = [
       makeNode({ id: 'p1', name: 'opencode-studio', directory: '/w/opencode-studio', lastActive: NOW - HOUR }),
