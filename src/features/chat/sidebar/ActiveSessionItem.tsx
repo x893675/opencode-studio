@@ -56,6 +56,7 @@ export function ActiveSessionItem({ entry, resolvedSession, isSelected, onSelect
         sessionId: splitSessionKey(entry.sessionId).sessionId,
         serverId: splitSessionKey(entry.sessionId).serverId,
         directory,
+        projectId: resolvedSession?.projectID,
       },
     )
   }

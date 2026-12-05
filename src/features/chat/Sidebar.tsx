@@ -13,7 +13,6 @@ function clampSidebarWidth(width: number, minWidth: number, maxWidth: number) {
   return Math.min(Math.max(width, minWidth), maxWidth)
 }
 
-const SIDEBAR_TRANSITION_MS = 300
 const SIDEBAR_SWIPE_LOCK_PX = 10
 const SIDEBAR_SWIPE_HORIZONTAL_BIAS = 1.25
 const SIDEBAR_SWIPE_CLOSE_PX = 80
@@ -24,10 +23,12 @@ interface SidebarProps {
   isOpen: boolean
   selectedSessionId: string | null
   onSelectSession: (session: ApiSession) => void
-  onNewSession: () => void
+  onNewSession: (directory?: string) => void
   onOpen: () => void
   onClose: () => void
   onOpenSettings?: () => void
+  /** 点 logo 回到起始屏（保留已打开的标签） */
+  onGoHome?: () => void
   projectDialogOpen?: boolean
   onProjectDialogClose?: () => void
   mobileInline?: boolean
@@ -41,6 +42,7 @@ export const Sidebar = memo(function Sidebar({
   onOpen,
   onClose,
   onOpenSettings,
+  onGoHome,
   projectDialogOpen,
   onProjectDialogClose,
   mobileInline = false,
@@ -60,7 +62,6 @@ export const Sidebar = memo(function Sidebar({
   const sidebarRef = useRef<HTMLDivElement>(null)
   const currentWidthRef = useRef(layout.sidebar.openWidth)
   const rafRef = useRef<number>(0)
-  const transitionResizeTimerRef = useRef<number | null>(null)
 
   const multiServerConfig = useMultiServerStore()
   const handleAddProject = useCallback(
@@ -208,32 +209,6 @@ export const Sidebar = memo(function Sidebar({
     }
   }, [isOverlay, isOpen, onClose])
 
-  const handleToggle = useCallback(() => {
-    if (!isOverlay) {
-      if (transitionResizeTimerRef.current !== null) window.clearTimeout(transitionResizeTimerRef.current)
-      window.dispatchEvent(new CustomEvent('panel-resize-start'))
-      transitionResizeTimerRef.current = window.setTimeout(() => {
-        transitionResizeTimerRef.current = null
-        window.dispatchEvent(new CustomEvent('panel-resize-end'))
-      }, SIDEBAR_TRANSITION_MS + 50)
-    }
-
-    if (isOpen) {
-      onClose()
-    } else {
-      onOpen()
-    }
-  }, [isOverlay, isOpen, onClose, onOpen])
-
-  useEffect(() => {
-    return () => {
-      if (transitionResizeTimerRef.current !== null) {
-        window.clearTimeout(transitionResizeTimerRef.current)
-        window.dispatchEvent(new CustomEvent('panel-resize-end'))
-      }
-    }
-  }, [])
-
   const handleSelectSession = useCallback(
     (session: ApiSession) => {
       onSelectSession(session)
@@ -317,8 +292,8 @@ export const Sidebar = memo(function Sidebar({
               onAddProject={openProjectDialog}
               isMobile={true}
               isExpanded={true}
-              onToggleSidebar={onClose}
               onOpenSettings={onOpenSettings}
+              onGoHome={onGoHome}
             />
           </div>
 
@@ -375,8 +350,8 @@ export const Sidebar = memo(function Sidebar({
             onAddProject={openProjectDialog}
             isMobile={true}
             isExpanded={true}
-            onToggleSidebar={onClose}
             onOpenSettings={onOpenSettings}
+            onGoHome={onGoHome}
           />
         </div>
 
@@ -411,8 +386,9 @@ export const Sidebar = memo(function Sidebar({
           onAddProject={openProjectDialog}
           isMobile={false}
           isExpanded={isOpen}
-          onToggleSidebar={handleToggle}
+          onExpandSidebar={onOpen}
           onOpenSettings={onOpenSettings}
+          onGoHome={onGoHome}
         />
 
         {isOpen && (

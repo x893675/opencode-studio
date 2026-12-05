@@ -21,6 +21,8 @@ const ACTION_TRANSLATION_KEYS: Record<KeybindingAction, { label: string; descrip
   newSession: { label: 'newSession', description: 'newSessionDesc' },
   previousSession: { label: 'previousSession', description: 'previousSessionDesc' },
   nextSession: { label: 'nextSession', description: 'nextSessionDesc' },
+  previousTab: { label: 'previousTab', description: 'previousTabDesc' },
+  nextTab: { label: 'nextTab', description: 'nextTabDesc' },
   toggleTerminal: { label: 'toggleTerminal', description: 'toggleTerminalDesc' },
   newTerminal: { label: 'newTerminal', description: 'newTerminalDesc' },
   'terminal.copySelection': { label: 'terminalCopySelection', description: 'terminalCopySelectionDesc' },

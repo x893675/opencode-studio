@@ -17,6 +17,8 @@ export type KeybindingAction =
   | 'newSession'
   | 'previousSession'
   | 'nextSession'
+  | 'previousTab'
+  | 'nextTab'
   // Terminal
   | 'toggleTerminal'
   | 'newTerminal'
@@ -158,6 +160,24 @@ const DEFAULT_KEYBINDINGS: KeybindingConfig[] = [
     description: 'Switch to next session',
     defaultKey: 'Alt+ArrowDown',
     currentKey: 'Alt+ArrowDown',
+    category: 'session',
+    scope: 'global',
+  },
+  {
+    action: 'previousTab',
+    label: 'Previous Tab',
+    description: 'Switch to the previous session tab',
+    defaultKey: 'Ctrl+PageUp',
+    currentKey: 'Ctrl+PageUp',
+    category: 'session',
+    scope: 'global',
+  },
+  {
+    action: 'nextTab',
+    label: 'Next Tab',
+    description: 'Switch to the next session tab',
+    defaultKey: 'Ctrl+PageDown',
+    currentKey: 'Ctrl+PageDown',
     category: 'session',
     scope: 'global',
   },

@@ -61,6 +61,18 @@ interface ChatPaneProps {
   onToggleRightPanel?: () => void
   onOpenSettings?: () => void
   showSidebarButton?: boolean
+  /**
+   * 会话是否属于别的项目：交给上层按会话 key 兜底解析（拖拽 payload 里的
+   * projectId 可能为空），返回 true 时不在本 pane 拆屏，改开新标签。
+   */
+  isForeignSession?: (sessionKey: string, projectId?: string) => boolean
+  /** 跨项目会话被拖进本 pane 时，交给上层开新标签（避免拆出空 pane） */
+  onOpenSessionInNewTab?: (payload: {
+    sessionKey: string
+    serverId?: string
+    directory?: string
+    projectId?: string
+  }) => void
   onSplitPane?: () => void
   onTogglePaneFullscreen?: () => void
   navigatePaneToSession: (paneId: string, sessionId: string, directory?: string) => void
@@ -152,6 +164,8 @@ export const ChatPane = memo(function ChatPane({
   onToggleRightPanel,
   onOpenSettings,
   showSidebarButton = false,
+  isForeignSession,
+  onOpenSessionInNewTab,
   onSplitPane,
   onTogglePaneFullscreen,
   navigatePaneToSession,
@@ -726,7 +740,7 @@ export const ChatPane = memo(function ChatPane({
   )
 
   const handleSessionDrop = useCallback(
-    (payload: { sessionId: string; serverId?: string; directory?: string }, zone: DropZone) => {
+    (payload: { sessionId: string; serverId?: string; directory?: string; projectId?: string }, zone: DropZone) => {
       resetDropState()
       cancelPendingSplitSessionNavigation()
 
@@ -734,6 +748,20 @@ export const ChatPane = memo(function ChatPane({
       const sessionKey = payload.serverId
         ? makeSessionKey(payload.serverId, payload.sessionId)
         : normalizeSessionKey(payload.sessionId)
+
+      // 铁律：一个标签内的 pane 永远属于同一个项目。跨项目拖进分屏会白拆一个空 pane，
+      // 所以在拆之前就改走「新标签」，让上层统一处理。
+      // 判定放在上层：payload 里的 projectId 可能为空，需要按会话 key 兜底解析。
+      if (isForeignSession?.(sessionKey, payload.projectId) && onOpenSessionInNewTab) {
+        onOpenSessionInNewTab({
+          sessionKey,
+          serverId: payload.serverId,
+          directory: payload.directory,
+          projectId: payload.projectId,
+        })
+        return
+      }
+
       if (sessionKey === routeSessionId && zone === 'center') return
 
       if (zone === 'center') {
@@ -754,7 +782,15 @@ export const ChatPane = memo(function ChatPane({
         })
       }
     },
-    [paneId, routeSessionId, navigatePaneToSession, resetDropState, normalizeSessionKey],
+    [
+      paneId,
+      routeSessionId,
+      navigatePaneToSession,
+      resetDropState,
+      normalizeSessionKey,
+      isForeignSession,
+      onOpenSessionInNewTab,
+    ],
   )
 
   useEffect(() => {
@@ -784,6 +820,7 @@ export const ChatPane = memo(function ChatPane({
           sessionId: event.payload.sessionId,
           serverId: event.payload.serverId,
           directory: event.payload.directory,
+          projectId: event.payload.projectId,
         },
         zone,
       )

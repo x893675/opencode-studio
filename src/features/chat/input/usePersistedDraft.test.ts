@@ -4,15 +4,35 @@ import { useState } from 'react'
 import { usePersistedDraft, draftStorageKey, clearPersistedDraft, readPersistedDraft } from './usePersistedDraft'
 import type { Attachment } from '../../attachment'
 
-function renderDraft(initialKey: string | null) {
+interface DraftProps {
+  storageKey: string | null
+  restoreOnKeyChange?: boolean
+  suspended?: boolean
+}
+
+function renderDraft(initialKey: string | null, initial?: Omit<DraftProps, 'storageKey'>) {
   return renderHook(
-    ({ storageKey }: { storageKey: string | null }) => {
+    ({ storageKey, restoreOnKeyChange = false, suspended = false }: DraftProps) => {
       const [text, setText] = useState('')
       const [attachments, setAttachments] = useState<Attachment[]>([])
-      usePersistedDraft({ storageKey, text, attachments, setText, setAttachments })
+      usePersistedDraft({
+        storageKey,
+        text,
+        attachments,
+        setText,
+        setAttachments,
+        restoreOnKeyChange,
+        suspended,
+      })
       return { text, attachments, setText, setAttachments }
     },
-    { initialProps: { storageKey: initialKey } },
+    {
+      initialProps: {
+        storageKey: initialKey,
+        restoreOnKeyChange: initial?.restoreOnKeyChange ?? false,
+        suspended: initial?.suspended ?? false,
+      } as DraftProps,
+    },
   )
 }
 
@@ -111,7 +131,54 @@ describe('usePersistedDraft（官方 composer persistence 同款）', () => {
 
   it('工作区草稿 key 与命名空间', () => {
     expect(draftStorageKey(null, '/repo/proj')).toBe('srv:draft:workspace:/repo/proj')
+    expect(draftStorageKey(null, '/repo/proj', 'local')).toBe('srv:draft:workspace:local::/repo/proj')
     expect(draftStorageKey(undefined, undefined)).toBeNull()
     expect(draftStorageKey('local::ses-x', '/repo')).toBe('srv:draft:local::ses-x')
+  })
+
+  it('restoreOnKeyChange：切到已有会话时回填草稿（已有会话的 pane）', async () => {
+    localStorage.setItem(KEY_A, JSON.stringify({ text: 'A 的草稿', attachments: [] }))
+    localStorage.setItem(KEY_B, JSON.stringify({ text: 'B 的草稿', attachments: [] }))
+
+    const { result, rerender } = renderDraft(KEY_A, { restoreOnKeyChange: true })
+    expect(result.current.text).toBe('A 的草稿')
+
+    rerender({ storageKey: KEY_B, restoreOnKeyChange: true })
+    expect(result.current.text).toBe('B 的草稿')
+
+    // 回填不删键
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 400))
+    })
+    expect(readPersistedDraft(KEY_A)?.text).toBe('A 的草稿')
+    expect(readPersistedDraft(KEY_B)?.text).toBe('B 的草稿')
+  })
+
+  it('卸载时 flush 未落盘的防抖写入', () => {
+    const { result, unmount } = renderDraft(KEY_A)
+    act(() => {
+      result.current.setText('还没到防抖时间')
+    })
+    expect(localStorage.getItem(KEY_A)).toBeNull()
+
+    unmount()
+    expect(JSON.parse(localStorage.getItem(KEY_A) ?? '{}')).toMatchObject({ text: '还没到防抖时间' })
+  })
+
+  it('suspended 期间不落盘（编辑队列消息的注入内容）', async () => {
+    const { result, rerender } = renderDraft(KEY_A, { suspended: true })
+    act(() => {
+      result.current.setText('队列消息内容')
+    })
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 400))
+    })
+    expect(localStorage.getItem(KEY_A)).toBeNull()
+
+    rerender({ storageKey: KEY_A, suspended: false })
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 400))
+    })
+    expect(JSON.parse(localStorage.getItem(KEY_A) ?? '{}')).toMatchObject({ text: '队列消息内容' })
   })
 })

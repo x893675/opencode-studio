@@ -169,6 +169,8 @@ export const SETTINGS_SEARCH_DEFINITIONS: SettingsSearchDefinition[] = [
     'newSession',
     'previousSession',
     'nextSession',
+    'previousTab',
+    'nextTab',
     'focusNextPane',
     'focusPrevPane',
     'splitRight',

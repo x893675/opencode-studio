@@ -18,4 +18,9 @@ describe('keybindingStore scoped keybindings', () => {
     expect(keybindingStore.isKeyUsed('Ctrl+C', undefined, 'terminal')).toBe(true)
     expect(keybindingStore.isKeyUsed('Ctrl+C', undefined, 'global')).toBe(false)
   })
+
+  it('binds Ctrl+PageUp/Down to tab switching', () => {
+    expect(keybindingStore.findMatchingAction(keyboardEvent('PageUp', { ctrlKey: true }), 'global')).toBe('previousTab')
+    expect(keybindingStore.findMatchingAction(keyboardEvent('PageDown', { ctrlKey: true }), 'global')).toBe('nextTab')
+  })
 })

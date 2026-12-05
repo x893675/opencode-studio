@@ -4,6 +4,8 @@ import { invoke } from '@tauri-apps/api/core'
 import { Sidebar } from './features/chat'
 import { ChatPane } from './features/chat/ChatPane'
 import { SplitContainer } from './features/chat/SplitContainer'
+import { SessionTabsBar } from './features/chat/SessionTabsBar'
+import { WelcomeScreen } from './features/chat/WelcomeScreen'
 import type { CommandItem } from './components/CommandPalette'
 import { ToastContainer } from './components/ToastContainer'
 import { UsageExceededDialog } from './components/UsageExceededDialog'
@@ -18,15 +20,24 @@ import { useWakeLock } from './hooks/useWakeLock'
 import { useIdleSessionTrim } from './hooks/useIdleSessionTrim'
 import type { KeybindingHandlers } from './hooks/useKeybindings'
 import { keybindingStore } from './store/keybindingStore'
+import { sessionIndexStore } from './store/sessionIndexStore'
 import {
   layoutStore,
+  messageStore,
   paneLayoutStore,
+  sessionTabsStore,
+  useBusySessions,
   useLayoutStore,
   usePaneController,
   usePaneControllers,
   usePaneLayout,
+  useSessionTabs,
   updateStore,
 } from './store'
+import type { TabActivation } from './store/sessionTabsStore'
+import { findForeignSessionInTab, isForeignSessionForTab } from './store/sessionTabsStore'
+import { primarySessionKeyOf } from './features/chat/sessionTabTitle'
+import { resolveProjectIdForDirectory, resolveSessionDirectory, resolveSessionProjectId } from './utils/sessionProject'
 import {
   ChatViewportProvider,
   CHAT_SURFACE_MIN_WIDTH,
@@ -39,7 +50,9 @@ import { sessionRouteDirectory } from './utils/sessionDirectory'
 import { multiServerStore } from './store/multiServerStore'
 import { serverStore } from './store/serverStore'
 import { initNotificationSound } from './utils/notificationSoundBridge'
+import { dispatchSidebarResizePause } from './features/chat/sidebar/sidebarToggle'
 import { createPtySession } from './api/pty'
+import { updateSession } from './api'
 import { prefetchSessionMessages } from './api/messagePrefetch'
 import { isCompleteSessionInfo, sessionInfoCache } from './store/sessionInfoCache'
 import { INITIAL_MESSAGE_LIMIT } from './constants'
@@ -81,7 +94,6 @@ function App() {
     if (!routeSessionId) return null
     if (routeSessionId.includes('::')) return routeSessionId
     return makeSessionKey(serverStore.getActiveServerId(), routeSessionId)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeSessionId])
   const { currentDirectory, savedDirectories, sidebarExpanded, setSidebarExpanded } = useDirectory()
   const { rightPanelOpen, rightPanelWidth, wakeLock } = useLayoutStore()
@@ -90,11 +102,14 @@ function App() {
     rightPanelOpen,
     requestedRightPanelWidth: rightPanelWidth,
   })
+  const isMobilePanelLayout = chatViewport.interaction.sidebarBehavior === 'overlay'
   const splitPaneEnabled = canUseSplitPane(chatViewport)
   const paneLayout = usePaneLayout()
+  const { tabs: sessionTabs, activeTabId } = useSessionTabs()
+  const busySessions = useBusySessions()
+  const busySessionIds = useMemo(() => new Set(busySessions.map(entry => entry.sessionId)), [busySessions])
   const focusedController = usePaneController(paneLayout.focusedPaneId)
   const paneControllers = usePaneControllers()
-  const syncingFromRouteRef = useRef(false)
   const lastRouteSessionIdRef = useRef<string | null | undefined>(undefined)
   // 当 currentDirectory 为 undefined 时表示全局模式，
   // 不应 fallback 到 session 自身的 directory，否则 replaceSession 会把 dir 参数写回 URL
@@ -140,17 +155,71 @@ function App() {
     [routeDirectory, currentDirectory, paneControllers, savedDirectories],
   )
 
+  // 迁移：持久化标签可能早于 projectId 字段，会话索引可用时补上，
+  // 否则「一个标签只装同一项目」的守卫会在这些标签上失效。
+  // 依赖索引快照：索引晚于标签恢复就绪时会再补一次。
+  useEffect(() => {
+    const migrate = () => {
+      for (const tab of sessionTabs) {
+        if (tab.context.projectId) continue
+        const sessionKey = primarySessionKeyOf(tab.layout)
+        if (!sessionKey) continue
+        const { serverId, sessionId } = splitSessionKey(sessionKey)
+        const projectId = resolveSessionProjectId(serverId, sessionId)
+        if (projectId) sessionTabsStore.setTabContext(tab.id, { projectId })
+      }
+    }
+    migrate()
+    return sessionIndexStore.subscribe(migrate)
+  }, [sessionTabs])
+
+  // 铁律核对网：入口守卫之外再核一遍，将来新增的写入路径把别的项目会话漏进
+  // 标签时，开发环境立刻在控制台报出来（生产不打扰）。
+  useEffect(() => {
+    if (!import.meta.env.DEV) return
+    for (const tab of sessionTabs) {
+      const foreign = findForeignSessionInTab(tab.layout, tab.context.projectId, sessionKey => {
+        const { serverId, sessionId } = splitSessionKey(sessionKey)
+        return resolveSessionProjectId(serverId, sessionId)
+      })
+      if (!foreign) continue
+      console.error(
+        `[session-tabs] 标签 ${tab.id} 里混进了别的项目的会话 ${foreign}（标签项目 ${tab.context.projectId}）`,
+      )
+    }
+  }, [sessionTabs])
+
   // 全局唯一 SSE 连接。所有 pane 通过 consumer 机制接收自己的 session 事件。
   useGlobalEvents(activeDirectories)
 
-  // URL -> focused pane session
+  // URL -> 标签：深链 / 后退 / 手输地址时，把目标会话放进标签体系
+  // （已开则激活所在标签；活动标签是空白则复用；否则新建标签）
   useEffect(() => {
-    if (lastRouteSessionIdRef.current === routeSessionKey) return
+    if (lastRouteSessionIdRef.current === routeSessionKey) {
+      if (!routeSessionKey) return
+      // 同一路由重复到达（URL 目录变化等）：只同步「该会话所在标签」的上下文，
+      // 不能写到当前活动标签上——两者可能不是同一个。
+      const { serverId: sameServer, sessionId: sameSession } = splitSessionKey(routeSessionKey)
+      const target = sessionTabsStore.findBySession(routeSessionKey)
+      if (target) {
+        sessionTabsStore.setTabContext(target.tabId, {
+          serverId: sameServer,
+          // 用会话自身的目录，避免 URL 的 dir 与会话不同步时把标签上下文写歪
+          directory: resolveSessionDirectory(sameServer, sameSession) ?? routeDirectory,
+          projectId: resolveSessionProjectId(sameServer, sameSession),
+        })
+      }
+      return
+    }
     lastRouteSessionIdRef.current = routeSessionKey
-    if (paneLayoutStore.getFocusedSessionId() === routeSessionKey) return
-    syncingFromRouteRef.current = true
-    paneLayoutStore.setFocusedSession(routeSessionKey)
-  }, [routeSessionKey])
+    if (!routeSessionKey) return
+    const { serverId: routeServer, sessionId: routeSession } = splitSessionKey(routeSessionKey)
+    sessionTabsStore.openSession(routeSessionKey, {
+      serverId: routeServer,
+      directory: resolveSessionDirectory(routeServer, routeSession) ?? routeDirectory,
+      projectId: resolveSessionProjectId(routeServer, routeSession),
+    })
+  }, [routeSessionKey, routeDirectory])
 
   // home（无 session）且 URL 指定了服务器：同步 active server（恢复链接/新建会话的服务器上下文）
   useEffect(() => {
@@ -171,10 +240,6 @@ function App() {
 
   // focused pane session -> URL（路由只反映当前 focused pane）
   useEffect(() => {
-    if (syncingFromRouteRef.current) {
-      syncingFromRouteRef.current = false
-      return
-    }
     if (paneLayoutStore.getFocusedSessionId() !== paneLayout.focusedSessionId) return
     const focusedSessionKey = paneLayout.focusedSessionId
     if (focusedSessionKey === routeSessionKey && isSameDirectory(routeDirectory, focusedRouteDirectory)) return
@@ -189,18 +254,51 @@ function App() {
     focusedRouteDirectory,
   ])
 
-  const navigatePaneToSession = useCallback(
-    (paneId: string, sessionKey: string, directory?: string) => {
+  /** 把会话落到某个 pane 并同步路由（调用方已经确认项目归属） */
+  const applyPaneSession = useCallback(
+    (paneId: string, sessionKey: string, directory: string | undefined, serverId: string, projectId?: string) => {
       paneLayoutStore.focusPane(paneId)
       paneLayoutStore.setPaneSession(paneId, sessionKey)
+      // 标签上下文跟随聚焦 pane：切回标签时 URL 落在这里。
+      // 铁律保证这里只会是同一项目，跨项目路径已经改道 openSession。
+      sessionTabsStore.setActiveContext({
+        serverId,
+        directory: directory ?? resolveSessionDirectory(serverId, splitSessionKey(sessionKey).sessionId),
+        projectId,
+      })
       // 项目选择器焦点跟随打开的 session：服务器 + 工作区目录
       // （注意：不用 setCurrentDirectory——它会把 URL 清成 #/?dir= 导致 session 路由丢失；
       //  目录通过 navigateRouteToSession 写入 URL，currentDirectory 由 URL 派生自动跟随）
-      const { serverId } = splitSessionKey(sessionKey)
       multiServerStore.setFocusedServerId(serverId)
       navigateRouteToSession(sessionKey, directory)
     },
     [navigateRouteToSession],
+  )
+
+  const navigatePaneToSession = useCallback(
+    (paneId: string, sessionKey: string, directory?: string) => {
+      const { serverId, sessionId } = splitSessionKey(sessionKey)
+      const projectId = resolveSessionProjectId(serverId, sessionId)
+      const resolvedDirectory = directory ?? resolveSessionDirectory(serverId, sessionId)
+      const currentTab = sessionTabsStore.getActiveTab()
+
+      // 铁律：一个标签内的 pane 永远属于同一个项目。跨项目时不在当前标签里换 pane，
+      // 而是走 openSession 开新标签（深链 / 拖拽 / 命令面板都可能触发）。
+      if (currentTab && isForeignSessionForTab(currentTab, { serverId, projectId })) {
+        const activation = sessionTabsStore.openSession(sessionKey, {
+          serverId,
+          directory: resolvedDirectory,
+          projectId,
+        })
+        if (activation?.paneId) {
+          applyPaneSession(activation.paneId, sessionKey, resolvedDirectory, serverId, projectId)
+        }
+        return
+      }
+
+      applyPaneSession(paneId, sessionKey, resolvedDirectory, serverId, projectId)
+    },
+    [applyPaneSession],
   )
 
   const navigatePaneHome = useCallback(
@@ -223,10 +321,49 @@ function App() {
     [navigateRouteHome],
   )
 
+  /** 回到起始屏（logo / 首页入口）：保留已打开的标签，只是退出当前活动标签 */
+  const handleGoHome = useCallback(() => {
+    sessionTabsStore.goHome()
+    navigateRouteHome()
+  }, [navigateRouteHome])
+
+  /**
+   * 拖拽到 pane 之前的铁律判定：目标会话是否属于别的项目。
+   *
+   * payload 带来的 projectId 可能为空（列表旧数据 / 索引未就绪），所以先按会话
+   * key 兜底解析；两边都解析不出来时返回 false，保持旧的复用行为。
+   */
+  const isForeignSession = useCallback((sessionKey: string, projectId?: string) => {
+    const { serverId, sessionId } = splitSessionKey(sessionKey)
+    const resolvedProjectId = projectId ?? resolveSessionProjectId(serverId, sessionId)
+    return isForeignSessionForTab(sessionTabsStore.getActiveTab(), { serverId, projectId: resolvedProjectId })
+  }, [])
+
+  /** 跨项目拖拽：不在当前标签里拆 pane，直接开一个新标签承载该会话 */
+  const handleOpenSessionInNewTab = useCallback(
+    (payload: { sessionKey: string; serverId?: string; directory?: string; projectId?: string }) => {
+      const { serverId: keyServerId, sessionId } = splitSessionKey(payload.sessionKey)
+      const serverId = payload.serverId ?? keyServerId
+      const projectId = payload.projectId ?? resolveSessionProjectId(serverId, sessionId)
+      const activation = sessionTabsStore.openSession(payload.sessionKey, {
+        serverId,
+        directory: payload.directory,
+        projectId,
+      })
+      if (!activation.paneId) return
+      navigatePaneToSession(activation.paneId, payload.sessionKey, payload.directory)
+    },
+    [navigatePaneToSession],
+  )
+
   const handleSelectSession = useCallback(
-    (session: { id: string; serverId?: string; directory?: string; location?: { directory?: string } }) => {
-      const paneId = paneLayout.focusedPaneId ?? paneLayoutStore.getFocusedPaneId()
-      if (!paneId) return
+    (session: {
+      id: string
+      serverId?: string
+      directory?: string
+      projectID?: string
+      location?: { directory?: string }
+    }) => {
       const serverId = session.serverId ?? serverStore.getActiveServerId()
       const sessionKey = makeSessionKey(serverId, session.id)
 
@@ -237,9 +374,18 @@ function App() {
       prefetchSessionMessages(serverId, session.id, INITIAL_MESSAGE_LIMIT)
 
       // v2 的目录在 location.directory；扁平 directory 只有命令面板等少数路径会带
-      navigatePaneToSession(paneId, sessionKey, sessionRouteDirectory(session))
+      const directory = sessionRouteDirectory(session) ?? resolveSessionDirectory(serverId, session.id)
+      // projectID 来自列表里的 SessionInfo；缺失时由索引兜底
+      const projectId = session.projectID ?? resolveSessionProjectId(serverId, session.id)
+      const activation = sessionTabsStore.openSession(
+        sessionKey,
+        { serverId, directory, projectId },
+        { replaceActivePane: isMobilePanelLayout },
+      )
+      if (!activation.paneId) return
+      navigatePaneToSession(activation.paneId, sessionKey, directory)
     },
-    [paneLayout.focusedPaneId, navigatePaneToSession],
+    [isMobilePanelLayout, navigatePaneToSession],
   )
 
   // 命令面板混合搜索的会话/文件数据源（官方 palette.ts 同款：
@@ -274,11 +420,105 @@ function App() {
     [currentDirectory],
   )
 
-  const handleNewSession = useCallback(() => {
-    const paneId = paneLayout.focusedPaneId ?? paneLayoutStore.getFocusedPaneId()
-    if (!paneId) return
-    navigatePaneHome(paneId)
-  }, [paneLayout.focusedPaneId, navigatePaneHome])
+  const applyTabActivation = useCallback(
+    (activation: TabActivation) => {
+      const { context, sessionKey } = activation
+      if (context.serverId) {
+        if (multiServerStore.isEnabled()) multiServerStore.setFocusedServerId(context.serverId)
+        if (multiServerStore.isEnabled() && serverStore.getActiveServerId() !== context.serverId) {
+          serverStore.setActiveServer(context.serverId)
+        }
+      }
+      // 切换标签用 replace：标签切换不应堆历史；home 与 session 都走同一个入口
+      replaceSession(sessionKey, context.directory)
+
+      // 切回非活动标签时复用列表预取：和从侧栏点会话同一条路径
+      if (sessionKey) {
+        const { serverId, sessionId } = splitSessionKey(sessionKey)
+        prefetchSessionMessages(serverId, sessionId, INITIAL_MESSAGE_LIMIT)
+      }
+    },
+    [replaceSession],
+  )
+
+  const handleActivateSessionTab = useCallback(
+    (tabId: string) => {
+      const activation = sessionTabsStore.activateTab(tabId)
+      if (activation) applyTabActivation(activation)
+    },
+    [applyTabActivation],
+  )
+
+  const handleCloseSessionTab = useCallback(
+    (tabId: string) => {
+      // 关闭运行中的标签只卸载 UI：不 abort、不删会话，全局 SSE 继续写入 messageStore
+      const activation = sessionTabsStore.closeTab(tabId)
+      if (activation) {
+        applyTabActivation(activation)
+        return
+      }
+      // 关掉最后一个标签：回到起始屏，而不是留一个没有项目归属的空白对话。
+      // 用 replace：关闭标签不该往历史栈里再堆一条 home。
+      if (sessionTabsStore.isHome()) replaceSession(null)
+    },
+    [applyTabActivation, replaceSession],
+  )
+
+  const handleMoveSessionTab = useCallback((fromTabId: string, toTabId: string) => {
+    sessionTabsStore.moveTab(fromTabId, toTabId)
+  }, [])
+
+  const handleCloseOtherSessionTabs = useCallback(
+    (tabId: string) => {
+      const activation = sessionTabsStore.closeOtherTabs(tabId)
+      if (activation) applyTabActivation(activation)
+    },
+    [applyTabActivation],
+  )
+
+  const handleCloseSessionTabsToRight = useCallback(
+    (tabId: string) => {
+      const activation = sessionTabsStore.closeTabsToRight(tabId)
+      if (activation) applyTabActivation(activation)
+    },
+    [applyTabActivation],
+  )
+
+  const handleRenameSessionTab = useCallback(async (tabId: string, title: string) => {
+    const tab = sessionTabsStore.getSnapshot().tabs.find(item => item.id === tabId)
+    const sessionKey = tab ? primarySessionKeyOf(tab.layout) : null
+    if (!sessionKey) return
+    const { serverId, sessionId } = splitSessionKey(sessionKey)
+    try {
+      const updated = await updateSession(sessionId, { title }, undefined, serverId)
+      messageStore.updateSessionMetadata(sessionKey, { title: updated.title })
+    } catch (error) {
+      uiErrorHandler('rename session', error)
+    }
+  }, [])
+
+  const handleNewSession = useCallback(
+    (directory?: string) => {
+      const targetDirectory = directory ?? currentDirectory
+      const serverId = multiServerStore.isEnabled()
+        ? multiServerStore.getFocusedServerId()
+        : serverStore.getActiveServerId()
+      const activation = sessionTabsStore.openBlankTab(
+        {
+          serverId,
+          directory: targetDirectory,
+          projectId: resolveProjectIdForDirectory(serverId, targetDirectory),
+        },
+        { replaceActiveTab: isMobilePanelLayout },
+      )
+      applyTabActivation(activation)
+    },
+    [applyTabActivation, currentDirectory, isMobilePanelLayout],
+  )
+
+  const handleNewSessionTab = useCallback(() => {
+    handleNewSession()
+  }, [handleNewSession])
 
   const handleEnterSplitMode = useCallback(() => {
     paneLayoutStore.enterSplitMode(paneLayout.focusedSessionId)
@@ -290,7 +530,6 @@ function App() {
     paneLayoutStore.togglePaneFullscreen(paneId)
   }, [paneLayout.focusedPaneId])
 
-  const isMobilePanelLayout = chatViewport.interaction.sidebarBehavior === 'overlay'
   const mobileLeftPanelWidth = chatViewport.layout.sidebar.overlayWidth
   const mobilePageWidth = Math.max(1, chatViewport.layout.viewportWidth)
   const mobileChatScrollLeft = mobileLeftPanelWidth
@@ -393,7 +632,8 @@ function App() {
     const scrollLeft = pager.scrollLeft
 
     // -1 (滑向左栏) 到 0 (对话页) 到 1 (滑向右栏)
-    const rawProgress = (scrollLeft - mobileChatScrollLeft) / (scrollLeft < mobileChatScrollLeft ? mobileLeftPanelWidth : mobilePageWidth)
+    const rawProgress =
+      (scrollLeft - mobileChatScrollLeft) / (scrollLeft < mobileChatScrollLeft ? mobileLeftPanelWidth : mobilePageWidth)
     const progress = Math.max(-1, Math.min(1, rawProgress))
     const absProgress = Math.abs(progress)
     const rightProgress = Math.max(0, progress)
@@ -534,12 +774,13 @@ function App() {
   }, [isMobilePanelLayout, scrollMobilePagerTo, setSidebarExpanded])
 
   const handleToggleSidebar = useCallback(() => {
+    if (!isMobilePanelLayout) dispatchSidebarResizePause()
     if (sidebarExpanded) {
       handleCloseSidebar()
     } else {
       handleOpenSidebar()
     }
-  }, [handleCloseSidebar, handleOpenSidebar, sidebarExpanded])
+  }, [handleCloseSidebar, handleOpenSidebar, isMobilePanelLayout, sidebarExpanded])
 
   const handleToggleRightPanel = useCallback(() => {
     if (!isMobilePanelLayout) {
@@ -557,7 +798,14 @@ function App() {
     if (sidebarExpanded) setSidebarExpanded(false)
     scrollMobilePagerTo('right')
     layoutStore.openRightPanel()
-  }, [ensureMobileRightPanelRendered, isMobilePanelLayout, rightPanelOpen, scrollMobilePagerTo, setSidebarExpanded, sidebarExpanded])
+  }, [
+    ensureMobileRightPanelRendered,
+    isMobilePanelLayout,
+    rightPanelOpen,
+    scrollMobilePagerTo,
+    setSidebarExpanded,
+    sidebarExpanded,
+  ])
 
   const focusedDirectory = focusedRouteDirectory || ''
 
@@ -595,6 +843,8 @@ function App() {
         onOpenSidebar={handleOpenSidebar}
         onToggleRightPanel={handleToggleRightPanel}
         showSidebarButton={chatViewport.interaction.sidebarBehavior === 'overlay'}
+        isForeignSession={isForeignSession}
+        onOpenSessionInNewTab={handleOpenSessionInNewTab}
         onSplitPane={splitPaneEnabled && !paneLayout.fullscreenPaneId ? handleEnterSplitMode : undefined}
         onTogglePaneFullscreen={paneLayout.isSplit ? handleToggleFocusedPaneFullscreen : undefined}
         onOpenSettings={openSettings}
@@ -608,6 +858,8 @@ function App() {
       paneLayout.isSplit,
       paneLayout.fullscreenPaneId,
       chatViewport.interaction.sidebarBehavior,
+      isForeignSession,
+      handleOpenSessionInNewTab,
       splitPaneEnabled,
       handleOpenSidebar,
       handleToggleRightPanel,
@@ -662,9 +914,24 @@ function App() {
         const input = document.querySelector<HTMLTextAreaElement>('[data-input-box] textarea')
         input?.focus()
       },
-      newSession: () => focusedController?.newSession(),
+      newSession: () => {
+        // 起始屏没有 pane 控制器：直接新建一个标签
+        if (sessionTabsStore.isHome()) {
+          handleNewSession()
+          return
+        }
+        focusedController?.newSession()
+      },
       previousSession: () => focusedController?.previousSession(),
       nextSession: () => focusedController?.nextSession(),
+      previousTab: () => {
+        const activation = sessionTabsStore.activateTabByOffset(-1)
+        if (activation) applyTabActivation(activation)
+      },
+      nextTab: () => {
+        const activation = sessionTabsStore.activateTabByOffset(1)
+        if (activation) applyTabActivation(activation)
+      },
       toggleTerminal: () => layoutStore.toggleBottomPanel(),
       newTerminal: handleNewTerminal,
       selectModel: () => focusedController?.openModelSelector(),
@@ -716,6 +983,8 @@ function App() {
       handleToggleSidebar,
       handleToggleRightPanel,
       handleNewTerminal,
+      handleNewSession,
+      applyTabActivation,
       paneLayout.focusedPaneId,
       paneLayout.isSplit,
       splitPaneEnabled,
@@ -805,6 +1074,28 @@ function App() {
         category: t('commands:categories.session'),
         shortcut: getShortcut('nextSession'),
         action: () => focusedController?.nextSession(),
+      },
+      {
+        id: 'previousTab',
+        label: t('commands:previousTab'),
+        description: t('commands:previousTabDesc'),
+        category: t('commands:categories.session'),
+        shortcut: getShortcut('previousTab'),
+        action: () => {
+          const activation = sessionTabsStore.activateTabByOffset(-1)
+          if (activation) applyTabActivation(activation)
+        },
+      },
+      {
+        id: 'nextTab',
+        label: t('commands:nextTab'),
+        description: t('commands:nextTabDesc'),
+        category: t('commands:categories.session'),
+        shortcut: getShortcut('nextTab'),
+        action: () => {
+          const activation = sessionTabsStore.activateTabByOffset(1)
+          if (activation) applyTabActivation(activation)
+        },
       },
       {
         id: 'toggleTerminal',
@@ -927,13 +1218,28 @@ function App() {
     handleToggleRightPanel,
     focusedController,
     handleNewTerminal,
+    applyTabActivation,
     paneLayout.focusedPaneId,
     paneLayout.isSplit,
     splitPaneEnabled,
     handleToggleFocusedPaneFullscreen,
   ])
 
-  const { showCloseDialog, handleCloseDialogConfirm, handleCloseDialogCancel, hasUnsavedChanges } = useCloseServiceDialog()
+  const { showCloseDialog, handleCloseDialogConfirm, handleCloseDialogCancel, hasUnsavedChanges } =
+    useCloseServiceDialog()
+
+  // 没有活动标签 = 起始屏（关掉所有标签 / 点 logo 回首页）。
+  // 这种情况下 pane 树是空的，不去渲染一个「不知道属于哪个项目」的空白对话。
+  const chatSurface =
+    activeTabId === null ? (
+      <WelcomeScreen onNewChat={() => handleNewSession()} onOpenProject={() => openProject()} />
+    ) : (
+      <SplitContainer
+        node={paneLayout.root}
+        renderLeaf={renderPaneLeaf}
+        fullscreenPaneId={paneLayout.fullscreenPaneId}
+      />
+    )
 
   return (
     <>
@@ -982,6 +1288,7 @@ function App() {
                     onOpen={handleOpenSidebar}
                     onClose={handleCloseSidebar}
                     onOpenSettings={openSettings}
+                    onGoHome={handleGoHome}
                     projectDialogOpen={projectDialogOpen}
                     onProjectDialogClose={closeProjectDialog}
                     mobileInline
@@ -1015,12 +1322,10 @@ function App() {
                         : undefined
                     }
                   >
-                    <div className={`flex-1 min-h-0 px-4 ${paneLayout.isSplit && !paneLayout.fullscreenPaneId ? 'py-2' : ''}`}>
-                      <SplitContainer
-                        node={paneLayout.root}
-                        renderLeaf={renderPaneLeaf}
-                        fullscreenPaneId={paneLayout.fullscreenPaneId}
-                      />
+                      <div
+                        className={`flex-1 min-h-0 px-4 ${paneLayout.isSplit && !paneLayout.fullscreenPaneId ? 'py-2' : ''}`}
+                      >
+                      {chatSurface}
                     </div>
 
                     <div
@@ -1072,6 +1377,7 @@ function App() {
                 onOpen={handleOpenSidebar}
                 onClose={handleCloseSidebar}
                 onOpenSettings={openSettings}
+                onGoHome={handleGoHome}
                 projectDialogOpen={projectDialogOpen}
                 onProjectDialogClose={closeProjectDialog}
               />
@@ -1082,12 +1388,26 @@ function App() {
                   className="flex-1 flex flex-col min-w-0 overflow-hidden"
                   style={{ minWidth: `${CHAT_SURFACE_MIN_WIDTH}px` }}
                 >
-                  <div className={paneLayout.isSplit && !paneLayout.fullscreenPaneId ? 'flex-1 min-h-0 p-2' : 'flex-1 min-h-0'}>
-                    <SplitContainer
-                      node={paneLayout.root}
-                      renderLeaf={renderPaneLeaf}
-                      fullscreenPaneId={paneLayout.fullscreenPaneId}
+                    <SessionTabsBar
+                      tabs={sessionTabs}
+                      activeTabId={activeTabId}
+                      busySessionIds={busySessionIds}
+                      onActivate={handleActivateSessionTab}
+                      onClose={handleCloseSessionTab}
+                      onCloseOthers={handleCloseOtherSessionTabs}
+                      onCloseToRight={handleCloseSessionTabsToRight}
+                      onRenameTab={handleRenameSessionTab}
+                      onNewTab={handleNewSessionTab}
+                      onMoveTab={handleMoveSessionTab}
+                      onToggleSidebar={handleToggleSidebar}
+                      sidebarExpanded={sidebarExpanded}
                     />
+                    <div
+                      className={
+                        paneLayout.isSplit && !paneLayout.fullscreenPaneId ? 'flex-1 min-h-0 p-2' : 'flex-1 min-h-0'
+                      }
+                    >
+                    {chatSurface}
                   </div>
 
                   <BottomPanel directory={focusedDirectory} serverId={focusedServerId} />

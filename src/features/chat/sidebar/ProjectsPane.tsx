@@ -32,6 +32,7 @@ import { SessionChildrenSlot } from './SessionChildrenSlot'
 import { SessionShellsSlot } from './SessionShellsSlot'
 import { getSelectionRoundClass } from '../../sessions/selectionRound'
 import { useProjects, type ProjectNode } from '../../../hooks/useProjects'
+import { ProjectBadge } from '../../../components/ProjectBadge'
 import { useProjectWorktrees } from '../../../hooks/useProjectWorktrees'
 import { useCurrentProject } from '../../../hooks/useCurrentProject'
 import { useIsMobile } from '../../../hooks/useIsMobile'
@@ -182,12 +183,6 @@ function ProjectRow({
   const { vcsInfo } = useVcsInfo(isExpanded || isCurrent ? node.directory : undefined, node.serverId)
   const branch = vcsInfo?.branch?.current
   const status = useProjectStatus(node)
-  const initial =
-    node.name
-      .replace(/^[.-]+/, '')
-      .slice(0, 1)
-      .toUpperCase() || '·'
-
   const commitRename = useCallback(() => {
     const next = draftName.trim()
     setRenaming(false)
@@ -235,14 +230,7 @@ function ProjectRow({
           >
             {isExpanded ? <ChevronDownIcon size={12} /> : <ChevronRightIcon size={12} />}
           </span>
-          <span
-            className={`size-5 shrink-0 flex items-center justify-center rounded-[5px] text-[10px] font-bold ${
-              node.vcs === 'git' ? 'bg-accent-main-100/10 text-accent-main-100' : 'bg-bg-300 text-text-300'
-            }`}
-            aria-hidden="true"
-          >
-            {node.vcs === 'git' ? initial : <FolderIcon size={13} className="text-text-400" />}
-          </span>
+          <ProjectBadge name={node.name} isGit={node.vcs === 'git'} />
 
           <span className="min-w-0 flex-1 flex flex-col gap-0.5">
             <span className="flex items-center gap-1.5 min-w-0">

@@ -39,6 +39,7 @@ const {
   autoApproveStoreMock,
   clearSessionRuntimeStateMock,
   clearPaneSessionMock,
+  sessionTabsHandleDeletedMock,
 } = vi.hoisted(() => {
   // onServerChange 是多播语义（effect 里注册多个监听器），mock 必须保存全部监听器；
   // 覆盖式单槽实现会静默丢掉先注册的监听器，让「只有最后注册者生效」的隐式依赖漏过测试
@@ -89,6 +90,7 @@ const {
     paneLeavesMock,
     clearSessionRuntimeStateMock: vi.fn(),
     clearPaneSessionMock: vi.fn(),
+    sessionTabsHandleDeletedMock: vi.fn(),
     getSoundSnapshotMock: vi.fn(() => ({
       currentSessionEnabled: true,
     })),
@@ -168,6 +170,9 @@ vi.mock('../store', () => ({
     clearSession: clearPaneSessionMock,
     allLeaves: () => paneLeavesMock.current,
     subscribe: () => () => {},
+  },
+  sessionTabsStore: {
+    handleSessionsDeleted: sessionTabsHandleDeletedMock,
   },
   serverStore: {
     applyServerConnectedTimestamp: applyServerConnectedTimestampMock,
@@ -372,6 +377,8 @@ describe('useGlobalEvents', () => {
     expect(clearSessionRuntimeStateMock).toHaveBeenCalledWith('local::deleted-session')
     expect(clearPaneSessionMock).toHaveBeenCalledWith('local::deleted-session')
     expect(clearPaneSessionMock).toHaveBeenCalledWith('local::child-session')
+    // 非活动标签的布局快照不经过 paneLayoutStore，必须由标签 store 自己清理
+    expect(sessionTabsHandleDeletedMock).toHaveBeenCalledWith(['local::deleted-session', 'local::child-session'])
   })
 
   it('never attributes active sessions to scope directories (v2 status/permission/form lists are global)', async () => {

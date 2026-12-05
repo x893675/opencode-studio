@@ -1,6 +1,5 @@
 {
   "header": {
-    "openCode": "OpenCode",
     "newChat": "New Chat",
     "openSidebar": "Open sidebar",
     "clickToRename": "Click to rename",
@@ -11,6 +10,24 @@
     "openBottomPanel": "Open bottom panel",
     "closePanel": "Close panel",
     "openPanel": "Open panel"
+  },
+  "tabs": {
+    "newTab": "New tab",
+    "closeTab": "Close tab",
+    "closeOthers": "Close other tabs",
+    "closeRight": "Close tabs to the right",
+    "rename": "Rename tab",
+    "current": "Current",
+    "untitled": "New chat",
+    "collapseSidebar": "Collapse sidebar",
+    "expandSidebar": "Expand sidebar"
+  },
+  "welcome": {
+    "title": "Get started",
+    "description": "No conversation is open. Pick a project or session on the left, or start a new conversation.",
+    "newChat": "New conversation",
+    "switchTabs": "Switch tabs",
+    "shortcuts": "Shortcuts"
   },
   "sessionMove": {
     "title": "Move to directory / worktree",
@@ -296,7 +313,8 @@
     "unpinProject": "Unpin project",
     "worktreeActions": "Worktree actions",
     "worktreeMain": "Main checkout",
-    "wideMode": "Wide Mode"
+    "wideMode": "Wide Mode",
+    "home": "Back to home"
   },
   "activeSession": {
     "awaitingPermission": "Awaiting Permission",
