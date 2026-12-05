@@ -226,3 +226,20 @@ export const SplitVerticalIcon = wrap(Rows2)
 export const GripVerticalIcon = wrap(GripVertical)
 export const AppWindowIcon = wrap(AppWindow)
 export const ScanLineIcon = wrap(ScanLine)
+
+// ============================================
+// Brand mark：直接用 public/opencode.svg（与 favicon / 通知图标同一份资源）
+// 走 BASE_URL，子路径部署（Pages / 反向代理）下也能取到
+// ============================================
+
+export const LogoMark = ({ size = 22, className }: { size?: number | string; className?: string }) => (
+  <img
+    src={`${import.meta.env.BASE_URL}opencode.svg`}
+    width={size}
+    height={size}
+    alt=""
+    aria-hidden="true"
+    draggable={false}
+    className={`shrink-0 select-none ${className ?? ''}`}
+  />
+)

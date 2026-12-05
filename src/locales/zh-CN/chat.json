@@ -1,6 +1,5 @@
 {
   "header": {
-    "openCode": "OpenCode",
     "newChat": "新对话",
     "openSidebar": "打开侧边栏",
     "clickToRename": "点击重命名",
@@ -11,6 +10,24 @@
     "openBottomPanel": "打开底部面板",
     "closePanel": "关闭面板",
     "openPanel": "打开面板"
+  },
+  "tabs": {
+    "newTab": "新建标签",
+    "closeTab": "关闭标签",
+    "closeOthers": "关闭其他标签",
+    "closeRight": "关闭右侧标签",
+    "rename": "重命名标签",
+    "current": "当前",
+    "untitled": "新对话",
+    "collapseSidebar": "收起侧边栏",
+    "expandSidebar": "展开侧边栏"
+  },
+  "welcome": {
+    "title": "开始使用",
+    "description": "还没有打开任何对话。从左侧选择一个项目或会话，或者新建一个对话。",
+    "newChat": "新建对话",
+    "switchTabs": "切换标签",
+    "shortcuts": "快捷键"
   },
   "sessionMove": {
     "title": "移动到其他目录 / Worktree",
@@ -296,7 +313,8 @@
     "unpinProject": "取消置顶",
     "worktreeActions": "工作区操作",
     "worktreeMain": "主检出",
-    "wideMode": "宽屏模式"
+    "wideMode": "宽屏模式",
+    "home": "返回首页"
   },
   "activeSession": {
     "awaitingPermission": "等待权限",

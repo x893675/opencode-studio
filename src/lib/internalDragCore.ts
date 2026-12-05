@@ -16,6 +16,8 @@ export interface InternalSessionPayload {
   /** 源 session 所属服务器（多服务器模式；拖到分屏窗口时用它合成复合 key） */
   serverId?: string
   directory?: string
+  /** 源 session 所属项目：目标标签是别的项目时改开新标签（一个标签只装同一项目） */
+  projectId?: string
 }
 
 export interface InternalPanePayload {
@@ -25,6 +27,11 @@ export interface InternalPanePayload {
 
 export interface InternalPreviewTabPayload {
   kind: 'preview-tab'
+  id: string
+}
+
+export interface InternalSessionTabPayload {
+  kind: 'session-tab'
   id: string
 }
 
@@ -39,6 +46,7 @@ export type InternalDragPayload =
   | InternalSessionPayload
   | InternalPanePayload
   | InternalPreviewTabPayload
+  | InternalSessionTabPayload
   | InternalPanelTabPayload
 
 export interface InternalDragPoint {

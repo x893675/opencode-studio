@@ -64,7 +64,7 @@ interface SessionTitleControlProps {
   moveRunningTitle: string
 }
 
-function SessionTitleControl({
+export function SessionTitleControl({
   compact,
   isEditingTitle,
   editTitle,

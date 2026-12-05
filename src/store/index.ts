@@ -66,6 +66,9 @@ export type { NotificationEntry, NotificationPreferencesBackup, NotificationType
 export { activeSessionStore, useActiveSessionStore, useBusySessions, useBusyCount } from './activeSessionStore'
 export type { ActiveSessionEntry } from './activeSessionStore'
 
+export { sessionTabsStore, useSessionTabs } from './sessionTabsStore'
+export type { SessionTab, SessionTabsSnapshot, TabActivation, TabContext, TabLayout } from './sessionTabsStore'
+
 export { serviceStore, useServiceStore, exportServiceSettingsBackup, importServiceSettingsBackup } from './serviceStore'
 export type { ServiceSettingsBackup } from './serviceStore'
 

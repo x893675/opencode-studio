@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ProjectNode } from '../../../hooks/useProjects'
 
@@ -94,13 +94,16 @@ const baseProps = {
   onSelectSession: vi.fn(),
   selectedSessionId: null,
   onAddProject: vi.fn(),
-  onToggleSidebar: vi.fn(),
+  onExpandSidebar: vi.fn(),
+  onGoHome: vi.fn(),
 }
 
 describe('SidePanel', () => {
   beforeEach(() => {
     projectState.projects = projectNodes
     baseProps.onNewSession.mockReset()
+    baseProps.onExpandSidebar.mockReset()
+    baseProps.onGoHome.mockReset()
   })
 
   it('默认在「项目」视图，切到「全部会话」渲染全部会话列表', () => {
@@ -112,10 +115,11 @@ describe('SidePanel', () => {
     expect(screen.getByTestId('pane-all')).toBeInTheDocument()
   })
 
-  it('项目名只出现在新建会话入口，不再单独占一行选择器', () => {
+  it('项目名只出现在竖条的新建会话入口，不再单独占一行选择器', () => {
     render(<SidePanel {...baseProps} />)
 
     // 新建会话按钮已经写明目标项目；切换项目走列表里的项目行
+    // 面板里不再重复「在 xxx 新建会话」，入口只在竖条
     const projectButtons = screen.getAllByRole('button', { name: /opencode-studio/ })
     expect(projectButtons).toHaveLength(1)
     expect(projectButtons[0]).toHaveAccessibleName(
@@ -124,21 +128,62 @@ describe('SidePanel', () => {
     expect(screen.queryByRole('button', { name: /main/ })).not.toBeInTheDocument()
   })
 
+  it('面板顶部是搜索框，没有重复的新建会话入口', () => {
+    const { container } = render(<SidePanel {...baseProps} />)
+
+    const panel = container.querySelector('[data-sidebar-panel]')!
+    expect(panel.querySelector('input[name="sidebar-chat-search"]')).not.toBeNull()
+    expect(
+      within(panel as HTMLElement).queryByRole('button', {
+        name: i18n.t('chat:sidebar.newSessionInProject', { name: 'opencode-studio' }),
+      }),
+    ).toBeNull()
+    // 搜索框是面板里第一个可聚焦控件
+    expect(within(panel as HTMLElement).getAllByRole('textbox')[0]).toBe(
+      panel.querySelector('input[name="sidebar-chat-search"]'),
+    )
+  })
+
   it('没有项目时新建按钮禁用，点击也不会新建', () => {
     projectState.projects = []
     render(<SidePanel {...baseProps} />)
 
-    const button = screen.getByRole('button', { name: i18n.t('chat:sidebar.pickProjectFirst') })
+    const [button] = screen.getAllByRole('button', { name: i18n.t('chat:sidebar.pickProjectFirst') })
     expect(button).toBeDisabled()
     fireEvent.click(button)
     expect(baseProps.onNewSession).not.toHaveBeenCalled()
+  })
+
+  it('竖条常驻：logo 回到起始屏，收起时面板 inert 且搜索按钮展开后聚焦', () => {
+    const { container, rerender } = render(<SidePanel {...baseProps} isExpanded={true} />)
+
+    const homeButton = screen.getByRole('button', { name: i18n.t('chat:sidebar.home', { defaultValue: '返回首页' }) })
+    // logo 直接用 public/opencode.svg，不再手画
+    expect(homeButton.querySelector('img')?.getAttribute('src')).toBe('/opencode.svg')
+    // 点 logo 只是回起始屏，不新建会话、也不整页跳转
+    fireEvent.click(homeButton)
+    expect(baseProps.onGoHome).toHaveBeenCalledTimes(1)
+    expect(baseProps.onNewSession).not.toHaveBeenCalled()
+    expect(container.querySelector('[data-sidebar-rail]')).not.toBeNull()
+    expect(container.querySelector('[data-sidebar-panel]')?.hasAttribute('inert')).toBe(false)
+
+    rerender(<SidePanel {...baseProps} isExpanded={false} />)
+
+    const panel = container.querySelector('[data-sidebar-panel]')
+    expect(panel?.hasAttribute('inert')).toBe(true)
+    expect(container.querySelector('[data-sidebar-rail]')).not.toBeNull()
+    // 面板里不再有折叠按钮
+    expect(screen.queryByRole('button', { name: i18n.t('chat:sidebar.collapseSidebar') })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('chat:sidebar.searchChats') }))
+    expect(baseProps.onExpandSidebar).toHaveBeenCalled()
   })
 
   it('新建按钮标明目标项目，点击走新建会话', () => {
     render(<SidePanel {...baseProps} />)
 
     const label = i18n.t('chat:sidebar.newSessionInProject', { name: 'opencode-studio' })
-    const button = screen.getByRole('button', { name: label })
+    const [button] = screen.getAllByRole('button', { name: label })
     fireEvent.click(button)
     expect(baseProps.onNewSession).toHaveBeenCalled()
   })

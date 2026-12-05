@@ -34,6 +34,13 @@ export interface PaneSplit {
 
 export type PaneNode = PaneLeaf | PaneSplit
 
+/** 可保存/恢复的布局状态（标签切换、标签内拆分树快照） */
+export interface PaneLayoutState {
+  root: PaneNode
+  focusedPaneId: string | null
+  fullscreenPaneId: string | null
+}
+
 export interface PaneLayoutSnapshot {
   root: PaneNode
   focusedPaneId: string | null
@@ -243,6 +250,55 @@ function createPaneLayoutStore() {
 
     getFullscreenPaneId() {
       return _fullscreenPaneId
+    },
+
+    /** 当前活动布局快照（标签切换时保存） */
+    getLayout(): PaneLayoutState {
+      return { root: _root, focusedPaneId: _focusedPaneId, fullscreenPaneId: _fullscreenPaneId }
+    },
+
+    /** 整体替换当前布局（恢复标签用）；焦点/全屏失效时回落到第一个叶子 */
+    setLayout(layout: PaneLayoutState) {
+      _root = layout.root
+      const focusedValid = layout.focusedPaneId ? findLeaf(_root, layout.focusedPaneId) : null
+      _focusedPaneId = focusedValid?.id ?? allLeaves(_root)[0]?.id ?? null
+      _fullscreenPaneId =
+        layout.fullscreenPaneId && findLeaf(_root, layout.fullscreenPaneId) ? layout.fullscreenPaneId : null
+      _refreshSnapshot()
+    },
+
+    /** 生成一份不挂到当前布局的单叶子布局（新建标签用） */
+    createPaneLayout(sessionId: string | null): PaneLayoutState {
+      const id = genPaneId()
+      return {
+        root: { type: 'leaf', id, sessionId },
+        focusedPaneId: id,
+        fullscreenPaneId: null,
+      }
+    },
+
+    /**
+     * 给外部来的布局（持久化恢复）重新分配叶子 id。
+     * 页面的 id 计数器每次启动都从头开始，直接沿用旧 id 会在后续
+     * 新建 pane 时撞车，所以恢复时统一重新生成并回填焦点/全屏引用。
+     */
+    remapLayoutIds(layout: PaneLayoutState): PaneLayoutState {
+      const idMap = new Map<string, string>()
+      const walk = (node: PaneNode): PaneNode => {
+        if (node.type === 'leaf') {
+          const id = genPaneId()
+          idMap.set(node.id, id)
+          return { ...node, id }
+        }
+        return { ...node, first: walk(node.first), second: walk(node.second) }
+      }
+      const root = walk(layout.root)
+      const remap = (id: string | null) => (id ? (idMap.get(id) ?? null) : null)
+      return {
+        root,
+        focusedPaneId: remap(layout.focusedPaneId),
+        fullscreenPaneId: remap(layout.fullscreenPaneId),
+      }
     },
 
     findLeaf(paneId: string) {
@@ -460,7 +516,6 @@ function createPaneLayoutStore() {
      * Reset to single pane with no session.
      */
     reset() {
-      _nextPaneId = 1
       _root = { type: 'leaf', id: genPaneId(), sessionId: null }
       _focusedPaneId = _root.id
       _fullscreenPaneId = null

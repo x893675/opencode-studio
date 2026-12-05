@@ -9,7 +9,7 @@
 // 4. 与具体 session 无关，处理所有 session 的事件
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { messageStore, childSessionStore, paneLayoutStore, serverStore } from '../store'
+import { messageStore, childSessionStore, paneLayoutStore, serverStore, sessionTabsStore } from '../store'
 import { messageIDFromEvent } from '../store/messageStore'
 import { inboxStore } from '../store/inboxStore'
 import { usageExceededStore } from '../store/usageExceededStore'
@@ -1174,6 +1174,9 @@ export function useGlobalEvents(directories?: string[]) {
           const scopedId = scope(data.sessionID)
           const removedSessionIds = childSessionStore.getSessionAndDescendants(scopedId)
           clearSessionRuntimeState(scopedId)
+          // 先让标签 store 按原始布局识别「变空的标签」（清过实时布局后就看不出来了），
+          // 再清理 paneLayoutStore；后者随后对已清掉的会话是 no-op。
+          sessionTabsStore.handleSessionsDeleted(removedSessionIds)
           for (const id of removedSessionIds) paneLayoutStore.clearSession(id)
         },
 

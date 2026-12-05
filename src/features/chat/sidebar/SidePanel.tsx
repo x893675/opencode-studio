@@ -10,11 +10,10 @@ import { useServerStore } from '../../../hooks/useServerStore'
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog'
 import { ActiveSessionItem } from './ActiveSessionItem'
 import { NotificationItem } from './NotificationItem'
-import { SidebarFooter } from './SidebarFooter'
+import { SidebarRail } from './SidebarRail'
 import { buildActiveSessionTree } from './activeSessionTree'
 import {
-  SidebarIcon,
-  NewChatIcon,
+  LogoMark,
   TrashIcon,
   SearchIcon,
   CloseIcon,
@@ -22,7 +21,7 @@ import {
   FolderMinusIcon,
   CheckIcon,
 } from '../../../components/Icons'
-import { useDirectory, useKeybindingLabel } from '../../../hooks'
+import { useDirectory } from '../../../hooks'
 import { useProjects, type ProjectNode } from '../../../hooks/useProjects'
 import { useCurrentProject } from '../../../hooks/useCurrentProject'
 import { useSessionContext } from '../../../contexts/useSessionContext'
@@ -46,15 +45,17 @@ import { uiErrorHandler } from '../../../utils'
 // - 收起宽度 49px，展开宽度 288px
 
 interface SidePanelProps {
-  onNewSession: () => void
+  onNewSession: (directory?: string) => void
   onSelectSession: (session: ApiSession) => void
   onCloseMobile?: () => void
   selectedSessionId: string | null
   onAddProject: () => void
   isMobile?: boolean
   isExpanded?: boolean
-  onToggleSidebar: () => void
+  onExpandSidebar?: () => void
   onOpenSettings?: () => void
+  /** 点 logo 回到起始屏（保留已打开的标签） */
+  onGoHome?: () => void
 }
 
 function getSelectionRange(visibleIds: string[], anchorId: string, targetId: string) {
@@ -76,8 +77,9 @@ export function SidePanel({
   onAddProject,
   isMobile = false,
   isExpanded = true,
-  onToggleSidebar,
+  onExpandSidebar,
   onOpenSettings,
+  onGoHome,
 }: SidePanelProps) {
   const { t } = useTranslation(['chat', 'common'])
   const { currentDirectory, setCurrentDirectory } = useDirectory()
@@ -199,7 +201,16 @@ export function SidePanel({
   }, [])
 
   const showLabels = isExpanded || isMobile
-  const newChatShortcut = useKeybindingLabel('newSession')
+
+  // 竖条搜索：收起时展开后聚焦；展开时直接聚焦
+  const handleRailSearch = useCallback(() => {
+    if (showLabels) {
+      searchInputRef.current?.focus()
+      return
+    }
+    pendingFocusSearchRef.current = true
+    onExpandSidebar?.()
+  }, [onExpandSidebar, showLabels])
 
   // 收起态点搜索：展开后再聚焦输入
   useEffect(() => {
@@ -530,7 +541,7 @@ export function SidePanel({
       if (multiServerStore.isEnabled()) multiServerStore.setFocusedServerId(node.serverId)
       // worktree 行传的是 worktree 目录；项目行传空 = 项目根
       setCurrentDirectory(directory ?? node.directory)
-      onNewSession()
+      onNewSession(directory ?? node.directory)
     },
     [onNewSession, setCurrentDirectory],
   )
@@ -668,145 +679,83 @@ export function SidePanel({
     setBatchRemoveProjectConfirm(false)
   }, [selectedProjectIds, selectorServerId])
 
-  // 统一的结构，通过 CSS 控制显示/隐藏
+  // 统一的结构：竖条常驻，展开内容在面板里（收起时宽度归零）
   return (
-    <div className="flex flex-col h-full overflow-hidden">
-      {/* ===== Header ===== */}
-      <div className="mobile-safe-topbar-14 shrink-0 flex items-center">
-        {/* Logo 区域 - 展开时显示 */}
-        <div
-          className="overflow-hidden transition-[width,padding,opacity] duration-300 ease-out"
-          style={{
-            width: showLabels ? 'auto' : 0,
-            paddingLeft: showLabels ? 16 : 0,
-            opacity: showLabels ? 1 : 0,
-          }}
-        >
-          <a href="/" className="flex items-center whitespace-nowrap">
-            <span className="text-[length:var(--fs-heading-3)] font-semibold text-text-100 tracking-tight">
-              {t('header.openCode')}
-            </span>
-          </a>
-        </div>
+    <div className="flex h-full min-h-0 overflow-hidden">
+      {!isMobile && (
+        <SidebarRail
+          canNewSession={!!currentProjectNode}
+          newSessionLabel={
+            currentProjectNode
+              ? t('sidebar.newSessionInProject', {
+                  name: currentProjectNode.name,
+                  defaultValue: '在 {{name}} 新建会话',
+                })
+              : t('sidebar.pickProjectFirst', { defaultValue: '先选择一个项目' })
+          }
+          onNewSession={onNewSession}
+          onSearch={handleRailSearch}
+          connectionState={connectionDisplay}
+          onOpenSettings={onOpenSettings}
+          onGoHome={onGoHome}
+        />
+      )}
 
-        {!isMobile && (
-          <div
-            className="flex-1 flex items-center transition-all duration-300 ease-out"
-            style={{ justifyContent: showLabels ? 'flex-end' : 'center', paddingRight: showLabels ? 8 : 0 }}
-          >
+      <div
+        data-sidebar-panel
+        className={`flex h-full min-w-0 flex-1 flex-col overflow-hidden transition-opacity duration-300 ease-out ${
+          isMobile ? '' : 'pt-3'
+        }`}
+        style={{ opacity: showLabels ? 1 : 0 }}
+        inert={!showLabels}
+        aria-hidden={!showLabels}
+      >
+        {isMobile && (
+          <div className="mobile-safe-topbar-14 flex shrink-0 items-center px-4">
             <button
-              onClick={onToggleSidebar}
-              aria-label={isExpanded ? t('sidebar.collapseSidebar') : t('sidebar.expandSidebar')}
-              className="h-8 w-8 flex items-center justify-center rounded-lg text-text-300 hover:text-text-100 hover:bg-bg-200 active:scale-[0.98] transition-all duration-200"
+              type="button"
+              onClick={onGoHome}
+              aria-label={t('sidebar.home', { defaultValue: '返回首页' })}
+              className="flex items-center"
             >
-              <SidebarIcon size={16} />
+              <LogoMark size={22} />
             </button>
           </div>
         )}
-      </div>
 
-      {/* ===== Navigation - 图标位置固定；间距与 Header 面板按钮对齐 ===== */}
-      <div className="flex flex-col gap-0.5 mx-2 -mt-2.5">
-        {/* 新建会话：目标固定在「当前项目」，没有项目上下文时禁用 */}
-        <button
-          type="button"
-          onClick={() => onNewSession()}
-          disabled={!currentProjectNode}
-          aria-label={
-            currentProjectNode
-              ? t('sidebar.newSessionInProject', {
-                  name: currentProjectNode.name,
-                  defaultValue: '在 {{name}} 新建会话',
-                })
-              : t('sidebar.pickProjectFirst', { defaultValue: '先选择一个项目' })
-          }
-          className={`h-8 flex items-center rounded-lg transition-all duration-300 group overflow-hidden ${
-            currentProjectNode
-              ? 'text-text-300 hover:text-text-100 hover:bg-bg-200 active:scale-[0.98]'
-              : 'text-text-400/60 cursor-default'
-          }`}
-          style={{
-            width: showLabels ? '100%' : 32,
-            paddingLeft: 6,
-            paddingRight: 6,
-          }}
-          title={
-            currentProjectNode
-              ? t('sidebar.newSessionInProject', {
-                  name: currentProjectNode.name,
-                  defaultValue: '在 {{name}} 新建会话',
-                })
-              : t('sidebar.pickProjectFirst', { defaultValue: '先选择一个项目' })
-          }
-        >
-          <span className="size-5 flex items-center justify-center shrink-0">
-            <NewChatIcon size={16} />
+        <div className="flex flex-col h-full min-h-0 overflow-hidden">
+          {/* ===== Navigation：与竖条同为 32px 行高，两列第一个图标对齐 =====
+              不要用负 margin 往上提：内层容器是 overflow-hidden，会把搜索框顶部裁掉；
+              pt-0.5 是给 focus ring 留的 1px 余量，否则圆角描边顶部会被裁成「缺口」 */}
+          <div className="flex flex-col gap-0.5 mx-2 pt-0.5">
+        {/* 搜索：导航区第一项（新建入口只在竖条，面板里不再重复） */}
+        <div className="relative w-full">
+          <span className="pointer-events-none absolute left-[6px] top-1/2 -translate-y-1/2 size-5 flex items-center justify-center text-text-300">
+            <SearchIcon size={16} />
           </span>
-          <span
-            className="ml-2 min-w-0 truncate text-[length:var(--fs-base)] whitespace-nowrap transition-opacity duration-300"
-            style={{ opacity: showLabels ? 1 : 0 }}
-          >
-            {currentProjectNode
-              ? t('sidebar.newSessionInProject', {
-                  name: currentProjectNode.name,
-                  defaultValue: '在 {{name}} 新建会话',
-                })
-              : t('sidebar.pickProjectFirst', { defaultValue: '先选择一个项目' })}
-          </span>
-          <span
-            className="ml-auto shrink-0 text-[length:var(--fs-xxs)] text-text-500 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap"
-            style={{ opacity: showLabels && currentProjectNode ? undefined : 0 }}
-          >
-            {newChatShortcut}
-          </span>
-        </button>
-
-        {/* Search — 与上方导航同列 gap-0.5；收起时图标，展开时输入框 */}
-        {showLabels ? (
-          <div className="relative w-full">
-            <span className="pointer-events-none absolute left-[6px] top-1/2 -translate-y-1/2 size-5 flex items-center justify-center text-text-300">
-              <SearchIcon size={16} />
-            </span>
-            <input
-              ref={searchInputRef}
-              type="text"
-              name="sidebar-chat-search"
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              placeholder={t('sidebar.searchChats')}
-              aria-label={t('sidebar.searchChats')}
-              autoComplete="off"
-              spellCheck={false}
-              className="h-8 w-full appearance-none rounded-lg border-0 bg-transparent pl-[34px] pr-[26px] text-[length:var(--fs-base)] text-text-100 shadow-none outline-none ring-0 placeholder:text-text-300 transition-shadow focus-visible:ring-1 focus-visible:ring-accent-main-100/30"
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={() => setSearch('')}
-                className="absolute right-[6px] top-1/2 flex size-[14px] -translate-y-1/2 items-center justify-center text-text-400 hover:text-text-100"
-                aria-label={t('sidebar.clearSearch')}
-              >
-                <CloseIcon size={14} />
-              </button>
-            )}
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => {
-              pendingFocusSearchRef.current = true
-              onToggleSidebar()
-            }}
+          <input
+            ref={searchInputRef}
+            type="text"
+            name="sidebar-chat-search"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder={t('sidebar.searchChats')}
             aria-label={t('sidebar.searchChats')}
-            className="h-8 flex items-center rounded-lg text-text-300 hover:text-text-100 hover:bg-bg-200 active:scale-[0.98] transition-all duration-300 overflow-hidden"
-            style={{ width: 32, paddingLeft: 6, paddingRight: 6 }}
-            title={t('sidebar.searchChats')}
-          >
-            <span className="size-5 flex items-center justify-center shrink-0">
-              <SearchIcon size={16} />
-            </span>
-          </button>
-        )}
+            autoComplete="off"
+            spellCheck={false}
+            className="h-8 w-full appearance-none rounded-lg border-0 bg-transparent pl-[34px] pr-[26px] text-[length:var(--fs-base)] text-text-100 shadow-none outline-none ring-0 placeholder:text-text-300 transition-shadow focus-visible:ring-1 focus-visible:ring-accent-main-100/30"
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              className="absolute right-[6px] top-1/2 flex size-[14px] -translate-y-1/2 items-center justify-center text-text-400 hover:text-text-100"
+              aria-label={t('sidebar.clearSearch')}
+            >
+              <CloseIcon size={14} />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* ===== Main Content ===== */}
@@ -1105,12 +1054,8 @@ export function SidePanel({
           )}
         </div>
       </div>
-
-      {/* Spacer for collapsed */}
-      {!showLabels && <div className="flex-1" />}
-
-      {/* ===== Footer ===== */}
-      <SidebarFooter showLabels={showLabels} connectionState={connectionDisplay} onOpenSettings={onOpenSettings} />
+      </div>
+      </div>
 
       {/* 批量删除会话确认弹窗 */}
       <ConfirmDialog

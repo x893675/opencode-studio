@@ -626,6 +626,7 @@ export function SessionListItem({
       sessionId: session.id,
       serverId: activeSessionKey ? splitSessionKey(activeSessionKey).serverId : undefined,
       directory: session.location?.directory,
+      projectId: session.projectID,
     })
   }
 

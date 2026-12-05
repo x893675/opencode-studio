@@ -538,7 +538,10 @@ function InputBoxComponent({
   // 新会话/无消息时回退全局持久化 prompt 历史（官方 composer/history 同款）
   // + 当前会话/工作区的持久化草稿（空输入按 ↑ 先召回草稿）
   // ============================================
-  const draftKey = useMemo(() => draftStorageKey(sessionId, rootPath), [sessionId, rootPath])
+  const draftKey = useMemo(
+    () => draftStorageKey(sessionId, rootPath, serverIdProp),
+    [sessionId, rootPath, serverIdProp],
+  )
   const draftKeyRef = useRef<string | null>(null)
   draftKeyRef.current = draftKey
   const focusedSessionId = useCurrentSessionId()
@@ -553,9 +556,18 @@ function InputBoxComponent({
     sessionEntries: historyEntries,
   })
 
-  // 草稿持久化（按会话/工作区作用域，官方 composer persistence 的存储维度；
-  // 但不预填：切换会话/工作区清空输入框，草稿按 ↑ 召回，发送成功清空）
-  usePersistedDraft({ storageKey: draftKey, text, attachments, setText, setAttachments })
+  // 草稿持久化（按会话/工作区作用域，官方 composer persistence 的存储维度）。
+  // 已有会话：切标签/刷新自动回填；空白新对话：只存不预填，按 ↑ 召回。
+  // 编辑队列消息注入期间暂停落盘，避免把注入内容当成用户草稿。
+  usePersistedDraft({
+    storageKey: draftKey,
+    restoreOnKeyChange: Boolean(sessionId),
+    suspended: composerDraft?.content != null,
+    text,
+    attachments,
+    setText,
+    setAttachments,
+  })
 
   // ============================================
   // Mobile Input Dock: 滚动收起/展开（逻辑在 useMobileCollapse hook 中）
