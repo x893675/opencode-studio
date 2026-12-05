@@ -20,6 +20,8 @@ vi.mock('../store/paneLayoutStore', () => ({
 //     （sessionStatsCompute 见到它之后放弃服务端 tokens，改用本地重新估算）
 // ============================================
 
+const SESSION = 'session-1'
+
 function createUserMessage(id: string, created: number, text: string): UserMessage {
   return { id, type: 'user', time: { created }, text }
 }
@@ -83,6 +85,46 @@ describe('useSessionStats', () => {
     expect(result.current.contextEstimated).toBe(true)
     expect(result.current.contextUsed).toBeLessThan(12000)
     expect(result.current.contextUsed).toBeGreaterThan(0)
+  })
+
+  it('总费用取服务端会话级累计值，不按已加载消息求和', async () => {
+    // 首屏只加载了尾部一条消息，本地点出来只有 $0.5；服务端整段会话是 $154.42
+    const tail = createAssistantMessage('assistant-1', 1, 'tail only', {
+      input: 100,
+      output: 20,
+      reasoning: 0,
+      cache: { read: 0, write: 0 },
+    })
+    tail.cost = 0.5
+    messageStore.setMessages(SESSION, [tail])
+    messageStore.handleUsageUpdated({
+      sessionID: SESSION,
+      cost: 154.42,
+      tokens: { input: 1, output: 2, reasoning: 0, cache: { read: 0, write: 0 } },
+    })
+    await flushFrames()
+
+    const { result } = renderHook(() => useSessionStats(200000, SESSION))
+
+    expect(result.current.totalCost).toBe(154.42)
+    // 上下文占用仍然按消息算，不受影响
+    expect(result.current.contextUsed).toBe(120)
+  })
+
+  it('还没有会话级用量时退回消息累加', async () => {
+    const tail = createAssistantMessage('assistant-1', 1, 'tail only', {
+      input: 100,
+      output: 20,
+      reasoning: 0,
+      cache: { read: 0, write: 0 },
+    })
+    tail.cost = 0.5
+    messageStore.setMessages(SESSION, [tail])
+    await flushFrames()
+
+    const { result } = renderHook(() => useSessionStats(200000, SESSION))
+
+    expect(result.current.totalCost).toBe(0.5)
   })
 
   it('reuses the same stats object when numeric fields do not change', async () => {

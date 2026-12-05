@@ -274,3 +274,25 @@ describe('LayoutStore file preview workspace scoping', () => {
     expect(tab?.previewActive?.at(-1)).toMatchObject({ path: 'a1.ts', directory: '/repo-a' })
   })
 })
+
+describe('LayoutStore 默认值', () => {
+  const STORAGE_KEY_FOLDER_RECENTS_SHOW_DIFF = 'opencode-sidebar-folder-recents-show-diff'
+
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  afterEach(() => {
+    localStorage.clear()
+  })
+
+  it('侧栏会话统计默认关闭，显式打开后刷新仍保持打开', () => {
+    expect(new LayoutStore().getState().sidebarFolderRecentsShowDiff).toBe(false)
+
+    localStorage.setItem(STORAGE_KEY_FOLDER_RECENTS_SHOW_DIFF, 'true')
+    expect(new LayoutStore().getState().sidebarFolderRecentsShowDiff).toBe(true)
+
+    localStorage.setItem(STORAGE_KEY_FOLDER_RECENTS_SHOW_DIFF, 'false')
+    expect(new LayoutStore().getState().sidebarFolderRecentsShowDiff).toBe(false)
+  })
+})

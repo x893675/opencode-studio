@@ -330,7 +330,7 @@ export class LayoutStore {
       right: 'files',
     },
     sidebarExpanded: true,
-    sidebarFolderRecentsShowDiff: true,
+    sidebarFolderRecentsShowDiff: false,
     sidebarShowChildSessions: false,
     rightPanelOpen: false,
     rightPanelWidth: 450,
@@ -419,7 +419,7 @@ export class LayoutStore {
 
       const savedFolderRecentsShowDiff = localStorage.getItem(STORAGE_KEY_SIDEBAR_FOLDER_RECENTS_SHOW_DIFF)
       if (savedFolderRecentsShowDiff !== null) {
-        this.state.sidebarFolderRecentsShowDiff = savedFolderRecentsShowDiff !== 'false'
+        this.state.sidebarFolderRecentsShowDiff = savedFolderRecentsShowDiff === 'true'
       }
 
       const savedShowChildSessions = localStorage.getItem(STORAGE_KEY_SIDEBAR_SHOW_CHILD_SESSIONS)
@@ -1272,7 +1272,7 @@ export function importLayoutBackup(raw: unknown): void {
   localStorage.setItem(STORAGE_KEY_SIDEBAR, String(parsed?.sidebarExpanded === true))
   localStorage.setItem(
     STORAGE_KEY_SIDEBAR_FOLDER_RECENTS_SHOW_DIFF,
-    String(parsed?.sidebarFolderRecentsShowDiff !== false),
+    String(parsed?.sidebarFolderRecentsShowDiff === true),
   )
   localStorage.setItem(STORAGE_KEY_SIDEBAR_SHOW_CHILD_SESSIONS, String(parsed?.sidebarShowChildSessions === true))
   localStorage.setItem(STORAGE_KEY_WAKE_LOCK, String(parsed?.wakeLock === true))

@@ -24,6 +24,7 @@ import {
 } from '../../../components/Icons'
 import { useDirectory, useKeybindingLabel } from '../../../hooks'
 import { useProjects, type ProjectNode } from '../../../hooks/useProjects'
+import { useCurrentProject } from '../../../hooks/useCurrentProject'
 import { useSessionContext } from '../../../contexts/useSessionContext'
 import { useLayoutStore, childSessionStore } from '../../../store'
 import { useBusySessions, useBusyCount, type ActiveSessionEntry } from '../../../store/activeSessionStore'
@@ -32,7 +33,7 @@ import { pinnedSessionsStore } from '../../../store/pinnedSessionsStore'
 import { serverStore } from '../../../store/serverStore'
 import type { NotificationEntry } from '../../../store/notificationStore'
 import { updateSession, deleteSession as apiDeleteSession, getSession, type ApiSession } from '../../../api'
-import { isSameDirectory, normalizeToForwardSlash } from '../../../utils'
+import { isSameDirectory } from '../../../utils'
 import { healthToConnectionDisplay } from '../../../utils/connectionDisplay'
 import { createSessionPlaceholder } from '../../../utils/sessionPlaceholder'
 import { makeSessionKey, splitSessionKey } from '../../../utils/sessionKey'
@@ -512,18 +513,9 @@ export function SidePanel({
     : serverStore.getActiveServerId()
   const { projects: selectorProjects } = useProjects(selectorServerId)
 
-  // 当前项目：按目录（含子目录 / worktree）匹配最近的挂载点
-  const currentProjectNode = useMemo<ProjectNode | undefined>(() => {
-    if (!currentDirectory) return undefined
-    const normalized = normalizeToForwardSlash(currentDirectory)
-    const contains = (root: string) => {
-      const base = normalizeToForwardSlash(root).replace(/\/+$/, '')
-      return normalized === base || normalized.startsWith(`${base}/`)
-    }
-    return [...selectorProjects]
-      .filter(node => contains(node.directory))
-      .sort((a, b) => b.directory.length - a.directory.length)[0]
-  }, [currentDirectory, selectorProjects])
+  // 当前项目：按目录（含子目录）匹配最深的项目根；worktree 目录在项目根
+  // 之外，由 useCurrentProject 里的 worktree 精确匹配补上
+  const currentProjectNode = useCurrentProject(selectorServerId, selectorProjects, currentDirectory)
 
   const handleSelectProject = useCallback(
     (node: ProjectNode) => {
@@ -534,9 +526,10 @@ export function SidePanel({
   )
 
   const handleNewSessionInProject = useCallback(
-    (node: ProjectNode) => {
+    (node: ProjectNode, directory?: string) => {
       if (multiServerStore.isEnabled()) multiServerStore.setFocusedServerId(node.serverId)
-      setCurrentDirectory(node.directory)
+      // worktree 行传的是 worktree 目录；项目行传空 = 项目根
+      setCurrentDirectory(directory ?? node.directory)
       onNewSession()
     },
     [onNewSession, setCurrentDirectory],

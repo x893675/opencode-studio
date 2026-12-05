@@ -29,10 +29,12 @@ describe('themeStore 默认值', () => {
     expect((await freshStore()).composerSelectorStyle).toBe('icons')
   })
 
-  it('思考过程显示：capsule 与 off 都能在刷新后读回，非法值回落到默认 markdown', async () => {
-    expect((await freshStore()).reasoningDisplayMode).toBe('markdown')
+  it('思考过程显示默认关闭，其余模式都能在刷新后读回，非法值回落到默认 off', async () => {
+    expect((await freshStore()).reasoningDisplayMode).toBe('off')
 
-    for (const mode of ['capsule', 'italic', 'off'] as const) {
+    // 默认值翻转后，反序列化不能再写成 `=== 'off' ? 'off' : DEFAULT`：
+    // 那样 markdown / capsule / italic 都会被默认值吃掉
+    for (const mode of ['capsule', 'italic', 'markdown'] as const) {
       localStorage.setItem('reasoning-display-mode', mode)
       vi.resetModules()
       expect((await freshStore()).reasoningDisplayMode).toBe(mode)
@@ -40,7 +42,7 @@ describe('themeStore 默认值', () => {
 
     localStorage.setItem('reasoning-display-mode', 'bogus')
     vi.resetModules()
-    expect((await freshStore()).reasoningDisplayMode).toBe('markdown')
+    expect((await freshStore()).reasoningDisplayMode).toBe('off')
   })
 
   it('用户长消息默认折叠', async () => {
