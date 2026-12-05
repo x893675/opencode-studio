@@ -10,7 +10,7 @@
   "type": "module",
   "packageManager": "pnpm@10.34.9",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --host 0.0.0.0",
     "typecheck": "tsc -b",
     "type-check": "pnpm run typecheck",
     "build": "tsc -b && vite build",
