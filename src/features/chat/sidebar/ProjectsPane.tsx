@@ -17,8 +17,11 @@ import { ConfirmDialog } from '../../../components/ui/ConfirmDialog'
 import {
   ChevronDownIcon,
   ChevronRightIcon,
+  CopyIcon,
   FolderIcon,
+  FolderOpenIcon,
   GitBranchIcon,
+  GitWorktreeIcon,
   PinIcon,
   PlusIcon,
   SpinnerIcon,
@@ -29,6 +32,9 @@ import { SessionChildrenSlot } from './SessionChildrenSlot'
 import { SessionShellsSlot } from './SessionShellsSlot'
 import { getSelectionRoundClass } from '../../sessions/selectionRound'
 import { useProjects, type ProjectNode } from '../../../hooks/useProjects'
+import { useProjectWorktrees } from '../../../hooks/useProjectWorktrees'
+import { useCurrentProject } from '../../../hooks/useCurrentProject'
+import { useIsMobile } from '../../../hooks/useIsMobile'
 import { sessionIndexStore } from '../../../store/sessionIndexStore'
 import { useProjectSessions } from '../../../hooks/useProjectSessions'
 import { useVcsInfo } from '../../../hooks/useVcsInfo'
@@ -37,10 +43,19 @@ import { useLayoutStore } from '../../../store'
 import { useBusySessions } from '../../../store/activeSessionStore'
 import { useNotifications } from '../../../store/notificationStore'
 import { projectsStore } from '../../../store/projectsStore'
+import { worktreeStore } from '../../../store/worktreeStore'
 import { pinnedSessionsStore, type PinnedSessionEntry } from '../../../store/pinnedSessionsStore'
 import { updateProject, type ApiSession } from '../../../api'
-import { projectContainsDirectory, projectPathKey } from '../../../utils/projectIdentity'
-import { uiErrorHandler } from '../../../utils'
+import { projectContainsDirectory } from '../../../utils/projectIdentity'
+import {
+  groupSessionsByWorktree,
+  summarizeWorktrees,
+  worktreeLabel,
+  type WorktreeSessionGroup,
+} from '../../../utils/worktreeGroups'
+import { sessionDirectory } from '../../../types/api/session'
+import { copyTextToClipboard, isSameDirectory, uiErrorHandler } from '../../../utils'
+import { isTauri } from '../../../utils/tauri'
 import { isWithinRecentWindow, recentCutoff } from '../../../utils/recentWindow'
 import { relativeTime } from '../../../utils/relativeTime'
 import { splitSessionKey } from '../../../utils/sessionKey'
@@ -72,7 +87,8 @@ export interface ProjectsPaneProps extends SessionHandlers, EditModeProps {
   currentDirectory?: string
   focusedServerId?: string
   onSelectProject: (node: ProjectNode) => void
-  onNewSessionInProject: (node: ProjectNode) => void
+  /** `directory` 用于在某个 worktree 下新建会话（缺省是项目根） */
+  onNewSessionInProject: (node: ProjectNode, directory?: string) => void
   onOpenProjectDialog: () => void
   pinnedSessions?: ApiSession[]
   unavailablePinnedEntries?: PinnedSessionEntry[]
@@ -386,12 +402,170 @@ interface ProjectSessionsProps extends SessionHandlers, EditModeProps {
   node: ProjectNode
   isExpanded: boolean
   selectedSessionId: string | null
+  onNewSessionInProject: (node: ProjectNode, directory?: string) => void
+}
+
+/** 在系统文件管理器里定位 worktree 目录（仅桌面端可用） */
+async function revealWorktreeDirectory(directory: string): Promise<void> {
+  try {
+    const { revealItemInDir } = await import('@tauri-apps/plugin-opener')
+    await revealItemInDir(directory)
+  } catch (error) {
+    uiErrorHandler('reveal worktree', error)
+  }
+}
+
+/**
+ * 「主检出 / 某个 worktree」的分组行。
+ *
+ * 只在这一层确实存在时才渲染（见 ProjectSessions 的 showWorktreeGroups），
+ * 没有 worktree 的项目仍旧是过去的扁平列表。
+ */
+function WorktreeGroupRow({
+  group,
+  expanded,
+  sessionCount,
+  lastActive,
+  isCurrent,
+  onToggle,
+  onNewSession,
+  onRemove,
+}: {
+  group: WorktreeSessionGroup
+  expanded: boolean
+  sessionCount: number
+  lastActive: number
+  isCurrent: boolean
+  onToggle: () => void
+  onNewSession?: () => void
+  onRemove?: () => void
+}) {
+  const { t, i18n } = useTranslation(['chat', 'common'])
+  const menuRef = useRef<HTMLButtonElement>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const canReveal = isTauri()
+  const label = group.isRoot ? t('sidebar.worktreeMain', { defaultValue: '主检出' }) : group.label
+
+  return (
+    <div className={`group/wt relative rounded-md ${isCurrent ? 'bg-bg-200/50' : ''}`}>
+      <div className="flex w-full items-center rounded-md transition-colors hover:bg-bg-200/40">
+        <button
+          type="button"
+          onClick={onToggle}
+          className="flex min-w-0 flex-1 cursor-default items-center gap-2 py-1 pl-1.5 pr-2 text-left select-none"
+          title={group.directory}
+        >
+          <span className="flex size-4 shrink-0 items-center justify-center text-text-400" aria-hidden="true">
+            {expanded ? <ChevronDownIcon size={12} /> : <ChevronRightIcon size={12} />}
+          </span>
+          {group.isRoot ? (
+            <FolderIcon size={12} className="shrink-0 text-text-400" />
+          ) : (
+            <GitWorktreeIcon size={12} className="shrink-0 text-text-400" />
+          )}
+          <span
+            className={`min-w-0 flex-1 truncate text-[length:var(--fs-xs)] font-medium ${
+              isCurrent ? 'text-text-100' : 'text-text-300 group-hover/wt:text-text-100'
+            }`}
+          >
+            {label}
+          </span>
+          <span className="shrink-0 text-[length:var(--fs-xxs)] text-text-400/85 group-hover/wt:hidden">
+            {t('sidebar.projectSessionCount', { count: sessionCount, defaultValue: '{{count}} 个会话' })}
+            {sessionCount > 0 && (
+              <>
+                <span className="text-text-500/70"> · </span>
+                {relativeTime(lastActive, i18n.language)}
+              </>
+            )}
+          </span>
+        </button>
+
+        {!group.isRoot && (onNewSession || onRemove) && (
+          <span className="hidden shrink-0 items-center gap-0.5 pr-1 group-hover/wt:flex focus-within:flex">
+            <button
+              type="button"
+              onClick={event => {
+                event.stopPropagation()
+                onNewSession?.()
+              }}
+              className="rounded-md p-1 text-text-400 hover:bg-accent-main-100/10 hover:text-accent-main-100"
+              title={t('sidebar.newSessionInWorktree', {
+                name: label,
+                defaultValue: '在 {{name}} 新建会话',
+              })}
+              aria-label={t('sidebar.newSessionInWorktree', {
+                name: label,
+                defaultValue: '在 {{name}} 新建会话',
+              })}
+            >
+              <PlusIcon size={13} />
+            </button>
+            <button
+              ref={menuRef}
+              type="button"
+              onClick={event => {
+                event.stopPropagation()
+                setMenuOpen(open => !open)
+              }}
+              className="rounded-md p-1 text-text-400 hover:bg-bg-300 hover:text-text-100"
+              aria-label={t('sidebar.worktreeActions', { defaultValue: '工作区操作' })}
+            >
+              <MoreDotsIcon size={13} />
+            </button>
+          </span>
+        )}
+      </div>
+
+      <DropdownMenu triggerRef={menuRef} isOpen={menuOpen} align="right" width="190px" zIndex={300}>
+        <div className="p-1">
+          <button
+            type="button"
+            onClick={() => {
+              setMenuOpen(false)
+              void copyTextToClipboard(group.directory)
+            }}
+            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[length:var(--fs-sm)] text-text-200 hover:bg-bg-200"
+          >
+            <CopyIcon size={13} className="text-text-400" />
+            {t('sidebar.copyWorktreePath', { defaultValue: '复制路径' })}
+          </button>
+          {canReveal && (
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false)
+                void revealWorktreeDirectory(group.directory)
+              }}
+              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[length:var(--fs-sm)] text-text-200 hover:bg-bg-200"
+            >
+              <FolderOpenIcon size={13} className="text-text-400" />
+              {t('sidebar.revealWorktree', { defaultValue: '在文件管理器中显示' })}
+            </button>
+          )}
+          <div className="my-1 h-px bg-border-200/60" />
+          <button
+            type="button"
+            onClick={() => {
+              setMenuOpen(false)
+              onRemove?.()
+            }}
+            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[length:var(--fs-sm)] text-danger-100 hover:bg-danger-100/10"
+          >
+            <TrashIcon size={13} />
+            {t('sidebar.removeWorktree', { defaultValue: '移除工作区' })}
+          </button>
+        </div>
+      </DropdownMenu>
+    </div>
+  )
 }
 
 function ProjectSessions({
   node,
   isExpanded,
   selectedSessionId,
+  onNewSessionInProject,
   onSelectSession,
   onRenameSession,
   onDeleteSession,
@@ -405,14 +579,28 @@ function ProjectSessions({
   const { t } = useTranslation(['chat', 'common'])
   const { sidebarFolderRecentsShowDiff } = useLayoutStore()
   const { preferTouchUi } = useInputCapabilities()
+  const isMobile = useIsMobile()
   const { sessions, isLoading, isLoadingMore, hasMore, loadMore, error } = useProjectSessions({
     serverId: node.serverId,
     projectIds: node.samePathProjectIds,
     enabled: isExpanded,
   })
+  const worktreesByProject = useProjectWorktrees(node.serverId, node.samePathProjectIds)
+  // 同路径可能有多个 project id：worktree 列表按目录合并，项目根由 summarizeWorktrees 筛掉
+  const worktrees = useMemo(
+    () =>
+      summarizeWorktrees(
+        node.samePathProjectIds.flatMap(projectId => worktreesByProject[projectId] ?? []),
+        node.directory,
+      ),
+    [node.directory, node.samePathProjectIds, worktreesByProject],
+  )
   const [pendingDelete, setPendingDelete] = useState<ApiSession | null>(null)
+  const [pendingRemove, setPendingRemove] = useState<WorktreeSessionGroup | null>(null)
   // 默认只看本周：项目一多、会话一多，展开哪个项目都是一屏，焦点全丢
   const [showOlder, setShowOlder] = useState(false)
+  // worktree 分组默认收起，只记用户手动改过的那些
+  const [groupOverrides, setGroupOverrides] = useState<Record<string, boolean>>({})
 
   if (!isExpanded) return null
 
@@ -435,11 +623,31 @@ function ProjectSessions({
   }
 
   const selectedId = selectedSessionId ? splitSessionKey(selectedSessionId).sessionId : null
+  const groups = groupSessionsByWorktree(sessions, worktrees, node.directory)
+  const rootGroup = groups[0]
   // 正在看的会话即使更早也留着，否则点进去那一行会当场消失
-  const visible = showOlder
+  const visibleSessions = (list: ApiSession[]) =>
+    showOlder
+      ? list
+      : list.filter(session => session.id === selectedId || isWithinRecentWindow(sessionUpdatedAt(session)))
+
+  const groupViews = groups.map(group => ({ group, sessions: visibleSessions(group.sessions) }))
+  // 当前会话所在的 worktree：即便它还没有会话记录（索引还没到）也要占位
+  const selectedDirectory = sessionDirectory(
+    node.sessions.find(session => session.id === selectedId) ?? sessions.find(session => session.id === selectedId),
+  )
+  const currentWorktreeView = selectedDirectory
+    ? groupViews.find(view => !view.group.isRoot && isSameDirectory(view.group.directory, selectedDirectory))
+    : undefined
+  const worktreeViews = groupViews.slice(1).filter(view => view.sessions.length > 0 || view === currentWorktreeView)
+  // 只有「真的有 worktree 带来可见会话」时才多一层；移动端不套二级
+  const showWorktreeGroups = !isMobile && worktreeViews.length > 0
+
+  const visibleCount = groupViews.reduce((sum, view) => sum + view.sessions.length, 0)
+  const olderCount = sessions.length - visibleCount
+  const flatVisible = showOlder
     ? sessions
     : sessions.filter(session => session.id === selectedId || isWithinRecentWindow(sessionUpdatedAt(session)))
-  const olderCount = sessions.length - visible.length
 
   const handleLoadMore = () => {
     const revealsFetched = !showOlder && olderCount > 0
@@ -449,53 +657,116 @@ function ProjectSessions({
 
   const showMoreButton = olderCount > 0 || hasMore
 
+  const isGroupExpanded = (group: WorktreeSessionGroup) =>
+    groupOverrides[group.directory] ?? (group.isRoot || group.sessions.some(session => session.id === selectedId))
+
+  const toggleGroup = (group: WorktreeSessionGroup) => {
+    setGroupOverrides(previous => ({ ...previous, [group.directory]: !isGroupExpanded(group) }))
+  }
+
+  const lastActiveOf = (list: ApiSession[]) => (list.length > 0 ? sessionUpdatedAt(list[0]) : 0)
+
+  const handleRemoveWorktree = async () => {
+    if (!pendingRemove) return
+    const directory = pendingRemove.directory
+    setPendingRemove(null)
+    try {
+      // worktree 可能挂在同路径的任一 project id 下（git 身份 vs 路径 hash 身份）
+      const ownerId =
+        node.samePathProjectIds.find(projectId =>
+          (worktreesByProject[projectId] ?? []).some(entry => isSameDirectory(entry.directory, directory)),
+        ) ?? node.id
+      await worktreeStore.remove(node.serverId, ownerId, directory)
+    } catch (removeError) {
+      uiErrorHandler('remove worktree', removeError)
+    }
+  }
+
+  const renderSessionRow = (session: ApiSession, index: number, list: ApiSession[]) => {
+    const isChecked = selectedSessionIds?.has(session.id) ?? false
+    const prevChecked = isEditMode && index > 0 && (selectedSessionIds?.has(list[index - 1].id) ?? false)
+    const nextChecked = isEditMode && index < list.length - 1 && (selectedSessionIds?.has(list[index + 1].id) ?? false)
+    return (
+      <div key={session.id}>
+        <SessionListItem
+          session={session}
+          activeSessionKey={sessionKeyFor(node.serverId, session.id)}
+          isSelected={!!selectedSessionId && session.id === selectedId}
+          onSelect={() => onSelectSession({ ...session, serverId: node.serverId })}
+          onRename={newTitle => onRenameSession(session, newTitle)}
+          onDelete={() => setPendingDelete(session)}
+          preferTouchUi={preferTouchUi}
+          density="minimal"
+          showStats={sidebarFolderRecentsShowDiff}
+          showDirectory={false}
+          isEditMode={isEditMode}
+          isChecked={isChecked}
+          checkedPrev={prevChecked}
+          checkedNext={nextChecked}
+          onToggleCheck={
+            onToggleSessionSelection ? options => onToggleSessionSelection(session.id, options) : undefined
+          }
+        />
+        {onSelectChildSession && (expandedChildSessionIds?.has(session.id) || inlineChildSessions?.has(session.id)) && (
+          <SessionChildrenSlot
+            parentSession={session}
+            serverId={node.serverId}
+            selectedSessionId={selectedSessionId}
+            fetchAll={expandedChildSessionIds?.has(session.id)}
+            children={inlineChildSessions?.get(session.id)}
+            onSelect={onSelectChildSession}
+            isEditMode={isEditMode}
+            selectedSessionIds={selectedSessionIds}
+            onToggleSessionSelection={onToggleSessionSelection}
+          />
+        )}
+        <SessionShellsSlot parentSession={session} serverId={node.serverId} />
+      </div>
+    )
+  }
+
   return (
     <>
       <div onTouchStart={event => event.stopPropagation()}>
-        {visible.map((session, index) => {
-          const isChecked = selectedSessionIds?.has(session.id) ?? false
-          const prevChecked = isEditMode && index > 0 && (selectedSessionIds?.has(visible[index - 1].id) ?? false)
-          const nextChecked =
-            isEditMode && index < visible.length - 1 && (selectedSessionIds?.has(visible[index + 1].id) ?? false)
-          return (
-            <div key={session.id}>
-              <SessionListItem
-                session={session}
-                activeSessionKey={sessionKeyFor(node.serverId, session.id)}
-                isSelected={!!selectedSessionId && session.id === splitSessionKey(selectedSessionId).sessionId}
-                onSelect={() => onSelectSession({ ...session, serverId: node.serverId })}
-                onRename={newTitle => onRenameSession(session, newTitle)}
-                onDelete={() => setPendingDelete(session)}
-                preferTouchUi={preferTouchUi}
-                density="minimal"
-                showStats={sidebarFolderRecentsShowDiff}
-                showDirectory={false}
-                isEditMode={isEditMode}
-                isChecked={isChecked}
-                checkedPrev={prevChecked}
-                checkedNext={nextChecked}
-                onToggleCheck={
-                  onToggleSessionSelection ? options => onToggleSessionSelection(session.id, options) : undefined
-                }
-              />
-              {onSelectChildSession &&
-                (expandedChildSessionIds?.has(session.id) || inlineChildSessions?.has(session.id)) && (
-                  <SessionChildrenSlot
-                    parentSession={session}
-                    serverId={node.serverId}
-                    selectedSessionId={selectedSessionId}
-                    fetchAll={expandedChildSessionIds?.has(session.id)}
-                    children={inlineChildSessions?.get(session.id)}
-                    onSelect={onSelectChildSession}
-                    isEditMode={isEditMode}
-                    selectedSessionIds={selectedSessionIds}
-                    onToggleSessionSelection={onToggleSessionSelection}
-                  />
+        {!showWorktreeGroups && flatVisible.map((session, index) => renderSessionRow(session, index, flatVisible))}
+
+        {showWorktreeGroups && (
+          <>
+            <WorktreeGroupRow
+              group={rootGroup}
+              expanded={isGroupExpanded(rootGroup)}
+              sessionCount={rootGroup.sessions.length}
+              lastActive={lastActiveOf(rootGroup.sessions)}
+              isCurrent={!currentWorktreeView && groupViews[0].sessions.length > 0}
+              onToggle={() => toggleGroup(rootGroup)}
+            />
+            {isGroupExpanded(rootGroup) && groupViews[0].sessions.length > 0 && (
+              <div className="pl-2">
+                {groupViews[0].sessions.map((session, index, list) => renderSessionRow(session, index, list))}
+              </div>
+            )}
+
+            {worktreeViews.map(view => (
+              <div key={view.group.directory}>
+                <WorktreeGroupRow
+                  group={view.group}
+                  expanded={isGroupExpanded(view.group)}
+                  sessionCount={view.group.sessions.length}
+                  lastActive={lastActiveOf(view.group.sessions)}
+                  isCurrent={view === currentWorktreeView}
+                  onToggle={() => toggleGroup(view.group)}
+                  onNewSession={() => onNewSessionInProject(node, view.group.directory)}
+                  onRemove={() => setPendingRemove(view.group)}
+                />
+                {isGroupExpanded(view.group) && view.sessions.length > 0 && (
+                  <div className="pl-2">
+                    {view.sessions.map((session, index, list) => renderSessionRow(session, index, list))}
+                  </div>
                 )}
-              <SessionShellsSlot parentSession={session} serverId={node.serverId} />
-            </div>
-          )
-        })}
+              </div>
+            ))}
+          </>
+        )}
 
         {showMoreButton && (
           <button
@@ -533,6 +804,19 @@ function ProjectSessions({
         title={t('sidebar.deleteChat')}
         description={t('sidebar.deleteChatConfirm')}
         confirmText={t('common:delete')}
+        variant="danger"
+      />
+
+      <ConfirmDialog
+        isOpen={!!pendingRemove}
+        onClose={() => setPendingRemove(null)}
+        onConfirm={() => void handleRemoveWorktree()}
+        title={t('sidebar.removeWorktree', { defaultValue: '移除工作区' })}
+        description={t('sidebar.removeWorktreeConfirm', {
+          name: pendingRemove?.label ?? '',
+          defaultValue: '「{{name}}」这个工作区目录会被删除，未提交的改动会丢失；项目主检出不受影响。',
+        })}
+        confirmText={t('common:remove')}
         variant="danger"
       />
     </>
@@ -802,6 +1086,13 @@ function ServerAllSessions({
               : bucket === 'week'
                 ? t('sidebar.timeThisWeek', { defaultValue: '本周' })
                 : t('sidebar.timeEarlier', { defaultValue: '更早' })
+        // 会话目录落在项目根之外 = 在 worktree 里跑；补一个标识，否则同一项目的
+        // 两条会话看起来完全一样
+        const sessionDir = sessionDirectory(session)
+        const worktree =
+          sessionDir && node.directory && !projectContainsDirectory(node.directory, sessionDir)
+            ? worktreeLabel(sessionDir)
+            : null
 
         return (
           <div key={`${serverId}:${session.id}`}>
@@ -826,6 +1117,15 @@ function ServerAllSessions({
                   <span className="max-w-[140px] truncate rounded bg-bg-300/70 px-1 py-[1px] text-text-300">
                     {node.name}
                   </span>
+                  {worktree && (
+                    <span
+                      className="flex max-w-[120px] items-center gap-0.5 rounded bg-bg-300/70 px-1 py-[1px] text-text-400"
+                      title={sessionDir}
+                    >
+                      <GitWorktreeIcon size={10} className="shrink-0" />
+                      <span className="truncate">{worktree}</span>
+                    </span>
+                  )}
                   {serverCount > 1 && (
                     <span className="rounded bg-info-100/10 px-1 py-[1px] text-info-100">
                       {serverStore.getServer(serverId)?.name ?? serverId}
@@ -943,21 +1243,14 @@ function ServerProjects({
   const online = health?.status === 'online'
 
   // 多个项目根都包含当前目录时只认最深的一个：否则 home / ~/work 这类上层目录
-  // 会和真正的项目同时高亮、各自自动展开，还会永远跳过 7 天窗口
-  const currentProjectKey = useMemo(() => {
-    let best: ProjectNode | undefined
-    let bestLength = -1
-    for (const node of projects) {
-      if (focusedServerId && focusedServerId !== node.serverId) continue
-      if (!projectContainsDirectory(node.directory, currentDirectory)) continue
-      const length = projectPathKey(node.directory).length
-      if (length > bestLength) {
-        best = node
-        bestLength = length
-      }
-    }
-    return best?.key
-  }, [currentDirectory, focusedServerId, projects])
+  // 会和真正的项目同时高亮、各自自动展开，还会永远跳过 7 天窗口。
+  // worktree 目录在项目根之外，由 useCurrentProject 里的 worktree 精确匹配兜住。
+  const currentProject = useCurrentProject(
+    serverId,
+    projects,
+    focusedServerId && focusedServerId !== serverId ? undefined : currentDirectory,
+  )
+  const currentProjectKey = currentProject?.key
 
   const visibleProjects = useMemo(() => {
     if (showOlder) return projects
@@ -1110,6 +1403,7 @@ function ProjectGroup({
           node={node}
           isExpanded={expanded}
           selectedSessionId={selectedSessionId}
+          onNewSessionInProject={onNewSessionInProject}
           onSelectSession={onSelectSession}
           onRenameSession={onRenameSession}
           onDeleteSession={onDeleteSession}
