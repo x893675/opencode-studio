@@ -17,6 +17,13 @@ const STREAMING_STATS_INTERVAL_MS = 200
  * 读该会话自身的数据 —— 分屏下每个 pane 的输入框要显示自己的上下文用量，
  * 不能统一跟着 focused pane 走。
  *
+ * 两组口径：
+ *   - 上下文占用 / 明细 token 来自已加载消息（`computeSessionStats`），本来就是
+ *     「当前窗口」语义；
+ *   - `totalCost` 优先用服务端会话级累计值（`session.usage.updated` 与 SessionInfo
+ *     快照维护），因为首屏只加载最近若干条消息、压缩还会丢掉历史，消息累加出来
+ *     的「总费用」必然小于侧栏展示的会话总账。服务端还没给值时退回消息累加。
+ *
  * 直接订 messageStore，流式期间节流通知，避免 footer 每 token 重渲。
  */
 export function useSessionStats(contextLimit: number = 200000, sessionId?: string | null): SessionStats {
@@ -29,8 +36,10 @@ export function useSessionStats(contextLimit: number = 200000, sessionId?: strin
   )
 
   const getSnapshot = useCallback((): SessionStats => {
-    const messages = messageStore.getVisibleMessages(resolveSessionId())
-    const next = computeSessionStats(messages, contextLimit)
+    const sid = resolveSessionId()
+    const computed = computeSessionStats(messageStore.getVisibleMessages(sid), contextLimit)
+    const sessionCost = messageStore.getSessionUsage(sid)?.cost
+    const next = sessionCost === undefined ? computed : { ...computed, totalCost: sessionCost }
     const prev = cacheRef.current
     if (prev && isSameSessionStats(prev, next)) return prev
     cacheRef.current = next

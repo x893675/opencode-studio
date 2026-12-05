@@ -22,7 +22,7 @@
 // store 只读负载里的 sessionID，**从不**读事件信封上的 sessionID —— 读原始
 // id 会让两个服务器上的同 id 会话串台。
 
-import type { ModelRef, SessionStructuredError } from '@opencode/client/promise'
+import type { ModelRef, MoneyUSD, SessionStructuredError, TokenUsageInfo } from '@opencode/client/promise'
 import type {
   AssistantContent,
   AssistantMessage,
@@ -435,6 +435,23 @@ class MessageStore {
   }
 
   /**
+   * 服务端会话级累计用量（成本 / token）。
+   *
+   * 由 `session.usage.updated` 事件与 `SessionInfo` 快照（`setMessages` /
+   * `updateSessionMetadata`）维护 —— 是**整段会话**的权威值，不随首屏分页变化，
+   * 也不受压缩删除历史影响。消息级累加（`computeSessionStats`）只适合算
+   * 上下文占用这类「当前窗口」的指标。
+   *
+   * 返回 null 表示这个会话还没进 store；字段 undefined 表示服务端还没给过。
+   */
+  getSessionUsage(sessionId: string | null): { cost?: MoneyUSD; tokens?: TokenUsageInfo } | null {
+    if (!sessionId) return null
+    const state = this.sessions.get(sessionId)
+    if (!state) return null
+    return { cost: state.cost, tokens: state.tokens }
+  }
+
+  /**
    * 会话是否已有可直接渲染的缓存视图。
    *
    * 「切过去不用再拉」和「点击时不必预取」是同一个判断，放在这里做唯一定义，
@@ -578,6 +595,9 @@ class MessageStore {
       agent?: string
       /** durable 会话级模型（SessionInfo）——同上 */
       model?: ModelRef
+      /** durable 会话级累计用量（SessionInfo）——同上 */
+      cost?: MoneyUSD
+      tokens?: TokenUsageInfo
     },
   ) {
     const state = this.sessions.get(sessionId)
@@ -591,6 +611,8 @@ class MessageStore {
     if (options.loadError !== undefined) state.loadError = options.loadError
     if (state.agent === undefined && options.agent !== undefined) state.agent = options.agent
     if (state.model === undefined && options.model !== undefined) state.model = options.model
+    if (state.cost === undefined && options.cost !== undefined) state.cost = options.cost
+    if (state.tokens === undefined && options.tokens !== undefined) state.tokens = options.tokens
 
     this.notify([sessionId])
   }
@@ -728,6 +750,9 @@ class MessageStore {
       agent?: string
       /** durable 会话级模型（SessionInfo）——同上 */
       model?: ModelRef
+      /** durable 会话级累计用量（SessionInfo）——同上 */
+      cost?: MoneyUSD
+      tokens?: TokenUsageInfo
     },
   ) {
     const state = this.ensureSession(sessionId)
@@ -766,6 +791,8 @@ class MessageStore {
     // session.agent/model.selected 可能更新过，服务端快照不覆盖它们
     if (state.agent === undefined && options?.agent !== undefined) state.agent = options.agent
     if (state.model === undefined && options?.model !== undefined) state.model = options.model
+    if (state.cost === undefined && options?.cost !== undefined) state.cost = options.cost
+    if (state.tokens === undefined && options?.tokens !== undefined) state.tokens = options.tokens
     state.isStale = false
 
     // Revert 状态

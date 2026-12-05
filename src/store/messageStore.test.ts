@@ -1223,3 +1223,46 @@ describe('会话持有量与闲置回收', () => {
     expect(messageStore.trimIdleSessions(2)).toEqual([])
   })
 })
+
+describe('会话级用量（session.usage.updated 与 SessionInfo 快照）', () => {
+  const tokens = { input: 10, output: 20, reasoning: 0, cache: { read: 30, write: 40 } }
+
+  beforeEach(() => {
+    vi.restoreAllMocks()
+    rafQueue.length = 0
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation(cb => {
+      rafQueue.push(cb as (time: number) => void)
+      return rafQueue.length
+    })
+    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => undefined)
+    messageStore.clearAll()
+  })
+
+  it('SessionInfo 快照写入会话级 cost/tokens，并且不被之后更旧的快照覆盖', () => {
+    messageStore.setMessages(SESSION, [createUserMessage('u1')], { cost: 3, tokens })
+    expect(messageStore.getSessionUsage(SESSION)).toEqual({ cost: 3, tokens })
+
+    // 重新拉取时服务端快照更旧（列表缓存里的 1），不能把已有值改小
+    messageStore.updateSessionMetadata(SESSION, { cost: 1 })
+    expect(messageStore.getSessionUsage(SESSION)?.cost).toBe(3)
+  })
+
+  it('usage 事件覆盖快照值，并逐次刷新', () => {
+    messageStore.setMessages(SESSION, [createUserMessage('u1')], { cost: 3, tokens })
+
+    messageStore.handleUsageUpdated({ sessionID: SESSION, cost: 5, tokens })
+    expect(messageStore.getSessionUsage(SESSION)?.cost).toBe(5)
+
+    messageStore.handleUsageUpdated({
+      sessionID: SESSION,
+      cost: 7.5,
+      tokens: { ...tokens, output: 99 },
+    })
+    expect(messageStore.getSessionUsage(SESSION)).toEqual({ cost: 7.5, tokens: { ...tokens, output: 99 } })
+  })
+
+  it('未知会话没有会话级用量', () => {
+    expect(messageStore.getSessionUsage('missing')).toBeNull()
+    expect(messageStore.getSessionUsage(null)).toBeNull()
+  })
+})
