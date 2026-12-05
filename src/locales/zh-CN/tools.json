@@ -83,16 +83,21 @@
       "error": {
         "insecureContext": "当前环境不支持 RSA 生成（需要 HTTPS 或 localhost）",
         "failed": "密钥生成失败，请重试或更换算法"
-      }
-    }
+      },
+      "empty": "生成后在这里显示指纹、公钥与私钥。"
+    },
+    "modeLabel": "功能",
+    "modes": {
+      "password": "密码",
+      "secret": "随机密钥",
+      "ssh": "SSH 密钥对"
+    },
+    "result": "生成结果",
+    "charCount": "{{count}} 字符"
   },
   "format": {
     "title": "格式工具",
     "description": "JSON / YAML / TOML 的格式化、校验与互转",
-    "section": {
-      "convert": "格式转换"
-    },
-    "convertDescription": "解析输入后按目标格式重新序列化；目标与源相同时即为格式化。",
     "source": "源格式",
     "target": "目标格式",
     "autoDetect": "自动识别",
@@ -127,13 +132,16 @@
       "json": "JSON",
       "yaml": "YAML",
       "toml": "TOML"
+    },
+    "stats": {
+      "lines": "{{value}} 行",
+      "input": "输入 {{lines}} 行 · {{chars}} 字符"
     }
   },
   "timestamp": {
     "title": "时间戳",
     "description": "Unix 时间戳与常见日期格式互转",
     "section": {
-      "input": "输入",
       "output": "转换结果"
     },
     "input": "时间或时间戳",

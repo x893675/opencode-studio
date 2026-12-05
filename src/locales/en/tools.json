@@ -83,16 +83,21 @@
       "error": {
         "insecureContext": "RSA generation is unavailable here (HTTPS or localhost required)",
         "failed": "Key generation failed — retry or pick another algorithm"
-      }
-    }
+      },
+      "empty": "The fingerprint, public key and private key will appear here."
+    },
+    "modeLabel": "Mode",
+    "modes": {
+      "password": "Password",
+      "secret": "Secret",
+      "ssh": "SSH key pair"
+    },
+    "result": "Result",
+    "charCount": "{{count}} chars"
   },
   "format": {
     "title": "Format Tools",
     "description": "Format, validate and convert JSON / YAML / TOML",
-    "section": {
-      "convert": "Convert"
-    },
-    "convertDescription": "Parse the input, then re-serialize in the target format. Same source and target means format.",
     "source": "Source",
     "target": "Target",
     "autoDetect": "Auto-detect",
@@ -127,13 +132,16 @@
       "json": "JSON",
       "yaml": "YAML",
       "toml": "TOML"
+    },
+    "stats": {
+      "lines": "{{value}} lines",
+      "input": "{{lines}} lines · {{chars}} chars"
     }
   },
   "timestamp": {
     "title": "Timestamp",
     "description": "Convert between Unix timestamps and common date formats",
     "section": {
-      "input": "Input",
       "output": "Results"
     },
     "input": "Time or timestamp",

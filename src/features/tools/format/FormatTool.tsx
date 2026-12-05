@@ -1,17 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../../components/ui'
-import { DownloadIcon, TrashIcon } from '../../../components/Icons'
+import { CheckIcon, DownloadIcon, TrashIcon } from '../../../components/Icons'
 import { saveData } from '../../../utils/downloadUtils'
-import {
-  CopyAction,
-  Field,
-  Segmented,
-  Toggle,
-  ToolSection,
-  toolSelectClass,
-  toolTextareaClass,
-} from '../shared/ToolControls'
+import { CopyAction, Segmented, Toggle, toolSelectClass } from '../shared/ToolControls'
+import { ToolFill } from '../shared/ToolLayout'
 import { readToolDraft, writeToolDraft } from '../toolPageStore'
 import { DATA_FORMATS, detectFormat, type DataFormat } from './lib/detect'
 import { convertData, DataFormatError, parseData, type ConvertOptions } from './lib/convert'
@@ -54,6 +47,9 @@ type Status = { kind: 'idle' } | { kind: 'ok'; notes: string[] } | { kind: 'erro
 function formatKey(format: DataFormat): string {
   return `format.formats.${format}`
 }
+
+const editorTextareaClass =
+  'min-h-0 w-full flex-1 resize-none bg-transparent p-3 font-mono text-[length:var(--fs-xs)] leading-relaxed text-text-100 outline-none placeholder:text-text-500'
 
 export function FormatTool() {
   const { t } = useTranslation('tools')
@@ -176,65 +172,90 @@ export function FormatTool() {
 
   const renderedOutput = output.length > MAX_RENDER_CHARS ? `${output.slice(0, MAX_RENDER_CHARS)}\n…` : output
   const truncated = output.length > MAX_RENDER_CHARS
+  const inputLines = draft.input ? draft.input.split('\n').length : 0
+  const notes = [...new Set(outputNotes)]
 
   return (
-    <div className="space-y-3">
-      <ToolSection title={t('format.section.convert')} description={t('format.convertDescription')}>
-        <Field label={t('format.source')}>
-          <select
-            value={draft.source}
-            aria-label={t('format.source')}
-            onChange={event => patch({ source: event.target.value as FormatDraft['source'] })}
-            className={toolSelectClass}
-          >
-            <option value="auto">{t('format.autoDetect')}</option>
-            {DATA_FORMATS.map(format => (
-              <option key={format} value={format}>
-                {t(formatKey(format))}
-              </option>
-            ))}
-          </select>
-          <span className="text-[length:var(--fs-xs)] text-text-500" data-detected-format>
-            {t('format.detected', {
-              format: draft.source === 'auto' ? t(formatKey(detected)) : t(formatKey(sourceFormat)),
-            })}
-          </span>
+    <ToolFill>
+      <div className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-border-200/40 px-4 py-2">
+        <select
+          value={draft.source}
+          aria-label={t('format.source')}
+          onChange={event => patch({ source: event.target.value as FormatDraft['source'] })}
+          className={toolSelectClass}
+        >
+          <option value="auto">{t('format.autoDetect')}</option>
+          {DATA_FORMATS.map(format => (
+            <option key={format} value={format}>
+              {t(formatKey(format))}
+            </option>
+          ))}
+        </select>
+        <span className="text-[length:var(--fs-xxs)] text-text-500" data-detected-format>
+          {t('format.detected', {
+            format: draft.source === 'auto' ? t(formatKey(detected)) : t(formatKey(sourceFormat)),
+          })}
+        </span>
 
-          <span className="mx-1 text-text-500">→</span>
-          <select
-            value={draft.target}
-            aria-label={t('format.target')}
-            onChange={event => patch({ target: event.target.value as DataFormat })}
-            className={toolSelectClass}
-          >
-            {DATA_FORMATS.map(format => (
-              <option key={format} value={format}>
-                {t(formatKey(format))}
-              </option>
-            ))}
-          </select>
-        </Field>
+        <span className="text-text-500">→</span>
+        <select
+          value={draft.target}
+          aria-label={t('format.target')}
+          onChange={event => patch({ target: event.target.value as DataFormat })}
+          className={toolSelectClass}
+        >
+          {DATA_FORMATS.map(format => (
+            <option key={format} value={format}>
+              {t(formatKey(format))}
+            </option>
+          ))}
+        </select>
 
-        <Field label={t('format.options')}>
-          <Segmented
-            label={t('format.indent')}
-            value={String(draft.indent)}
-            onChange={next => patch({ indent: Number(next) })}
-            options={[
-              { value: '2', label: t('format.indentSize', { size: 2 }) },
-              { value: '4', label: t('format.indentSize', { size: 4 }) },
-            ]}
-          />
-          <Toggle checked={draft.sortKeys} onChange={next => patch({ sortKeys: next })} label={t('format.sortKeys')} />
-          <Toggle
-            checked={draft.minify}
-            onChange={next => patch({ minify: next })}
-            label={t('format.minify')}
-            disabled={draft.target !== 'json'}
-          />
-        </Field>
+        <span aria-hidden="true" className="mx-1 h-4 w-px bg-border-200/60" />
 
-        <div className="mt-2 grid gap-2 lg:grid-cols-2">
+        <Segmented
+          label={t('format.indent')}
+          value={String(draft.indent)}
+          onChange={next => patch({ indent: Number(next) })}
+          options={[
+            { value: '2', label: t('format.indentSize', { size: 2 }) },
+            { value: '4', label: t('format.indentSize', { size: 4 }) },
+          ]}
+        />
+        <Toggle checked={draft.sortKeys} onChange={next => patch({ sortKeys: next })} label={t('format.sortKeys')} />
+        <Toggle
+          checked={draft.minify}
+          onChange={next => patch({ minify: next })}
+          label={t('format.minify')}
+          disabled={draft.target !== 'json'}
+        />
+
+        <div className="flex-1" />
+
+        <Button size="sm" onClick={runConvert}>
+          {t('format.convert')}
+        </Button>
+        <Button variant="secondary" size="sm" onClick={runValidate}>
+          {t('format.validate')}
+        </Button>
+        <Button variant="ghost" size="sm" onClick={() => patch({ input: SAMPLE })}>
+          {t('format.sample')}
+        </Button>
+        <Button variant="ghost" size="sm" onClick={clear}>
+          <TrashIcon size={13} />
+          {t('common.clear')}
+        </Button>
+      </div>
+
+      <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_minmax(0,1fr)] gap-3 overflow-y-auto px-4 py-3 @min-[680px]:grid-cols-2 @min-[680px]:grid-rows-1">
+        <section className="flex min-h-[140px] min-w-0 flex-col overflow-hidden rounded-xl border border-border-200/50 bg-bg-000/70 focus-within:border-accent-main-100/50">
+          <div className="flex h-8 shrink-0 items-center gap-2 border-b border-border-200/40 pl-3 pr-1.5">
+            <span className="text-[length:var(--fs-xs)] text-text-300">{t('format.input')}</span>
+            <span className="truncate font-mono text-[length:var(--fs-xxs)] text-text-500">
+              {t(formatKey(sourceFormat))}
+              {inputLines > 0 && ` · ${t('format.stats.lines', { value: inputLines })}`}
+            </span>
+          </div>
           <textarea
             ref={inputRef}
             value={draft.input}
@@ -242,56 +263,58 @@ export function FormatTool() {
             aria-label={t('format.input')}
             placeholder={t('format.inputPlaceholder')}
             onChange={event => patch({ input: event.target.value })}
-            className={`${toolTextareaClass} h-72`}
+            className={editorTextareaClass}
           />
-          <div className="relative">
-            <textarea
-              readOnly
-              value={renderedOutput}
-              spellCheck={false}
-              aria-label={t('format.output')}
-              placeholder={t('format.outputPlaceholder')}
-              className={`${toolTextareaClass} h-72 bg-bg-200/30`}
-            />
-            {!output && (
-              <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-[length:var(--fs-xs)] text-text-500">
-                {t('format.outputPlaceholder')}
-              </div>
+        </section>
+
+        <section className="relative flex min-h-[140px] min-w-0 flex-col overflow-hidden rounded-xl border border-border-200/50 bg-bg-000/70">
+          <div className="flex h-8 shrink-0 items-center gap-2 border-b border-border-200/40 pl-3 pr-1">
+            <span className="text-[length:var(--fs-xs)] text-text-300">{t('format.output')}</span>
+            <span className="truncate font-mono text-[length:var(--fs-xxs)] text-text-500">
+              {t(formatKey(draft.target))}
+            </span>
+            <div className="flex-1" />
+            {output && (
+              <>
+                <CopyAction text={output} label={t('common.copy')} copiedLabel={t('common.copied')} />
+                <button
+                  type="button"
+                  onClick={download}
+                  aria-label={t('common.download')}
+                  title={t('common.download')}
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-text-400 transition-colors hover:bg-bg-200 hover:text-text-100"
+                >
+                  <DownloadIcon size={13} />
+                </button>
+              </>
             )}
           </div>
-        </div>
-
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <Button size="sm" onClick={runConvert}>
-            {t('format.convert')}
-          </Button>
-          <Button variant="secondary" size="sm" onClick={runValidate}>
-            {t('format.validate')}
-          </Button>
-          <Button variant="ghost" size="sm" onClick={() => patch({ input: SAMPLE })}>
-            {t('format.sample')}
-          </Button>
-          <Button variant="ghost" size="sm" onClick={clear}>
-            <TrashIcon size={13} />
-            {t('common.clear')}
-          </Button>
-          <div className="flex-1" />
-          {output && (
-            <>
-              <CopyAction text={output} label={t('common.copy')} copiedLabel={t('common.copied')} />
-              <Button variant="ghost" size="sm" onClick={download}>
-                <DownloadIcon size={13} />
-                {t('common.download')}
-              </Button>
-            </>
+          <textarea
+            readOnly
+            value={renderedOutput}
+            spellCheck={false}
+            aria-label={t('format.output')}
+            className={`${editorTextareaClass} bg-bg-200/20`}
+          />
+          {!output && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 top-8 flex items-center justify-center">
+              <span className="text-[length:var(--fs-xs)] text-text-500">{t('format.outputPlaceholder')}</span>
+            </div>
           )}
+        </section>
+      </div>
+
+      <div className="shrink-0 border-t border-border-200/40 bg-bg-100/85 px-4 py-1.5 backdrop-blur">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <StatusLine status={status} onFocusLine={focusLine} />
+          <div className="flex-1" />
+          <span className="font-mono text-[length:var(--fs-xxs)] text-text-500">
+            {t('format.stats.input', { lines: inputLines, chars: draft.input.length })}
+          </span>
         </div>
-
-        <StatusLine status={status} onFocusLine={focusLine} />
-
-        {outputNotes.length > 0 && (
+        {notes.length > 0 && (
           <ul className="mt-1 space-y-0.5">
-            {[...new Set(outputNotes)].map(note => (
+            {notes.map(note => (
               <li key={note} className="text-[length:var(--fs-xs)] text-warning-100">
                 {t(note)}
               </li>
@@ -299,19 +322,22 @@ export function FormatTool() {
           </ul>
         )}
         {truncated && <p className="mt-1 text-[length:var(--fs-xs)] text-warning-100">{t('format.truncated')}</p>}
-      </ToolSection>
-    </div>
+      </div>
+    </ToolFill>
   )
 }
 
 function StatusLine({ status, onFocusLine }: { status: Status; onFocusLine: (line?: number) => void }) {
   const { t } = useTranslation('tools')
-  if (status.kind === 'idle') return null
+  if (status.kind === 'idle') {
+    return <span data-format-status className="text-[length:var(--fs-xs)] text-text-500" />
+  }
   if (status.kind === 'ok') {
     return (
-      <p data-format-status className="mt-2 text-[length:var(--fs-xs)] text-success-100">
+      <span data-format-status className="inline-flex items-center gap-1 text-[length:var(--fs-xs)] text-success-100">
+        <CheckIcon size={12} />
         {t('format.status.valid')}
-      </p>
+      </span>
     )
   }
 
@@ -321,9 +347,9 @@ function StatusLine({ status, onFocusLine }: { status: Status; onFocusLine: (lin
   return (
     <div
       data-format-status
-      className="mt-2 flex flex-wrap items-center gap-2 text-[length:var(--fs-xs)] text-danger-100"
+      className="flex min-w-0 flex-wrap items-center gap-2 text-[length:var(--fs-xs)] text-danger-100"
     >
-      <span className="font-mono">{error.message}</span>
+      <span className="truncate font-mono">{error.message}</span>
       {position && <span className="text-text-400">{position}</span>}
       {error.line !== undefined && (
         <button

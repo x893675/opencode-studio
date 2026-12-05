@@ -85,6 +85,7 @@ export function SidebarRail({
         const Icon = meta.icon
         const active = activeToolId === toolId
         const label = t(`tools:${meta.titleKey}`)
+        const description = t(`tools:${meta.descriptionKey}`)
         return (
           <button
             key={toolId}
@@ -94,7 +95,7 @@ export function SidebarRail({
             disabled={!onOpenTool}
             aria-label={label}
             aria-current={active ? 'page' : undefined}
-            title={label}
+            title={`${label} — ${description}`}
             className={`relative flex h-8 w-8 items-center justify-center rounded-lg transition-all duration-200 ${
               active
                 ? 'bg-bg-200 text-text-100'

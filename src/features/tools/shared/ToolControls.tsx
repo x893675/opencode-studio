@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { CheckIcon, CopyIcon } from '../../../components/Icons'
 import { clipboardErrorHandler, copyTextToClipboard } from '../../../utils'
 
@@ -47,56 +47,6 @@ export function CopyAction({
       {copied ? <CheckIcon size={12} /> : <CopyIcon size={12} />}
       <span>{copied ? copiedLabel : label}</span>
     </button>
-  )
-}
-
-/** 区块卡片：标题 + 可选说明 + 右侧操作 */
-export function ToolSection({
-  title,
-  description,
-  actions,
-  children,
-}: {
-  title: string
-  description?: string
-  actions?: ReactNode
-  children: ReactNode
-}) {
-  return (
-    <section className="rounded-xl border border-border-200/50 bg-bg-100/60 p-4">
-      <div className="mb-3 flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-[length:var(--fs-sm)] font-semibold text-text-100">{title}</h2>
-          {description && (
-            <p className="mt-1 text-[length:var(--fs-xs)] leading-relaxed text-text-400">{description}</p>
-          )}
-        </div>
-        {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
-      </div>
-      {children}
-    </section>
-  )
-}
-
-/** 表单行：左标签右控件（窄屏自动堆叠） */
-export function Field({
-  label,
-  hint,
-  children,
-  htmlFor,
-}: {
-  label: string
-  hint?: string
-  children: ReactNode
-  htmlFor?: string
-}) {
-  return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-1.5">
-      <label htmlFor={htmlFor} className="w-28 shrink-0 text-[length:var(--fs-sm)] text-text-300" title={hint}>
-        {label}
-      </label>
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">{children}</div>
-    </div>
   )
 }
 
