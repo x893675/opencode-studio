@@ -12,6 +12,7 @@ import { ActiveSessionItem } from './ActiveSessionItem'
 import { NotificationItem } from './NotificationItem'
 import { SidebarRail } from './SidebarRail'
 import { buildActiveSessionTree } from './activeSessionTree'
+import type { ToolId } from '../../tools/toolIds'
 import {
   LogoMark,
   TrashIcon,
@@ -56,6 +57,9 @@ interface SidePanelProps {
   onOpenSettings?: () => void
   /** 点 logo 回到起始屏（保留已打开的标签） */
   onGoHome?: () => void
+  /** 工具页入口 */
+  activeToolId?: ToolId | null
+  onOpenTool?: (toolId: ToolId) => void
 }
 
 function getSelectionRange(visibleIds: string[], anchorId: string, targetId: string) {
@@ -80,6 +84,8 @@ export function SidePanel({
   onExpandSidebar,
   onOpenSettings,
   onGoHome,
+  activeToolId = null,
+  onOpenTool,
 }: SidePanelProps) {
   const { t } = useTranslation(['chat', 'common'])
   const { currentDirectory, setCurrentDirectory } = useDirectory()
@@ -698,6 +704,8 @@ export function SidePanel({
           connectionState={connectionDisplay}
           onOpenSettings={onOpenSettings}
           onGoHome={onGoHome}
+          activeToolId={activeToolId}
+          onOpenTool={onOpenTool}
         />
       )}
 

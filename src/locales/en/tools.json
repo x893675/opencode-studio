@@ -1,0 +1,179 @@
+{
+  "common": {
+    "copy": "Copy",
+    "copied": "Copied",
+    "download": "Download",
+    "clear": "Clear",
+    "regenerate": "Regenerate",
+    "show": "Show",
+    "hide": "Hide",
+    "back": "Back to chat",
+    "closeTab": "Close tab",
+    "localOnly": "Everything runs locally. Inputs and generated secrets are never uploaded or persisted."
+  },
+  "password": {
+    "title": "Password & Keys",
+    "description": "Generate strong passwords, random secrets and SSH key pairs",
+    "section": {
+      "password": "Password",
+      "secret": "Random secret",
+      "ssh": "SSH key pair"
+    },
+    "passwordDescription": "Pick a length and character classes; strength is estimated from the pool size.",
+    "length": "Length",
+    "lengthExact": "Password length",
+    "charset": "Characters",
+    "lowercase": "Lowercase a-z",
+    "uppercase": "Uppercase A-Z",
+    "digits": "Digits 0-9",
+    "symbols": "Symbols",
+    "symbolSet": "Symbol set",
+    "symbolSetHint": "Customize which symbols can appear",
+    "options": "Options",
+    "excludeAmbiguous": "Exclude look-alikes (0 O 1 l I |)",
+    "requireEachClass": "At least one of each class",
+    "strength": {
+      "weak": "Weak",
+      "medium": "Medium",
+      "strong": "Strong",
+      "veryStrong": "Very strong"
+    },
+    "error": {
+      "lengthInteger": "Length must be a whole number",
+      "tooShort": "Length must be at least 4",
+      "tooLong": "Length must be at most 128",
+      "emptyPool": "Select at least one character class",
+      "classesExceedLength": "Length cannot be smaller than the number of selected classes"
+    },
+    "secretDescription": "Generate raw random bytes; presets pick a sensible length and encoding.",
+    "scenario": "Use case",
+    "scenarios": {
+      "jwtHs256": "JWT HS256",
+      "jwtHs256Hint": "32 bytes (256 bit) of HMAC key material, enough for HS256 / HS384.",
+      "jwtHs512": "JWT HS512",
+      "jwtHs512Hint": "64 bytes (512 bit) of HMAC key material for HS512.",
+      "totp": "TOTP",
+      "totpHint": "20 bytes (160 bit) base32 secret, compatible with Google Authenticator and similar apps.",
+      "aes256": "AES-256",
+      "aes256Hint": "32 bytes of symmetric key material for AES-256-GCM / AES-256-CBC.",
+      "generic": "Generic",
+      "genericHint": "32 random bytes, base64 encoded — a safe default for shared secrets.",
+      "custom": "Custom",
+      "customHint": "Custom length and encoding; these change the representation, not the randomness."
+    },
+    "bytes": "Bytes",
+    "bytesHint": "32 bytes = 256 bit",
+    "encoding": "Encoding",
+    "ssh": {
+      "description": "Generate an OpenSSH private key and public key, ready for ssh / git.",
+      "algorithm": "Algorithm",
+      "insecureContext": "This page is not a secure context (HTTPS or localhost). RSA needs Web Crypto and is disabled; Ed25519 and ECDSA still work.",
+      "comment": "Comment",
+      "passphrase": "Passphrase (optional)",
+      "passphraseHint": "Encrypts the private key with bcrypt + AES-256-CTR",
+      "passphrasePlaceholder": "Leave empty for an unencrypted key",
+      "generate": "Generate key pair",
+      "downloadPrivate": "Download private key",
+      "downloadPublic": "Download public key",
+      "fingerprint": "Fingerprint",
+      "publicKey": "Public key",
+      "privateKey": "Private key",
+      "unencrypted": "unencrypted",
+      "permissionHint": "Run chmod 600 on the downloaded private key and keep it safe; a lost passphrase cannot be recovered.",
+      "error": {
+        "insecureContext": "RSA generation is unavailable here (HTTPS or localhost required)",
+        "failed": "Key generation failed — retry or pick another algorithm"
+      }
+    }
+  },
+  "format": {
+    "title": "Format Tools",
+    "description": "Format, validate and convert JSON / YAML / TOML",
+    "section": {
+      "convert": "Convert"
+    },
+    "convertDescription": "Parse the input, then re-serialize in the target format. Same source and target means format.",
+    "source": "Source",
+    "target": "Target",
+    "autoDetect": "Auto-detect",
+    "detected": "Detected {{format}}",
+    "options": "Options",
+    "indent": "Indent",
+    "indentSize": "{{size}} spaces",
+    "sortKeys": "Sort keys",
+    "minify": "Minify",
+    "input": "Input",
+    "inputPlaceholder": "Paste JSON / YAML / TOML…",
+    "output": "Output",
+    "outputPlaceholder": "Output appears here",
+    "convert": "Convert",
+    "validate": "Validate",
+    "format": "Format",
+    "sample": "Load sample",
+    "truncated": "Output is very large; only the first 200 KB is shown. Copy and download still contain everything.",
+    "locate": "Locate",
+    "note": {
+      "multiDocument": "The input has multiple YAML documents; only the first one was converted.",
+      "dateToString": "Date values were converted to ISO strings (JSON has no date type)."
+    },
+    "status": {
+      "valid": "Valid",
+      "position": "line {{line}}, column {{column}}"
+    },
+    "error": {
+      "tooLarge": "Input exceeds 2 MB; automatic validation is paused. Split it into smaller chunks."
+    },
+    "formats": {
+      "json": "JSON",
+      "yaml": "YAML",
+      "toml": "TOML"
+    }
+  },
+  "timestamp": {
+    "title": "Timestamp",
+    "description": "Convert between Unix timestamps and common date formats",
+    "section": {
+      "input": "Input",
+      "output": "Results"
+    },
+    "input": "Time or timestamp",
+    "inputPlaceholder": "1796476496 or 2026-12-05T20:34:56+08:00",
+    "now": "Now",
+    "live": "Follow current time",
+    "unit": "Timestamp unit",
+    "unitHint": "Detected from the digit count; ambiguous values (8 or 11 digits) should be set manually",
+    "unitAuto": "Auto",
+    "detectedUnit": "Detected {{unit}}",
+    "timeZone": "Time zone",
+    "copyAll": "Copy all",
+    "gap": "This wall-clock time falls in a DST gap (it does not exist); the result uses the time after the jump.",
+    "ambiguous": "This wall-clock time occurs twice during a DST overlap; the earlier instant is used.",
+    "truncated": "The input is finer than milliseconds; dates render to milliseconds, while Unix micro/nanoseconds keep full precision.",
+    "referenceHint": "Relative time is measured against the current browser time.",
+    "rows": {
+      "unixSeconds": "Unix seconds",
+      "unixMillis": "Unix milliseconds",
+      "unixMicros": "Unix microseconds",
+      "unixNanos": "Unix nanoseconds",
+      "isoUtc": "ISO 8601 (UTC)",
+      "rfc3339": "RFC 3339",
+      "rfc2822": "RFC 2822",
+      "httpDate": "HTTP-date",
+      "local": "Browser local time",
+      "targetZone": "Target time zone",
+      "dateOnly": "Date",
+      "timeOnly": "Time",
+      "calendar": "Weekday / day of year / ISO week",
+      "relative": "Relative"
+    },
+    "error": {
+      "empty": "Enter a time or timestamp",
+      "invalidDate": "That date does not exist (check month and day)",
+      "invalidTime": "Invalid time (hour or minute out of range)",
+      "leapSecond": "Leap seconds (:60) are not supported",
+      "invalidOffset": "Invalid UTC offset",
+      "outOfRange": "Outside the representable time range",
+      "unrecognized": "Unrecognized time format"
+    }
+  }
+}

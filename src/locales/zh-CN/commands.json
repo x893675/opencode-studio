@@ -57,6 +57,12 @@
   "closePaneDesc": "关闭当前焦点窗格",
   "togglePaneFullscreen": "窗格全屏切换",
   "togglePaneFullscreenDesc": "全屏或还原当前焦点窗格",
+  "openPasswordTool": "密码与密钥",
+  "openPasswordToolDesc": "打开密码 / 密钥生成器",
+  "openFormatTool": "格式工具",
+  "openFormatToolDesc": "打开 JSON / YAML / TOML 格式化与转换",
+  "openTimestampTool": "时间戳转换",
+  "openTimestampToolDesc": "打开时间戳与日期格式互转",
   "categories": {
     "general": "通用",
     "session": "会话",
@@ -64,7 +70,8 @@
     "terminal": "终端",
     "model": "模型",
     "message": "消息",
-    "permission": "权限"
+    "permission": "权限",
+    "tools": "工具"
   },
   "sessions": {
     "shell": {

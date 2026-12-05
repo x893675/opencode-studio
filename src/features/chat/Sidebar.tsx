@@ -7,6 +7,7 @@ import { projectsStore } from '../../store/projectsStore'
 import { serverStore } from '../../store/serverStore'
 import { useDirectory } from '../../hooks'
 import { getPath, type ApiSession } from '../../api'
+import type { ToolId } from '../tools/toolIds'
 import { useChatViewport } from './chatViewport'
 
 function clampSidebarWidth(width: number, minWidth: number, maxWidth: number) {
@@ -32,6 +33,9 @@ interface SidebarProps {
   projectDialogOpen?: boolean
   onProjectDialogClose?: () => void
   mobileInline?: boolean
+  /** 工具页入口：dock 图标高亮 + 打开工具标签 */
+  activeToolId?: ToolId | null
+  onOpenTool?: (toolId: ToolId) => void
 }
 
 export const Sidebar = memo(function Sidebar({
@@ -46,6 +50,8 @@ export const Sidebar = memo(function Sidebar({
   projectDialogOpen,
   onProjectDialogClose,
   mobileInline = false,
+  activeToolId,
+  onOpenTool,
 }: SidebarProps) {
   const [isProjectDialogOpen, setIsProjectDialogOpen] = useState(false)
   const [projectDialogKey, setProjectDialogKey] = useState(0)
@@ -294,6 +300,8 @@ export const Sidebar = memo(function Sidebar({
               isExpanded={true}
               onOpenSettings={onOpenSettings}
               onGoHome={onGoHome}
+              activeToolId={activeToolId}
+              onOpenTool={onOpenTool}
             />
           </div>
 
@@ -352,6 +360,8 @@ export const Sidebar = memo(function Sidebar({
             isExpanded={true}
             onOpenSettings={onOpenSettings}
             onGoHome={onGoHome}
+            activeToolId={activeToolId}
+            onOpenTool={onOpenTool}
           />
         </div>
 
@@ -389,6 +399,8 @@ export const Sidebar = memo(function Sidebar({
           onExpandSidebar={onOpen}
           onOpenSettings={onOpenSettings}
           onGoHome={onGoHome}
+          activeToolId={activeToolId}
+          onOpenTool={onOpenTool}
         />
 
         {isOpen && (

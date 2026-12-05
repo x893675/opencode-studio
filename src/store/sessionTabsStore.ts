@@ -7,6 +7,7 @@
 // ============================================
 
 import { useSyncExternalStore } from 'react'
+import type { ToolId } from '../features/tools/toolIds'
 import { paneLayoutStore, type PaneLayoutState, type PaneLeaf, type PaneNode } from './paneLayoutStore'
 import { parsePersistedSessionTabs, serializeSessionTabs, SESSION_TABS_STORAGE_KEY } from './sessionTabsPersist'
 
@@ -22,10 +23,31 @@ export interface TabContext {
   projectId?: string
 }
 
-export interface SessionTab {
+export interface ChatTab {
+  kind: 'chat'
   id: string
   layout: TabLayout
   context: TabContext
+}
+
+/**
+ * 工具标签：独占整块对话区，不进 pane 树、不带项目上下文。
+ * 名字保留 `SessionTab` 是为了少改调用方，语义上已经是「应用标签」。
+ */
+export interface ToolTab {
+  kind: 'tool'
+  id: string
+  toolId: ToolId
+}
+
+export type SessionTab = ChatTab | ToolTab
+
+export function isChatTab(tab: SessionTab | null | undefined): tab is ChatTab {
+  return tab?.kind === 'chat'
+}
+
+export function isToolTab(tab: SessionTab | null | undefined): tab is ToolTab {
+  return tab?.kind === 'tool'
 }
 
 export interface SessionTabsSnapshot {
@@ -38,6 +60,8 @@ export interface TabActivation {
   sessionKey: string | null
   paneId: string | null
   context: TabContext
+  /** 工具标签才有值；对话标签为 null */
+  toolId: ToolId | null
 }
 
 /** localStorage 的最小适配面（测试可传 null 关闭持久化） */
@@ -91,6 +115,11 @@ function firstSessionLeaf(node: PaneNode): PaneLeaf | null {
 
 function isBlankLayout(layout: TabLayout): boolean {
   return layout.root.type === 'leaf' && layout.root.sessionId === null
+}
+
+/** 标签对应的 pane 布局：工具标签没有会话，统一给一份空布局，避免残留上一个标签的焦点会话 */
+function layoutForTab(tab: SessionTab): TabLayout {
+  return tab.kind === 'chat' ? tab.layout : paneLayoutStore.createPaneLayout(null)
 }
 
 /** 把布局里命中的会话清成空白 pane（返回原对象表示没变化） */
@@ -178,7 +207,7 @@ export function isForeignSessionForTab(
   tab: SessionTab | null | undefined,
   session: { serverId?: string; projectId?: string },
 ): boolean {
-  if (!tab || !tabHasSessions(tab.layout)) return false
+  if (!isChatTab(tab) || !tabHasSessions(tab.layout)) return false
   return isForeignTabContext(tab.context, session)
 }
 
@@ -198,16 +227,21 @@ export class SessionTabsStore {
 
     if (restored) {
       // 恢复时重排 pane id：页面的 id 计数器每次启动都从头开始
-      const tabs = restored.tabs.map(item => ({
-        id: genTabId(),
-        layout: paneLayoutStore.remapLayoutIds(item.layout),
-        context: item.context,
-      }))
+      const tabs: SessionTab[] = restored.tabs.map(item =>
+        item.kind === 'tool'
+          ? { kind: 'tool', id: genTabId(), toolId: item.toolId }
+          : {
+              kind: 'chat',
+              id: genTabId(),
+              layout: paneLayoutStore.remapLayoutIds(item.layout),
+              context: item.context,
+            },
+      )
       // activeIndex = -1：上次停在起始屏，恢复后保持「标签还在、没有活动标签」
       const active = restored.activeIndex >= 0 ? (tabs[restored.activeIndex] ?? null) : null
       this.tabs = tabs
       this.activeTabId = active?.id ?? null
-      paneLayoutStore.setLayout(active ? active.layout : paneLayoutStore.createPaneLayout(null))
+      paneLayoutStore.setLayout(active ? layoutForTab(active) : paneLayoutStore.createPaneLayout(null))
     } else {
       // 没有可恢复的标签：直接进起始屏。不自动造一个「不知道属于哪个项目」的空白对话，
       // 第一个标签由用户的新建动作（+ / 侧栏新建 / 打开会话）产生。
@@ -270,6 +304,7 @@ export class SessionTabsStore {
 
   findBySession(sessionKey: string): { tabId: string; paneId: string } | null {
     for (const tab of this.tabs) {
+      if (!isChatTab(tab)) continue
       const leaf = leavesOf(tab.layout.root).find(item => item.sessionId === sessionKey)
       if (leaf) return { tabId: tab.id, paneId: leaf.id }
     }
@@ -292,68 +327,76 @@ export class SessionTabsStore {
       } else {
         paneLayoutStore.focusPane(existing.paneId)
       }
-      const tab = this.getActiveTab()
-      if (tab) this.updateContext(tab, context)
+      const active = this.getActiveTab()
+      if (isChatTab(active)) this.updateContext(active, context)
       return {
         tabId: this.activeTabId!,
         sessionKey,
         paneId: existing.paneId,
-        context: this.getActiveTab()?.context ?? { serverId: null },
+        context: (isChatTab(active) ? active.context : null) ?? { serverId: null },
+        toolId: null,
       }
     }
 
     const active = this.getActiveTab()
+    // 工具标签不承载会话：既不复用它的空白布局，也不把会话塞进它的位置
+    const activeChat = isChatTab(active) ? active : null
     // 移动端没有标签栏：直接替换当前 pane 的会话，不堆隐藏标签
-    if (options?.replaceActivePane && active) {
-      const paneId = active.layout.focusedPaneId ?? active.layout.root.id
+    if (options?.replaceActivePane && activeChat) {
+      const paneId = activeChat.layout.focusedPaneId ?? activeChat.layout.root.id
       paneLayoutStore.setPaneSession(paneId, sessionKey)
-      this.updateContext(active, context)
-      return { tabId: active.id, sessionKey, paneId, context: active.context }
+      this.updateContext(activeChat, context)
+      return { tabId: activeChat.id, sessionKey, paneId, context: activeChat.context, toolId: null }
     }
 
-    if (active) {
-      const focusedLeaf = active.layout.focusedPaneId ? findLeaf(active.layout.root, active.layout.focusedPaneId) : null
+    if (activeChat) {
+      const focusedLeaf = activeChat.layout.focusedPaneId
+        ? findLeaf(activeChat.layout.root, activeChat.layout.focusedPaneId)
+        : null
       // 空白标签，或标签内刚 split 出来的空白 pane：直接落进去，不新建标签。
       // 铁律：已承载会话的标签不能被另一个项目/服务器的会话复用，否则必须开新标签。
-      const blankPane = isBlankLayout(active.layout)
-        ? (active.layout.root as PaneLeaf)
+      const blankPane = isBlankLayout(activeChat.layout)
+        ? (activeChat.layout.root as PaneLeaf)
         : focusedLeaf && focusedLeaf.sessionId === null
           ? focusedLeaf
           : null
-      const foreign = isForeignSessionForTab(active, {
+      const foreign = isForeignSessionForTab(activeChat, {
         serverId: context?.serverId ?? undefined,
         projectId: context?.projectId,
       })
       if (blankPane && !foreign) {
         paneLayoutStore.setPaneSession(blankPane.id, sessionKey)
-        this.updateContext(active, context)
-        return { tabId: active.id, sessionKey, paneId: blankPane.id, context: active.context }
+        this.updateContext(activeChat, context)
+        return { tabId: activeChat.id, sessionKey, paneId: blankPane.id, context: activeChat.context, toolId: null }
       }
     }
 
     const layout = paneLayoutStore.createPaneLayout(sessionKey)
-    const tab: SessionTab = {
+    const tab: ChatTab = {
+      kind: 'chat',
       id: genTabId(),
       layout,
-      context: mergeContext(active?.context ?? { serverId: null }, context),
+      context: mergeContext(activeChat?.context ?? { serverId: null }, context),
     }
     this.tabs = [...this.tabs, tab]
     this.activeTabId = tab.id
     paneLayoutStore.setLayout(layout)
     this.emit()
-    return { tabId: tab.id, sessionKey, paneId: layout.focusedPaneId, context: tab.context }
+    return { tabId: tab.id, sessionKey, paneId: layout.focusedPaneId, context: tab.context, toolId: null }
   }
 
   /** 新建空白标签（活动标签已聚焦空白 pane 时直接复用） */
   openBlankTab(context?: Partial<TabContext>, options?: { replaceActiveTab?: boolean }): TabActivation {
     const active = this.getActiveTab()
+    const activeChat = isChatTab(active) ? active : null
     // 移动端没有标签栏：把当前标签重置成一个空白对话，而不是堆隐藏标签
     if (options?.replaceActiveTab && active) {
       const layout = paneLayoutStore.createPaneLayout(null)
-      const tab: SessionTab = {
+      const tab: ChatTab = {
+        kind: 'chat',
         id: active.id,
         layout,
-        context: mergeContext(active.context, context),
+        context: mergeContext(activeChat?.context ?? { serverId: null }, context),
       }
       this.tabs = this.tabs.map(item => (item.id === active.id ? tab : item))
       this.activeTabId = tab.id
@@ -362,28 +405,54 @@ export class SessionTabsStore {
       return this.activationForTab(tab)
     }
 
-    if (active) {
-      const focusedLeaf = active.layout.focusedPaneId ? findLeaf(active.layout.root, active.layout.focusedPaneId) : null
+    if (activeChat) {
+      const focusedLeaf = activeChat.layout.focusedPaneId
+        ? findLeaf(activeChat.layout.root, activeChat.layout.focusedPaneId)
+        : null
       // 铁律：已承载会话的标签不能把空白 pane 借给另一个项目的「新对话」
-      const foreign = isForeignSessionForTab(active, {
+      const foreign = isForeignSessionForTab(activeChat, {
         serverId: context?.serverId ?? undefined,
         projectId: context?.projectId,
       })
-      if (isBlankLayout(active.layout) || (focusedLeaf?.sessionId === null && !foreign)) {
-        this.updateContext(active, context)
-        return this.activationForTab(active)
+      if (isBlankLayout(activeChat.layout) || (focusedLeaf?.sessionId === null && !foreign)) {
+        this.updateContext(activeChat, context)
+        return this.activationForTab(activeChat)
       }
     }
 
     const layout = paneLayoutStore.createPaneLayout(null)
-    const tab: SessionTab = {
+    const tab: ChatTab = {
+      kind: 'chat',
       id: genTabId(),
       layout,
-      context: mergeContext(active?.context ?? { serverId: null }, context),
+      context: mergeContext(activeChat?.context ?? { serverId: null }, context),
     }
     this.tabs = [...this.tabs, tab]
     this.activeTabId = tab.id
     paneLayoutStore.setLayout(layout)
+    this.emit()
+    return this.activationForTab(tab)
+  }
+
+  /**
+   * 打开工具标签：同一工具只保留一个标签，已存在则激活。
+   *
+   * 工具标签不承载会话，也不会去复用空白对话标签——那会把「属于某项目的空对话」
+   * 变成没有项目归属的工具页，破坏标签铁律。
+   *
+   * 也不替换当前对话标签（移动端同样如此）：工具页关闭后要能回到原来的对话，
+   * 直接把对话标签改成工具页会让用户的标签与布局凭空消失。
+   */
+  openToolTab(toolId: ToolId): TabActivation {
+    const existing = this.tabs.find(tab => isToolTab(tab) && tab.toolId === toolId)
+    if (existing) {
+      return this.activateTab(existing.id) ?? this.activationForTab(existing)
+    }
+
+    const tab: ToolTab = { kind: 'tool', id: genTabId(), toolId }
+    this.tabs = [...this.tabs, tab]
+    this.activeTabId = tab.id
+    paneLayoutStore.setLayout(paneLayoutStore.createPaneLayout(null))
     this.emit()
     return this.activationForTab(tab)
   }
@@ -394,7 +463,7 @@ export class SessionTabsStore {
     if (!tab) return null
 
     this.activeTabId = tab.id
-    paneLayoutStore.setLayout(tab.layout)
+    paneLayoutStore.setLayout(layoutForTab(tab))
     this.emit()
     return this.activationForTab(tab)
   }
@@ -441,7 +510,7 @@ export class SessionTabsStore {
     }
 
     const nextTab = this.tabs.find(tab => tab.id === nextActive)!
-    paneLayoutStore.setLayout(nextTab.layout)
+    paneLayoutStore.setLayout(layoutForTab(nextTab))
     this.emit()
     return this.activationForTab(nextTab)
   }
@@ -454,7 +523,7 @@ export class SessionTabsStore {
 
     this.tabs = [kept]
     this.activeTabId = tabId
-    paneLayoutStore.setLayout(kept.layout)
+    paneLayoutStore.setLayout(layoutForTab(kept))
     this.emit()
     return this.activationForTab(kept)
   }
@@ -474,7 +543,7 @@ export class SessionTabsStore {
 
     const next = remaining[index]
     this.activeTabId = next.id
-    paneLayoutStore.setLayout(next.layout)
+    paneLayoutStore.setLayout(layoutForTab(next))
     this.emit()
     return this.activationForTab(next)
   }
@@ -491,7 +560,9 @@ export class SessionTabsStore {
     const activeIndex = this.tabs.findIndex(tab => tab.id === this.activeTabId)
     const emptied = new Set<string>()
     let changed = false
-    const cleared = this.tabs.map(tab => {
+    const cleared: SessionTab[] = this.tabs.map(tab => {
+      // 工具标签没有会话，删除事件与它无关
+      if (!isChatTab(tab)) return tab
       // 活动标签可能已经被 paneLayoutStore.clearSession 清过：用「删前是否包含这些会话」判断，
       // 否则清空后 layout 没变，会被误判成「本次没有变空」而留下空白标签
       const touched = sessionKeysOfLayout(tab.layout).some(key => deleted.has(key))
@@ -528,7 +599,7 @@ export class SessionTabsStore {
 
     this.tabs = survivors
     this.activeTabId = nextActiveId
-    paneLayoutStore.setLayout(survivors.find(tab => tab.id === nextActiveId)!.layout)
+    paneLayoutStore.setLayout(layoutForTab(survivors.find(tab => tab.id === nextActiveId)!))
     this.emit()
   }
 
@@ -549,22 +620,23 @@ export class SessionTabsStore {
 
   setActiveContext(context: Partial<TabContext>): void {
     const active = this.getActiveTab()
-    if (!active) return
+    if (!isChatTab(active)) return
     this.updateContext(active, context)
   }
 
   /** 更新指定标签的上下文（持久化迁移补 projectId 用） */
   setTabContext(tabId: string, context: Partial<TabContext>): void {
     const tab = this.tabs.find(item => item.id === tabId)
-    if (!tab) return
+    if (!isChatTab(tab)) return
     this.updateContext(tab, context)
   }
 
-  private updateContext(tab: SessionTab, context?: Partial<TabContext>): void {
+  private updateContext(tab: ChatTab, context?: Partial<TabContext>): void {
     if (!context) return
     // 必须用「当前」的标签对象：调用方（openSession 等）手里的 tab 可能刚被
     // setPaneSession 触发的布局同步替换过，用旧对象会把它写回覆盖掉布局。
-    const current = this.tabs.find(item => item.id === tab.id) ?? tab
+    const found = this.tabs.find(item => item.id === tab.id)
+    const current = isChatTab(found) ? found : tab
     const merged = mergeContext(current.context, context)
     if (merged === current.context) return
     this.replaceTab({ ...current, context: merged })
@@ -578,7 +650,8 @@ export class SessionTabsStore {
   /** paneLayoutStore 变更 → 镜像到活动标签 */
   private syncActiveLayout(): void {
     const active = this.getActiveTab()
-    if (!active) return
+    // 工具标签没有布局，不能把当前的空白布局镜像进去
+    if (!isChatTab(active)) return
     const layout = paneLayoutStore.getLayout()
     if (
       active.layout.root === layout.root &&
@@ -591,6 +664,9 @@ export class SessionTabsStore {
   }
 
   private activationForTab(tab: SessionTab): TabActivation {
+    if (tab.kind === 'tool') {
+      return { tabId: tab.id, sessionKey: null, paneId: null, toolId: tab.toolId, context: { serverId: null } }
+    }
     const focusedLeaf = tab.layout.focusedPaneId ? findLeaf(tab.layout.root, tab.layout.focusedPaneId) : null
     const leaf = focusedLeaf ?? firstSessionLeaf(tab.layout.root) ?? leavesOf(tab.layout.root)[0] ?? null
     return {
@@ -598,6 +674,7 @@ export class SessionTabsStore {
       sessionKey: leaf?.sessionId ?? null,
       paneId: leaf?.id ?? null,
       context: tab.context,
+      toolId: null,
     }
   }
 

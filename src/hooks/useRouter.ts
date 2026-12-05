@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
+import { isToolId, type ToolId } from '../features/tools/toolIds'
 import { normalizeToForwardSlash, serverStorage } from '../utils'
 import { STORAGE_KEY_LAST_DIRECTORY } from '../constants/storage'
 import { useIsMobile } from './useIsMobile'
@@ -15,6 +16,8 @@ import { useIsMobile } from './useIsMobile'
 interface RouteState {
   /** 服务器作用域复合 key（serverId::sessionId）或 null */
   sessionId: string | null
+  /** 工具页（#/tools/{toolId}），与 sessionId 互斥 */
+  toolId: ToolId | null
   /** home（无 session）时的服务器（?server= 参数） */
   serverId: string | null
   directory: string | undefined
@@ -68,13 +71,28 @@ function parseHash(): RouteState {
     } catch {
       // 保持原样（非法编码时）
     }
-    return { sessionId: sessionKey, serverId, directory }
+    return { sessionId: sessionKey, toolId: null, serverId, directory }
   }
 
-  return { sessionId: null, serverId, directory }
+  const toolMatch = path.match(/^#\/tools\/([a-z0-9-]+)$/)
+  if (toolMatch) {
+    // 非法 id 当作 home：避免手改地址栏把界面卡在一个空工具页
+    return { sessionId: null, toolId: isToolId(toolMatch[1]) ? toolMatch[1] : null, serverId, directory }
+  }
+
+  return { sessionId: null, toolId: null, serverId, directory }
 }
 
-function buildHash(sessionId: string | null, serverId: string | null | undefined, directory: string | undefined): string {
+function buildHash(
+  sessionId: string | null,
+  serverId: string | null | undefined,
+  directory: string | undefined,
+  toolId: ToolId | null = null,
+): string {
+  // 工具页不携带项目上下文（不写 dir / server），避免切换工具时把别的项目的
+  // 目录带回来，也避免工具 URL 被误当成某个项目的深链
+  if (toolId) return `#/tools/${toolId}`
+
   const path = sessionId ? `#/session/${encodeURIComponent(sessionId)}` : '#/'
   const params: string[] = []
   // 仅 home（无 session）写 server 参数；session URL 的复合 key 已携带服务器
@@ -88,12 +106,17 @@ function buildHash(sessionId: string | null, serverId: string | null | undefined
 }
 
 function isSameRoute(a: RouteState, b: RouteState): boolean {
-  return a.sessionId === b.sessionId && a.serverId === b.serverId && a.directory === b.directory
+  return (
+    a.sessionId === b.sessionId &&
+    a.toolId === b.toolId &&
+    a.serverId === b.serverId &&
+    a.directory === b.directory
+  )
 }
 
 function ensureSnapshot(): RouteState {
   if (typeof window === 'undefined') {
-    return { sessionId: null, serverId: null, directory: undefined }
+    return { sessionId: null, toolId: null, serverId: null, directory: undefined }
   }
   if (routeSnapshot === null) {
     routeSnapshot = parseHash()
@@ -161,7 +184,7 @@ export function useRouter() {
   const navigateToSession = useCallback((sessionKey: string, directory?: string) => {
     const currentRoute = getSnapshot()
     const dir = directory !== undefined ? normalizeToForwardSlash(directory) || undefined : currentRoute.directory
-    const next = { sessionId: sessionKey, serverId: currentRoute.serverId, directory: dir }
+    const next = { sessionId: sessionKey, toolId: null, serverId: currentRoute.serverId, directory: dir }
     const newHash = buildHash(sessionKey, currentRoute.serverId, dir)
     if (isMobileRef.current) {
       window.history.replaceState(null, '', newHash)
@@ -175,7 +198,7 @@ export function useRouter() {
   const navigateHome = useCallback((serverId?: string) => {
     const currentRoute = getSnapshot()
     const sid = serverId ?? currentRoute.serverId
-    const next = { sessionId: null, serverId: sid, directory: currentRoute.directory }
+    const next = { sessionId: null, toolId: null, serverId: sid, directory: currentRoute.directory }
     const newHash = buildHash(null, sid, currentRoute.directory)
     if (isMobileRef.current) {
       window.history.replaceState(null, '', newHash)
@@ -190,14 +213,32 @@ export function useRouter() {
     const dir = directory !== undefined ? normalizeToForwardSlash(directory) || undefined : currentRoute.directory
     const newHash = buildHash(sessionKey, currentRoute.serverId, dir)
     window.history.replaceState(null, '', newHash)
-    emitRoute({ sessionId: sessionKey, serverId: currentRoute.serverId, directory: dir })
+    emitRoute({ sessionId: sessionKey, toolId: null, serverId: currentRoute.serverId, directory: dir })
+  }, [])
+
+  /** 打开工具页（会留下历史条目，与打开会话一致） */
+  const navigateToTool = useCallback((toolId: ToolId) => {
+    const newHash = buildHash(null, null, undefined, toolId)
+    if (isMobileRef.current) {
+      window.history.replaceState(null, '', newHash)
+    } else {
+      window.history.pushState(null, '', newHash)
+    }
+    emitRoute({ sessionId: null, toolId, serverId: getSnapshot().serverId, directory: undefined })
+  }, [])
+
+  /** 工具标签激活时用的静默版本（切标签不堆历史） */
+  const replaceTool = useCallback((toolId: ToolId) => {
+    const newHash = buildHash(null, null, undefined, toolId)
+    window.history.replaceState(null, '', newHash)
+    emitRoute({ sessionId: null, toolId, serverId: getSnapshot().serverId, directory: undefined })
   }, [])
 
   const setDirectory = useCallback((directory: string | undefined) => {
     const currentRoute = getSnapshot()
     const normalized = directory ? normalizeToForwardSlash(directory) : undefined
     const newHash = buildHash(null, currentRoute.serverId, normalized || undefined)
-    const next = { sessionId: null, serverId: currentRoute.serverId, directory: normalized || undefined }
+    const next = { sessionId: null, toolId: null, serverId: currentRoute.serverId, directory: normalized || undefined }
     if (normalized) {
       serverStorage.set(STORAGE_KEY_LAST_DIRECTORY, normalized)
     } else {
@@ -220,6 +261,7 @@ export function useRouter() {
     window.history.replaceState(null, '', newHash)
     emitRoute({
       sessionId: currentRoute.sessionId,
+      toolId: null,
       serverId: currentRoute.serverId,
       directory: normalized || undefined,
     })
@@ -227,9 +269,12 @@ export function useRouter() {
 
   return {
     sessionId: route.sessionId,
+    toolId: route.toolId,
     serverId: route.serverId,
     directory: route.directory,
     navigateToSession,
+    navigateToTool,
+    replaceTool,
     navigateHome,
     replaceSession,
     setDirectory,
