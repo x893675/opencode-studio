@@ -160,7 +160,8 @@ const DEFAULT_STEP_FINISH_DISPLAY: StepFinishDisplay = {
 
 const DEFAULT_COMPLETED_AT_FORMAT: CompletedAtFormat = 'time'
 
-const DEFAULT_REASONING_DISPLAY_MODE: ReasoningDisplayMode = 'markdown'
+// 默认关闭：推理过程默认不占正文，需要时在「设置 → 对话 → 思考过程显示」里打开
+const DEFAULT_REASONING_DISPLAY_MODE: ReasoningDisplayMode = 'off'
 const DEFAULT_RENDER_USER_MARKDOWN = false
 // 默认不渲染：AI 输出里的 HTML 一律按源码展示（要活预览可在设置里显式打开）。
 // HTML 活渲染是个有副作用的开关（iframe / 脚本），默认开的风险大于收益。
