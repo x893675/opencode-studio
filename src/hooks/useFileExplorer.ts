@@ -3,12 +3,11 @@
 // 管理文件树状态、展开/折叠、文件预览
 // ============================================
 
-import { useState, useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { listDirectory, getFileContent, getFileStatus, getSessionDiff, getVcsDiff, writeFileBytes } from '../api'
 import type { FileNode, FileContent, FileStatusItem, FileDiff } from '../api/types'
 import { useSessionChangeScope } from '../store/changeScopeStore'
-import { activeSessionStore } from '../store/activeSessionStore'
 import { useAutoRefresh } from './useAutoRefresh'
 import { canonicalizePath, fileBaseName, toAbsoluteFilePath } from '../utils/pathUtils'
 import { createUploadId, getServerTmpDirectory } from '../api/file'
@@ -96,19 +95,29 @@ export interface UseFileExplorerResult {
   loadChildren: (parentPath: string) => Promise<void>
 }
 
+
+/** 把后端原文（如 `Directory not found: .`）翻成用户能看懂、能行动的提示 */
+export function describeDirectoryError(
+  error: unknown,
+  directory: string | undefined,
+  t: (key: string, options?: Record<string, unknown>) => string,
+): string {
+  const message = error instanceof Error ? error.message : typeof error === 'string' ? error : ''
+  if (/directory not found|no such file or directory|enoent/i.test(message)) {
+    return t('fileExplorer.directoryUnavailable', { directory: directory ?? '' })
+  }
+  return message || t('fileExplorer.failedToLoadFiles')
+}
+
 export function useFileExplorer(options: UseFileExplorerOptions = {}): UseFileExplorerResult {
   const { directory, autoLoad = true, sessionId, serverId, consumerId = 'file-explorer' } = options
   const { t } = useTranslation(['components'])
   const changeMode = useSessionChangeScope(sessionId ?? null)
 
-  // 多服务器模式：session 可能属于远端服务器，其工作区目录是远端路径（session 创建时的工作区）。
-  // 文件树/文件状态应使用 session 自身目录，而不是本地 URL/currentDirectory 派生的目录。
-  const sessionDirectory = useSyncExternalStore(
-    activeSessionStore.subscribe,
-    () => (sessionId ? activeSessionStore.getSessionMeta(sessionId)?.directory : undefined),
-    () => (sessionId ? activeSessionStore.getSessionMeta(sessionId)?.directory : undefined),
-  )
-  const effectiveDirectory = sessionId && sessionDirectory ? sessionDirectory : directory
+  // 目录由上层（App → RightPanel）按「聚焦 pane 的会话」解析好再传进来。
+  // 这里不再自行读 sessionMeta：两套解析路径会打架，事件流给的目录可能过期或是相对路径，
+  // 表现就是文件树报 Directory not found、变更面板却是空的。
+  const effectiveDirectory = directory
   const directoryRef = useRef(effectiveDirectory)
   directoryRef.current = effectiveDirectory
 
@@ -161,7 +170,7 @@ export function useFileExplorer(options: UseFileExplorerOptions = {}): UseFileEx
       setTree(sorted)
     } catch (e) {
       if (loadId === loadIdRef.current) {
-        setError(e instanceof Error ? e.message : t('fileExplorer.failedToLoadFiles'))
+        setError(describeDirectoryError(e, effectiveDirectory, t))
       }
     } finally {
       if (loadId === loadIdRef.current) {
@@ -524,6 +533,15 @@ export function useFileExplorer(options: UseFileExplorerOptions = {}): UseFileEx
       void handleExternalFileChange(data.file)
     },
   })
+
+  // 没有会话目录时给明确提示，而不是一片空白
+  useEffect(() => {
+    if (!effectiveDirectory) {
+      setTree([])
+      setFileStatus(new Map())
+      setError(t('fileExplorer.noSessionDirectory'))
+    }
+  }, [effectiveDirectory, t])
 
   // 初始加载
   useEffect(() => {

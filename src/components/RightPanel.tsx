@@ -284,6 +284,7 @@ const FilesContent = memo(function FilesContent({
       {fileTabs.map(tab => (
         <div key={tab.id} className={tab.id === activeTab.id ? 'h-full' : 'hidden'}>
           <FileExplorer
+            key={`${serverId ?? 'active'}::${directory ?? ''}`}
             panelTabId={tab.id}
             directory={directory}
             serverId={serverId}
@@ -323,6 +324,7 @@ const ChangesContent = memo(function ChangesContent({
       {changeTabs.map(tab => (
         <div key={tab.id} className={tab.id === activeTab.id ? 'h-full' : 'hidden'}>
           <SessionChangesPanel
+            key={`${serverId ?? 'active'}::${directory ?? ''}`}
             sessionId={sessionId}
             directory={directory}
             serverId={serverId}

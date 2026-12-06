@@ -1,4 +1,14 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { invoke } from '@tauri-apps/api/core'
 import { Sidebar } from './features/chat'
@@ -49,6 +59,7 @@ import {
 import { uiErrorHandler, isSameDirectory, collectActiveDirectories } from './utils'
 import { makeSessionKey, sessionKeyToServerId, splitSessionKey } from './utils/sessionKey'
 import { sessionRouteDirectory } from './utils/sessionDirectory'
+import { resolvePanelDirectory } from './utils/panelDirectory'
 import { multiServerStore } from './store/multiServerStore'
 import { serverStore } from './store/serverStore'
 import { initNotificationSound } from './utils/notificationSoundBridge'
@@ -851,7 +862,32 @@ function App() {
     sidebarExpanded,
   ])
 
-  const focusedDirectory = focusedRouteDirectory || ''
+  // 右侧面板 / 文件树 / 变更面板绑「聚焦 pane 的会话目录」，全局 currentDirectory 只给没有会话的标签兜底。
+  // 会话目录按 serverId 从会话索引解析，保证多服务器下不会把本地路径发给远端。
+  const focusedSessionDirectory = useSyncExternalStore(
+    sessionIndexStore.subscribe,
+    () => {
+      const sessionKey = paneLayout.focusedSessionId
+      if (!sessionKey) return undefined
+      const { serverId, sessionId } = splitSessionKey(sessionKey)
+      return resolveSessionDirectory(serverId, sessionId)
+    },
+    () => undefined,
+  )
+
+  const panelDirectory = useMemo(
+    () =>
+      resolvePanelDirectory({
+        sessionDirectory: focusedSessionDirectory,
+        tabDirectory: isChatTab(activeTab) ? activeTab.context.directory : undefined,
+        globalDirectory: currentDirectory,
+        isChatTab: isChatTab(activeTab),
+        hasSession: Boolean(paneLayout.focusedSessionId),
+      }),
+    [focusedSessionDirectory, activeTab, currentDirectory, paneLayout.focusedSessionId],
+  )
+
+  const focusedDirectory = panelDirectory.directory ?? ''
 
   // 右侧面板（文件/diff/终端）绑定焦点 session 的服务器：
   // 切换焦点 session 到另一服务器时，右侧面板内容跟随该服务器而不是活动服务器
