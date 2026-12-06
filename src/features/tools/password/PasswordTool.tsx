@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '../../../components/ui'
 import { DownloadIcon, KeyIcon, RetryIcon, ShieldIcon, TerminalIcon } from '../../../components/Icons'
 import { saveData } from '../../../utils/downloadUtils'
-import { CopyAction, Segmented, Toggle, toolInputClass } from '../shared/ToolControls'
+import { CopyAction, NumberField, Segmented, Toggle, toolInputClass } from '../shared/ToolControls'
 import {
   ResultWell,
   ToolGroup,
@@ -141,17 +141,13 @@ function PasswordPanel() {
             onChange={event => update('length', Number(event.target.value))}
             className="h-1 min-w-0 flex-1 cursor-pointer accent-[hsl(var(--accent-main-100))]"
           />
-          <input
-            type="number"
+          <NumberField
+            value={options.length}
             min={MIN_PASSWORD_LENGTH}
             max={MAX_PASSWORD_LENGTH}
-            value={options.length}
-            aria-label={t('password.lengthExact')}
-            onChange={event => {
-              const next = Number(event.target.value)
-              if (Number.isFinite(next)) update('length', Math.trunc(next))
-            }}
-            className={`${toolInputClass} w-16 text-center tabular-nums`}
+            label={t('password.lengthExact')}
+            onCommit={next => update('length', next)}
+            className="w-16"
           />
         </ToolRow>
 
@@ -285,18 +281,16 @@ function SecretPanel() {
         </div>
 
         <ToolRow label={t('password.bytes')} hint={t('password.bytesHint')}>
-          <input
-            type="number"
+          <NumberField
+            value={bytes.length}
             min={1}
             max={128}
-            value={bytes.length}
-            aria-label={t('password.bytes')}
-            onChange={event => {
-              const next = Math.max(1, Math.min(128, Math.trunc(Number(event.target.value) || 1)))
+            label={t('password.bytes')}
+            onCommit={next => {
               setScenario('custom')
               regenerate(next)
             }}
-            className={`${toolInputClass} w-16 text-center tabular-nums`}
+            className="w-16"
           />
         </ToolRow>
 

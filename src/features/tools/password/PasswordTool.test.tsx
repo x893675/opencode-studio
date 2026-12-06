@@ -30,4 +30,21 @@ describe('PasswordTool', () => {
     expect(screen.getByRole('radio', { name: '密码' })).toHaveAttribute('aria-checked', 'true')
     expect(screen.getByRole('radio', { name: 'SSH 密钥对' })).toHaveAttribute('aria-checked', 'false')
   })
+
+  it('lets the length field be cleared without snapping back to 0', () => {
+    const { container } = render(<PasswordTool />)
+
+    const length = screen.getByLabelText('密码长度') as HTMLInputElement
+    expect(length.type).toBe('text')
+    const before = container.querySelector('[data-password-output]')?.textContent
+
+    fireEvent.change(length, { target: { value: '' } })
+    expect(length.value).toBe('')
+    expect(container.querySelector('[data-password-output]')?.textContent).toBe(before)
+
+    // 接着输入才生效，不会留下前导 0
+    fireEvent.change(length, { target: { value: '24' } })
+    expect(length.value).toBe('24')
+    expect(container.querySelector('[data-password-output]')?.textContent).toHaveLength(24)
+  })
 })
