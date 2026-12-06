@@ -187,4 +187,37 @@ describe('SidePanel', () => {
     fireEvent.click(button)
     expect(baseProps.onNewSession).toHaveBeenCalled()
   })
+
+  it('移动端没有竖条：顶栏提供新建与工具入口，底部保留设置入口', () => {
+    const onCloseMobile = vi.fn()
+    const onOpenTool = vi.fn()
+    const onOpenSettings = vi.fn()
+    const { container } = render(
+      <SidePanel
+        {...baseProps}
+        isMobile
+        onCloseMobile={onCloseMobile}
+        onOpenTool={onOpenTool}
+        onOpenSettings={onOpenSettings}
+      />,
+    )
+
+    expect(container.querySelector('[data-sidebar-rail]')).toBeNull()
+
+    fireEvent.click(
+      screen.getByRole('button', { name: i18n.t('chat:sidebar.newSessionInProject', { name: 'opencode-studio' }) }),
+    )
+    expect(baseProps.onNewSession).toHaveBeenCalledTimes(1)
+    expect(onCloseMobile).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('tools:password.title') }))
+    expect(onOpenTool).toHaveBeenCalledWith('password')
+    expect(onCloseMobile).toHaveBeenCalledTimes(2)
+
+    // 设置按钮打开菜单，菜单里的「设置」进入设置页
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('chat:sidebar.settings') }))
+    const settingsItems = screen.getAllByText(i18n.t('chat:sidebar.settings'))
+    fireEvent.click(settingsItems[settingsItems.length - 1])
+    expect(onOpenSettings).toHaveBeenCalledTimes(1)
+  })
 })

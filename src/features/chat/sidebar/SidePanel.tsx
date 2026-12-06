@@ -11,10 +11,13 @@ import { ConfirmDialog } from '../../../components/ui/ConfirmDialog'
 import { ActiveSessionItem } from './ActiveSessionItem'
 import { NotificationItem } from './NotificationItem'
 import { SidebarRail } from './SidebarRail'
+import { SidebarFooter } from './SidebarFooter'
 import { buildActiveSessionTree } from './activeSessionTree'
-import type { ToolId } from '../../tools/toolIds'
+import { TOOL_IDS, type ToolId } from '../../tools/toolIds'
+import { TOOL_META } from '../../tools/toolMeta'
 import {
   LogoMark,
+  NewChatIcon,
   TrashIcon,
   SearchIcon,
   CloseIcon,
@@ -87,7 +90,7 @@ export function SidePanel({
   activeToolId = null,
   onOpenTool,
 }: SidePanelProps) {
-  const { t } = useTranslation(['chat', 'common'])
+  const { t } = useTranslation(['chat', 'common', 'tools'])
   const { currentDirectory, setCurrentDirectory } = useDirectory()
   // 多服务器订阅模式配置
   const multiServerConfig = useMultiServerStore()
@@ -563,6 +566,24 @@ export function SidePanel({
     [onSelectSession, onCloseMobile],
   )
 
+  const mobileNewSessionLabel = currentProjectNode
+    ? t('sidebar.newSessionInProject', { name: currentProjectNode.name, defaultValue: '在 {{name}} 新建会话' })
+    : t('sidebar.pickProjectFirst', { defaultValue: '先选择一个项目' })
+
+  // 移动端操作完切到会话页（与选中会话的行为一致）
+  const handleMobileNewSession = useCallback(() => {
+    onNewSession()
+    onCloseMobile?.()
+  }, [onNewSession, onCloseMobile])
+
+  const handleMobileOpenTool = useCallback(
+    (toolId: ToolId) => {
+      onOpenTool?.(toolId)
+      onCloseMobile?.()
+    },
+    [onOpenTool, onCloseMobile],
+  )
+
   // Active tab 专用：跨目录的 session 需要确保目录在项目列表中
   // 多服务器模式：活跃 session 按服务器分组（组内保留父子结构）
   const activeServerGroups = useMemo(() => {
@@ -719,7 +740,7 @@ export function SidePanel({
         aria-hidden={!showLabels}
       >
         {isMobile && (
-          <div className="mobile-safe-topbar-14 flex shrink-0 items-center px-4">
+          <div className="mobile-safe-topbar-14 flex shrink-0 items-center gap-1 px-4">
             <button
               type="button"
               onClick={onGoHome}
@@ -728,6 +749,45 @@ export function SidePanel({
             >
               <LogoMark size={22} />
             </button>
+
+            {/* 移动端没有竖条：新建 / 工具入口挪到顶栏右侧 */}
+            <div className="ml-auto flex items-center gap-1">
+              <button
+                type="button"
+                onClick={handleMobileNewSession}
+                disabled={!currentProjectNode}
+                aria-label={mobileNewSessionLabel}
+                title={mobileNewSessionLabel}
+                className={`flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${
+                  currentProjectNode ? 'text-text-300 hover:bg-bg-200 hover:text-text-100' : 'text-text-400/60'
+                }`}
+              >
+                <NewChatIcon size={18} />
+              </button>
+              {onOpenTool &&
+                TOOL_IDS.map(toolId => {
+                  const meta = TOOL_META[toolId]
+                  const Icon = meta.icon
+                  const label = t(`tools:${meta.titleKey}`)
+                  return (
+                    <button
+                      key={toolId}
+                      type="button"
+                      onClick={() => handleMobileOpenTool(toolId)}
+                      aria-label={label}
+                      aria-current={activeToolId === toolId ? 'page' : undefined}
+                      title={label}
+                      className={`flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${
+                        activeToolId === toolId
+                          ? 'bg-bg-200 text-text-100'
+                          : 'text-text-300 hover:bg-bg-200 hover:text-text-100'
+                      }`}
+                    >
+                      <Icon size={18} />
+                    </button>
+                  )
+                })}
+            </div>
           </div>
         )}
 
@@ -1062,6 +1122,9 @@ export function SidePanel({
               )}
             </div>
           </div>
+
+          {/* 移动端没有竖条：设置 / 主题 / 连接状态入口放回面板底部 */}
+          {isMobile && <SidebarFooter showLabels connectionState={connectionDisplay} onOpenSettings={onOpenSettings} />}
         </div>
       </div>
 

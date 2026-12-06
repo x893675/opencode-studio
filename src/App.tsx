@@ -1481,6 +1481,8 @@ function App() {
                       onGoHome={handleGoHome}
                       projectDialogOpen={projectDialogOpen}
                       onProjectDialogClose={closeProjectDialog}
+                      activeToolId={isChatTab(activeTab) || !activeTab ? null : activeTab.toolId}
+                      onOpenTool={handleOpenTool}
                       mobileInline
                     />
                   </section>
