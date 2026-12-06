@@ -35,7 +35,9 @@ import {
   updateStore,
 } from './store'
 import type { TabActivation } from './store/sessionTabsStore'
-import { findForeignSessionInTab, isForeignSessionForTab } from './store/sessionTabsStore'
+import { findForeignSessionInTab, isChatTab, isForeignSessionForTab } from './store/sessionTabsStore'
+import { ToolPage } from './features/tools/ToolPage'
+import type { ToolId } from './features/tools/toolIds'
 import { primarySessionKeyOf } from './features/chat/sessionTabTitle'
 import { resolveProjectIdForDirectory, resolveSessionDirectory, resolveSessionProjectId } from './utils/sessionProject'
 import {
@@ -84,9 +86,11 @@ function App() {
     sessionId: routeSessionId,
     serverId: routeServerId,
     directory: routeDirectory,
+    toolId: routeToolId,
     navigateToSession: navigateRouteToSession,
     navigateHome: navigateRouteHome,
     replaceSession,
+    replaceTool,
   } = router
   // 路由里 sessionId 直接是「服务器作用域复合 key」（serverId::sessionId）；
   // 旧书签（无 :: 前缀）视为活动服务器，合成复合 key
@@ -106,11 +110,13 @@ function App() {
   const splitPaneEnabled = canUseSplitPane(chatViewport)
   const paneLayout = usePaneLayout()
   const { tabs: sessionTabs, activeTabId } = useSessionTabs()
+  const activeTab = useMemo(() => sessionTabs.find(tab => tab.id === activeTabId) ?? null, [sessionTabs, activeTabId])
   const busySessions = useBusySessions()
   const busySessionIds = useMemo(() => new Set(busySessions.map(entry => entry.sessionId)), [busySessions])
   const focusedController = usePaneController(paneLayout.focusedPaneId)
   const paneControllers = usePaneControllers()
   const lastRouteSessionIdRef = useRef<string | null | undefined>(undefined)
+  const lastRouteToolIdRef = useRef<ToolId | null | undefined>(undefined)
   // 当 currentDirectory 为 undefined 时表示全局模式，
   // 不应 fallback 到 session 自身的 directory，否则 replaceSession 会把 dir 参数写回 URL
   const focusedRouteDirectory =
@@ -161,6 +167,7 @@ function App() {
   useEffect(() => {
     const migrate = () => {
       for (const tab of sessionTabs) {
+        if (!isChatTab(tab)) continue
         if (tab.context.projectId) continue
         const sessionKey = primarySessionKeyOf(tab.layout)
         if (!sessionKey) continue
@@ -178,6 +185,7 @@ function App() {
   useEffect(() => {
     if (!import.meta.env.DEV) return
     for (const tab of sessionTabs) {
+      if (!isChatTab(tab)) continue
       const foreign = findForeignSessionInTab(tab.layout, tab.context.projectId, sessionKey => {
         const { serverId, sessionId } = splitSessionKey(sessionKey)
         return resolveSessionProjectId(serverId, sessionId)
@@ -221,6 +229,24 @@ function App() {
     })
   }, [routeSessionKey, routeDirectory])
 
+  // URL -> 工具标签：深链 / 后退 / 手输 #/tools/xxx 时激活对应工具页
+  useEffect(() => {
+    if (lastRouteToolIdRef.current === routeToolId) return
+    lastRouteToolIdRef.current = routeToolId
+    if (!routeToolId) return
+    const activation = sessionTabsStore.openToolTab(routeToolId)
+    if (activation.toolId) replaceTool(activation.toolId)
+  }, [routeToolId, replaceTool])
+
+  // 活动标签是工具页时，URL 必须是 #/tools/{id}：刷新后标签与 URL 可能错位
+  //（标签是从 localStorage 恢复的，URL 是浏览器地址栏）
+  useEffect(() => {
+    if (activeTab?.kind !== 'tool') return
+    if (routeToolId === activeTab.toolId) return
+    lastRouteToolIdRef.current = activeTab.toolId
+    replaceTool(activeTab.toolId)
+  }, [activeTab, routeToolId, replaceTool])
+
   // home（无 session）且 URL 指定了服务器：同步 active server（恢复链接/新建会话的服务器上下文）
   useEffect(() => {
     if (routeSessionKey || !routeServerId) return
@@ -240,12 +266,15 @@ function App() {
 
   // focused pane session -> URL（路由只反映当前 focused pane）
   useEffect(() => {
+    // 工具标签没有会话，别把它当成 home 写回 URL（否则深链与会话标签切换都会抖动）
+    if (!isChatTab(activeTab)) return
     if (paneLayoutStore.getFocusedSessionId() !== paneLayout.focusedSessionId) return
     const focusedSessionKey = paneLayout.focusedSessionId
     if (focusedSessionKey === routeSessionKey && isSameDirectory(routeDirectory, focusedRouteDirectory)) return
     // 复合 key 直接写入 URL（本身携带服务器身份）
     replaceSession(focusedSessionKey, focusedRouteDirectory)
   }, [
+    activeTab,
     paneLayout.focusedPaneId,
     paneLayout.focusedSessionId,
     routeSessionKey,
@@ -422,6 +451,11 @@ function App() {
 
   const applyTabActivation = useCallback(
     (activation: TabActivation) => {
+      // 工具标签：只写工具路由，不碰服务器 / 目录 / 会话预取
+      if (activation.toolId) {
+        replaceTool(activation.toolId)
+        return
+      }
       const { context, sessionKey } = activation
       if (context.serverId) {
         if (multiServerStore.isEnabled()) multiServerStore.setFocusedServerId(context.serverId)
@@ -438,7 +472,7 @@ function App() {
         prefetchSessionMessages(serverId, sessionId, INITIAL_MESSAGE_LIMIT)
       }
     },
-    [replaceSession],
+    [replaceSession, replaceTool],
   )
 
   const handleActivateSessionTab = useCallback(
@@ -468,6 +502,16 @@ function App() {
     sessionTabsStore.moveTab(fromTabId, toTabId)
   }, [])
 
+  /** dock / 命令面板入口：打开工具标签（同一工具只保留一个标签） */
+  const handleOpenTool = useCallback(
+    (toolId: ToolId) => {
+      const activation = sessionTabsStore.openToolTab(toolId)
+      lastRouteToolIdRef.current = toolId
+      applyTabActivation(activation)
+    },
+    [applyTabActivation],
+  )
+
   const handleCloseOtherSessionTabs = useCallback(
     (tabId: string) => {
       const activation = sessionTabsStore.closeOtherTabs(tabId)
@@ -486,7 +530,7 @@ function App() {
 
   const handleRenameSessionTab = useCallback(async (tabId: string, title: string) => {
     const tab = sessionTabsStore.getSnapshot().tabs.find(item => item.id === tabId)
-    const sessionKey = tab ? primarySessionKeyOf(tab.layout) : null
+    const sessionKey = isChatTab(tab) ? primarySessionKeyOf(tab.layout) : null
     if (!sessionKey) return
     const { serverId, sessionId } = splitSessionKey(sessionKey)
     try {
@@ -915,8 +959,8 @@ function App() {
         input?.focus()
       },
       newSession: () => {
-        // 起始屏没有 pane 控制器：直接新建一个标签
-        if (sessionTabsStore.isHome()) {
+        // 起始屏 / 工具标签没有「当前对话」：直接新建一个对话标签
+        if (!isChatTab(sessionTabsStore.getActiveTab())) {
           handleNewSession()
           return
         }
@@ -961,14 +1005,17 @@ function App() {
         })
       },
       splitRight: () => {
+        if (!isChatTab(sessionTabsStore.getActiveTab())) return
         const pid = paneLayout.focusedPaneId ?? paneLayoutStore.getFocusedPaneId()
         if (pid && splitPaneEnabled) paneLayoutStore.splitPane(pid, 'horizontal')
       },
       splitDown: () => {
+        if (!isChatTab(sessionTabsStore.getActiveTab())) return
         const pid = paneLayout.focusedPaneId ?? paneLayoutStore.getFocusedPaneId()
         if (pid && splitPaneEnabled) paneLayoutStore.splitPane(pid, 'vertical')
       },
       closePane: () => {
+        if (!isChatTab(sessionTabsStore.getActiveTab())) return
         const pid = paneLayout.focusedPaneId ?? paneLayoutStore.getFocusedPaneId()
         if (pid && paneLayout.isSplit) paneLayoutStore.closePane(pid)
       },
@@ -1023,6 +1070,27 @@ function App() {
         action: () => {
           openSettingsTab('keybindings')
         },
+      },
+      {
+        id: 'openPasswordTool',
+        label: t('commands:openPasswordTool'),
+        description: t('commands:openPasswordToolDesc'),
+        category: t('commands:categories.tools'),
+        action: () => handleOpenTool('password'),
+      },
+      {
+        id: 'openFormatTool',
+        label: t('commands:openFormatTool'),
+        description: t('commands:openFormatToolDesc'),
+        category: t('commands:categories.tools'),
+        action: () => handleOpenTool('format'),
+      },
+      {
+        id: 'openTimestampTool',
+        label: t('commands:openTimestampTool'),
+        description: t('commands:openTimestampToolDesc'),
+        category: t('commands:categories.tools'),
+        action: () => handleOpenTool('timestamp'),
       },
       {
         id: 'toggleSidebar',
@@ -1214,6 +1282,7 @@ function App() {
     openSettings,
     openProject,
     openSettingsTab,
+    handleOpenTool,
     handleToggleSidebar,
     handleToggleRightPanel,
     focusedController,
@@ -1233,11 +1302,17 @@ function App() {
   const chatSurface =
     activeTabId === null ? (
       <WelcomeScreen onNewChat={() => handleNewSession()} onOpenProject={() => openProject()} />
-    ) : (
+    ) : isChatTab(activeTab) ? (
       <SplitContainer
         node={paneLayout.root}
         renderLeaf={renderPaneLeaf}
         fullscreenPaneId={paneLayout.fullscreenPaneId}
+      />
+    ) : (
+      <ToolPage
+        toolId={activeTab?.toolId ?? 'password'}
+        onRequestClose={activeTabId ? () => handleCloseSessionTab(activeTabId) : undefined}
+        showBackButton={isMobilePanelLayout}
       />
     )
 
@@ -1380,6 +1455,8 @@ function App() {
                 onGoHome={handleGoHome}
                 projectDialogOpen={projectDialogOpen}
                 onProjectDialogClose={closeProjectDialog}
+                activeToolId={isChatTab(activeTab) || !activeTab ? null : activeTab.toolId}
+                onOpenTool={handleOpenTool}
               />
 
               <div className="flex-1 flex min-w-0 h-full overflow-hidden">

@@ -1,0 +1,210 @@
+{
+  "common": {
+    "copy": "复制",
+    "copied": "已复制",
+    "download": "下载",
+    "clear": "清空",
+    "regenerate": "重新生成",
+    "show": "显示",
+    "hide": "隐藏",
+    "back": "返回对话",
+    "closeTab": "关闭标签页",
+    "localOnly": "所有计算都在本地完成，输入与生成结果不会上传，也不会写入持久化存储。"
+  },
+  "password": {
+    "title": "密码与密钥",
+    "description": "生成高强度密码、随机密钥与 SSH 密钥对",
+    "section": {
+      "password": "密码生成",
+      "secret": "随机密钥",
+      "ssh": "SSH 密钥对"
+    },
+    "passwordDescription": "按长度与字符集生成密码，熵值按字符池大小估算。",
+    "length": "长度",
+    "lengthExact": "密码长度",
+    "charset": "字符集",
+    "lowercase": "小写 a-z",
+    "uppercase": "大写 A-Z",
+    "digits": "数字 0-9",
+    "symbols": "符号",
+    "symbolSet": "符号集",
+    "symbolSetHint": "可自定义参与生成的符号",
+    "options": "选项",
+    "excludeAmbiguous": "排除易混淆字符（0 O 1 l I |）",
+    "requireEachClass": "每类至少一个",
+    "strength": {
+      "weak": "弱",
+      "medium": "中",
+      "strong": "强",
+      "veryStrong": "极强"
+    },
+    "error": {
+      "lengthInteger": "长度必须是整数",
+      "tooShort": "长度至少 4 位",
+      "tooLong": "长度最多 128 位",
+      "emptyPool": "至少选择一类字符",
+      "classesExceedLength": "长度不能小于已选字符集的数量"
+    },
+    "secretDescription": "生成原始随机字节，并按场景给出推荐的长度与编码。",
+    "scenario": "使用场景",
+    "scenarios": {
+      "jwtHs256": "JWT HS256",
+      "jwtHs256Hint": "32 字节（256 bit）的 HMAC 密钥，足够 HS256 / HS384 使用。",
+      "jwtHs512": "JWT HS512",
+      "jwtHs512Hint": "64 字节（512 bit）的 HMAC 密钥，对应 HS512。",
+      "totp": "TOTP",
+      "totpHint": "20 字节（160 bit）的 base32 密钥，兼容 Google Authenticator 等 OTP 应用。",
+      "aes256": "AES-256",
+      "aes256Hint": "32 字节的对称密钥，用于 AES-256-GCM / AES-256-CBC。",
+      "generic": "通用",
+      "genericHint": "32 字节随机密钥，base64 编码，适合大多数需要共享密钥的场景。",
+      "custom": "自定义",
+      "customHint": "自定义字节数与编码；长度与编码不会影响随机性，只影响表示形式。"
+    },
+    "bytes": "字节数",
+    "bytesHint": "32 字节 = 256 bit",
+    "encoding": "编码",
+    "ssh": {
+      "description": "生成 OpenSSH 格式的私钥与公钥，可直接用于 ssh / git。",
+      "algorithm": "算法",
+      "insecureContext": "当前页面不是安全上下文（HTTPS 或 localhost），RSA 需要 Web Crypto，已禁用；Ed25519 与 ECDSA 仍然可用。",
+      "comment": "注释",
+      "passphrase": "口令（可选）",
+      "passphraseHint": "填写后用 bcrypt + AES-256-CTR 加密私钥",
+      "passphrasePlaceholder": "留空则不加密",
+      "generate": "生成密钥对",
+      "fingerprint": "指纹",
+      "publicKey": "公钥",
+      "privateKey": "私钥",
+      "unencrypted": "未加密",
+      "permissionHint": "私钥在压缩包里以 0600 权限打包；如果单独另存，请执行 chmod 600。丢失口令无法恢复。",
+      "error": {
+        "insecureContext": "当前环境不支持 RSA 生成（需要 HTTPS 或 localhost）",
+        "failed": "密钥生成失败，请重试或更换算法"
+      },
+      "empty": "生成后在这里显示指纹、公钥与私钥。",
+      "commentPlaceholder": "可选，例如 you@example.com",
+      "downloadPair": "下载密钥对",
+      "copyBase64": "复制 base64",
+      "copyBase64Hint": "把私钥文件内容编码成单行 base64，可用 base64 -d 还原"
+    },
+    "modeLabel": "功能",
+    "modes": {
+      "password": "密码",
+      "secret": "随机密钥",
+      "ssh": "SSH 密钥对"
+    },
+    "result": "生成结果",
+    "charCount": "{{count}} 字符"
+  },
+  "format": {
+    "title": "格式工具",
+    "auto": "自动",
+    "description": "JSON / JSONC / YAML / TOML 的格式化、校验与互转",
+    "source": "源格式",
+    "target": "目标格式",
+    "options": "选项",
+    "indent": "缩进",
+    "indentSize": "{{size}} 空格",
+    "sortKeys": "按键名排序",
+    "sortKeysLocked": "JSONC 目标会保留注释，无法按键名排序",
+    "fields": "字段",
+    "fieldsJump": "跳转到字段",
+    "fieldDisabled": "只有 JSON / JSONC 能列出字段",
+    "searchField": "搜索字段路径",
+    "fieldEmpty": "这个文档里没有字段",
+    "fieldNoMatch": "没有匹配的字段",
+    "fieldLine": "第 {{line}} 行",
+    "fieldTruncated": "只显示前 {{shown}} 个（共 {{total}} 个），继续输入缩小范围",
+    "minify": "压缩",
+    "input": "输入",
+    "inputPlaceholder": "粘贴 JSON / JSONC / YAML / TOML…",
+    "output": "结果",
+    "outputPlaceholder": "结果会显示在这里",
+    "convert": "转换",
+    "validate": "校验",
+    "escape": "转义",
+    "escapeTitle": "把输入变成一行 JSON 字符串字面量",
+    "unescape": "还原",
+    "unescapeTitle": "把 JSON 字符串字面量还原成原文",
+    "format": "格式化",
+    "sample": "载入示例",
+    "truncated": "结果过大，仅显示前 200 KB；复制和下载仍是完整内容。",
+    "locate": "定位",
+    "note": {
+      "multiDocument": "输入包含多份 YAML 文档，只转换了第一份。",
+      "dateToString": "时间值已转换为 ISO 字符串（YAML / TOML 的日期类型在 JSON 中没有对应表示）。",
+      "commentsKept": "已保留输入中的注释，只统一了缩进。",
+      "jsoncDropped": "输入里的注释和尾逗号无法保留到 JSON / YAML / TOML 输出中。",
+      "jsoncSameAsJson": "输入没有注释，JSONC 输出与 JSON 相同。",
+      "unknownEscapes": "有无法识别的转义序列，已原样保留。",
+      "highlightOff": "输入超过 160 KB，已关闭语法高亮（编辑与转换不受影响）。"
+    },
+    "status": {
+      "valid": "格式有效",
+      "position": "第 {{line}} 行第 {{column}} 列"
+    },
+    "error": {
+      "tooLarge": "输入超过 2 MB，已停止自动校验；请分段处理。"
+    },
+    "formats": {
+      "json": "JSON",
+      "yaml": "YAML",
+      "toml": "TOML",
+      "jsonc": "JSONC"
+    },
+    "stats": {
+      "lines": "{{value}} 行",
+      "input": "输入 {{lines}} 行 · {{chars}} 字符"
+    }
+  },
+  "timestamp": {
+    "title": "时间戳",
+    "description": "Unix 时间戳与常见日期格式互转",
+    "section": {
+      "output": "转换结果"
+    },
+    "input": "时间或时间戳",
+    "inputPlaceholder": "1796476496 或 2026-12-05T20:34:56+08:00",
+    "now": "现在",
+    "live": "跟随当前时间",
+    "unit": "时间戳单位",
+    "unitHint": "自动按位数识别；8 / 11 位这类歧义值请手动指定",
+    "unitAuto": "自动",
+    "detectedUnit": "识别为 {{unit}}",
+    "timeZone": "时区",
+    "copyAll": "复制全部",
+    "gap": "该本地时间落在夏令时缺口（不存在），已按跳变后的时间计算。",
+    "ambiguous": "该本地时间在夏令时重叠时出现两次，结果取第一次。",
+    "truncated": "输入精度高于毫秒，日期部分最多显示到毫秒；Unix 微秒 / 纳秒仍保留完整精度。",
+    "referenceHint": "相对时间以当前浏览器时间为参照。",
+    "rows": {
+      "unixSeconds": "Unix 秒",
+      "unixMillis": "Unix 毫秒",
+      "unixMicros": "Unix 微秒",
+      "unixNanos": "Unix 纳秒",
+      "isoUtc": "ISO 8601 (UTC)",
+      "rfc3339": "RFC 3339",
+      "rfc2822": "RFC 2822",
+      "httpDate": "HTTP-date",
+      "local": "浏览器本地时间",
+      "targetZone": "目标时区",
+      "dateOnly": "日期",
+      "timeOnly": "时间",
+      "calendar": "星期 / 年内 / ISO 周",
+      "relative": "相对时间"
+    },
+    "error": {
+      "empty": "请输入时间或时间戳",
+      "invalidDate": "日期不存在（请检查月份与天数）",
+      "invalidTime": "时间不合法（小时或分钟越界）",
+      "leapSecond": "不支持闰秒（:60）",
+      "invalidOffset": "时区偏移不合法",
+      "outOfRange": "超出可表示的时间范围",
+      "unrecognized": "无法识别的时间格式"
+    },
+    "searchZone": "搜索时区",
+    "zoneEmpty": "没有匹配的时区",
+    "zoneTruncated": "只显示前 {{shown}} 个（共 {{total}} 个），继续输入缩小范围"
+  }
+}

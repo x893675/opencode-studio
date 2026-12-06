@@ -36,6 +36,7 @@ function indexSession(id: string, title: string): Session {
 
 function makeTab(id: string, sessionId: string | null): SessionTab {
   return {
+    kind: 'chat',
     id,
     context: { serverId: 'local', directory: '/repo' },
     layout: {
@@ -202,6 +203,7 @@ describe('SessionTabsBar', () => {
     await sessionIndexStore.ensure('local')
 
     const splitTab: SessionTab = {
+      kind: 'chat',
       id: 'tab-split',
       context: { serverId: 'local', directory: '/repo' },
       layout: {
@@ -239,6 +241,7 @@ describe('SessionTabsBar', () => {
     await sessionIndexStore.ensure('local')
 
     const splitTab: SessionTab = {
+      kind: 'chat',
       id: 'tab-split',
       context: { serverId: 'local', directory: '/repo' },
       layout: {
@@ -272,6 +275,7 @@ describe('SessionTabsBar', () => {
     await sessionIndexStore.ensure('local')
 
     const splitTab: SessionTab = {
+      kind: 'chat',
       id: 'tab-split',
       context: { serverId: 'local', directory: '/repo' },
       layout: {
@@ -295,5 +299,37 @@ describe('SessionTabsBar', () => {
 
     // 预填聚焦 pane 的标题，而不是整串复合标题
     expect(screen.getByRole('textbox', { name: i18n.t('chat:tabs.rename') })).toHaveValue('会话B')
+  })
+})
+
+describe('SessionTabsBar tool tabs', () => {
+  it('renders the tool title and icon without a project badge', () => {
+    const toolTab: SessionTab = { kind: 'tool', id: 'tab-tool', toolId: 'timestamp' }
+    const { container } = render(
+      <SessionTabsBar {...baseProps} tabs={[toolTab]} activeTabId="tab-tool" busySessionIds={new Set()} />,
+    )
+
+    expect(screen.getByRole('button', { name: i18n.t('tools:timestamp.title') })).toBeInTheDocument()
+    expect(container.querySelector('[data-project-badge]')).toBeNull()
+  })
+
+  it('does not offer rename for tool tabs', () => {
+    const toolTab: SessionTab = { kind: 'tool', id: 'tab-tool', toolId: 'password' }
+    render(<SessionTabsBar {...baseProps} tabs={[toolTab]} activeTabId="tab-tool" onRenameTab={vi.fn()} />)
+
+    fireEvent.contextMenu(document.querySelector('[data-session-tab-id="tab-tool"]')!)
+    expect(screen.queryByRole('menuitem', { name: i18n.t('chat:tabs.rename') })).toBeNull()
+    expect(screen.getByRole('menuitem', { name: i18n.t('chat:tabs.closeOthers') })).toBeInTheDocument()
+  })
+
+  it('activates and closes tool tabs like chat tabs', () => {
+    const toolTab: SessionTab = { kind: 'tool', id: 'tab-tool', toolId: 'format' }
+    render(<SessionTabsBar {...baseProps} tabs={[toolTab]} activeTabId="tab-tool" />)
+
+    fireEvent.click(document.querySelector('[data-session-tab-id="tab-tool"]')!)
+    expect(baseProps.onActivate).toHaveBeenCalledWith('tab-tool')
+
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('chat:tabs.closeTab') }))
+    expect(baseProps.onClose).toHaveBeenCalledWith('tab-tool')
   })
 })

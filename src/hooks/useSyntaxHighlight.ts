@@ -67,7 +67,7 @@ const tokensCache = new BoundedCache<string, HighlightTokens>({
  * 几 MB 的文本进来直接是几十万对象 + 几十万个 Decoration。
  * VS Code 也是大文件降级（关着色、关换行），这里取一个更保守的门槛。
  */
-const MAX_HIGHLIGHT_CHARS = 160 * 1024
+export const MAX_HIGHLIGHT_CHARS = 160 * 1024
 /** 超过这个长度的结果不进缓存：一两条大文件就能把 LRU 撑成几百 MB */
 const MAX_CACHED_HIGHLIGHT_CHARS = 64 * 1024
 /** 流式高亮的合并窗口：窗口内只把最新文本送给 worker */

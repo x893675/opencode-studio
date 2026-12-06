@@ -57,6 +57,12 @@
   "closePaneDesc": "Close the focused pane",
   "togglePaneFullscreen": "Toggle Pane Fullscreen",
   "togglePaneFullscreenDesc": "Fullscreen or restore the focused pane",
+  "openPasswordTool": "Password & Keys",
+  "openPasswordToolDesc": "Open the password / key generator",
+  "openFormatTool": "Format Tools",
+  "openFormatToolDesc": "Open JSON / YAML / TOML formatting and conversion",
+  "openTimestampTool": "Timestamp Converter",
+  "openTimestampToolDesc": "Open timestamp and date format conversion",
   "categories": {
     "general": "General",
     "session": "Session",
@@ -64,7 +70,8 @@
     "terminal": "Terminal",
     "model": "Model",
     "message": "Message",
-    "permission": "Permission"
+    "permission": "Permission",
+    "tools": "Tools"
   },
   "sessions": {
     "shell": {

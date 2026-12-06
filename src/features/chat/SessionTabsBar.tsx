@@ -27,7 +27,8 @@ import { messageStore } from '../../store/messageStore'
 import { projectsStore } from '../../store/projectsStore'
 import { sessionIndexStore } from '../../store/sessionIndexStore'
 import { sessionInfoCache } from '../../store/sessionInfoCache'
-import { sessionKeysOfLayout, type SessionTab, type TabContext } from '../../store/sessionTabsStore'
+import { isChatTab, sessionKeysOfLayout, type SessionTab, type TabContext } from '../../store/sessionTabsStore'
+import { TOOL_META } from '../tools/toolMeta'
 import { splitSessionKey } from '../../utils/sessionKey'
 import { resolveTabProject, type TabProject } from './tabProject'
 import {
@@ -38,6 +39,10 @@ import {
   resolveSessionTabTitle,
   tabMaxWidth,
 } from './sessionTabTitle'
+
+const NO_NAMED_ENTRIES: ReturnType<typeof namedPaneEntries> = []
+const NO_ENTRIES: ReturnType<typeof paneEntries> = []
+const EMPTY_CONTEXT: TabContext = { serverId: null }
 
 interface SessionTabsBarProps {
   tabs: SessionTab[]
@@ -172,7 +177,8 @@ function SessionTabContextMenu({
   }, [onDismiss])
 
   const items = [
-    { key: 'rename', label: t('tabs.rename'), enabled: canRename, run: onRename },
+    // 工具标签 / 没有会话的空白标签无法重命名：直接不渲染，而不是给一个永远灰着的项
+    ...(canRename ? [{ key: 'rename', label: t('tabs.rename'), enabled: true, run: onRename }] : []),
     { key: 'closeOthers', label: t('tabs.closeOthers'), enabled: canCloseOthers, run: onCloseOthers },
     { key: 'closeRight', label: t('tabs.closeRight'), enabled: canCloseToRight, run: onCloseToRight },
   ]
@@ -252,32 +258,39 @@ function SessionTabItem({
   onStartRename: (tabId: string, currentTitle: string) => void
   onPointerDrag: (event: ReactPointerEvent<HTMLDivElement>, tabId: string) => void
 }) {
-  const { t } = useTranslation('chat')
-  // 标题 = 项目图标 + 每个 pane 的会话名（空 pane 不参与）；聚焦 pane 的名字加亮
-  const detailEntries = namedPaneEntries(tab.layout.root)
-  const allEntries = paneEntries(tab.layout.root)
-  const focusedSessionKey = primarySessionKeyOf(tab.layout)
+  const { t } = useTranslation(['chat', 'tools'])
+  // 标题 = 项目图标 + 每个 pane 的会话名（空 pane 不参与）；聚焦 pane 的名字加亮。
+  // 工具标签没有 pane 树，标题直接取工具名。
+  const detailEntries = tab.kind === 'chat' ? namedPaneEntries(tab.layout.root) : NO_NAMED_ENTRIES
+  const allEntries = tab.kind === 'chat' ? paneEntries(tab.layout.root) : NO_ENTRIES
+  const focusedSessionKey = tab.kind === 'chat' ? primarySessionKeyOf(tab.layout) : null
   const titles = useSessionTabTitles(detailEntries.map(entry => entry.sessionId))
-  const project = useTabProject(tab.context)
+  const project = useTabProject(tab.kind === 'chat' ? tab.context : EMPTY_CONTEXT)
   const focusedIndex = detailEntries.findIndex(entry => entry.sessionId === focusedSessionKey)
   const paneCount = allEntries.length
   const maxWidth = tabMaxWidth(paneCount)
+  const ToolIcon = tab.kind === 'tool' ? TOOL_META[tab.toolId].icon : null
 
   const displayTitle =
-    detailEntries.length > 0
-      ? composeTabTitles(project?.name, titles)
-      : [project?.name, t('tabs.untitled')].filter(Boolean).join(' · ')
+    tab.kind === 'tool'
+      ? t(`tools:${TOOL_META[tab.toolId].titleKey}`)
+      : detailEntries.length > 0
+        ? composeTabTitles(project?.name, titles)
+        : [project?.name, t('chat:tabs.untitled')].filter(Boolean).join(' · ')
   // 悬停提示逐行列出完整标题，避免标签里被省略号吃掉
-  const tooltip = [
-    project?.name,
-    ...(detailEntries.length > 0
-      ? detailEntries.map((_, index) =>
-          index === focusedIndex ? `${titles[index]}（${t('tabs.current')}）` : titles[index],
-        )
-      : [t('tabs.untitled')]),
-  ]
-    .filter(Boolean)
-    .join('\n')
+  const tooltip =
+    tab.kind === 'tool'
+      ? displayTitle
+      : [
+          project?.name,
+          ...(detailEntries.length > 0
+            ? detailEntries.map((_, index) =>
+                index === focusedIndex ? `${titles[index]}（${t('chat:tabs.current')}）` : titles[index],
+              )
+            : [t('chat:tabs.untitled')]),
+        ]
+          .filter(Boolean)
+          .join('\n')
   const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | null>(null)
 
   const handleMiddleClick = useCallback(
@@ -304,12 +317,17 @@ function SessionTabItem({
 
   const handleDoubleClick = useCallback(
     (event: ReactMouseEvent<HTMLDivElement>) => {
-      if (!focusedSessionKey || !canRename || (event.target as HTMLElement).closest('[data-session-tab-close], input'))
+      if (
+        tab.kind !== 'chat' ||
+        !focusedSessionKey ||
+        !canRename ||
+        (event.target as HTMLElement).closest('[data-session-tab-close], input')
+      )
         return
       // 复合标题下双击改的是「聚焦 pane」的会话，与路由、Header 重命名保持一致
       onStartRename(tab.id, titles[focusedIndex] ?? titles[0] ?? '')
     },
-    [canRename, focusedIndex, focusedSessionKey, onStartRename, tab.id, titles],
+    [canRename, focusedIndex, focusedSessionKey, onStartRename, tab.id, tab.kind, titles],
   )
 
   const handleContextMenu = useCallback((event: ReactMouseEvent<HTMLDivElement>) => {
@@ -367,8 +385,16 @@ function SessionTabItem({
           className="flex min-w-0 flex-1 cursor-pointer items-center gap-1 text-[length:var(--fs-sm)]"
           aria-label={displayTitle}
         >
-          {project && <ProjectBadge name={project.name} isGit={project.isGit} size={18} />}
-          {detailEntries.length > 0 ? (
+          {ToolIcon ? (
+            <ToolIcon size={14} className="shrink-0 text-text-400" />
+          ) : (
+            project && <ProjectBadge name={project.name} isGit={project.isGit} size={18} />
+          )}
+          {tab.kind === 'tool' ? (
+            <span data-tab-title-segment className="min-w-0 truncate">
+              {displayTitle}
+            </span>
+          ) : detailEntries.length > 0 ? (
             <span className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden">
               {detailEntries.map((entry, index) => (
                 <Fragment key={entry.paneId}>
@@ -391,7 +417,7 @@ function SessionTabItem({
             </span>
           ) : (
             <span data-tab-title-segment className="min-w-0 truncate">
-              {t('tabs.untitled')}
+              {t('chat:tabs.untitled')}
             </span>
           )}
           {paneCount > 1 && detailEntries.length < paneCount && (
@@ -425,7 +451,7 @@ function SessionTabItem({
       {menuPosition && (
         <SessionTabContextMenu
           position={menuPosition}
-          canRename={Boolean(focusedSessionKey)}
+          canRename={tab.kind === 'chat' && Boolean(focusedSessionKey)}
           canCloseOthers={canCloseOthers}
           canCloseToRight={canCloseToRight}
           onRename={() => onStartRename(tab.id, titles[focusedIndex] ?? titles[0] ?? '')}
@@ -579,7 +605,7 @@ export const SessionTabsBar = memo(function SessionTabsBar({
       >
         <div className="flex h-full min-w-max items-center gap-0.5 py-1">
           {tabs.map((tab, index) => {
-            const busy = sessionKeysOfLayout(tab.layout).some(key => busySessionIds?.has(key))
+            const busy = isChatTab(tab) && sessionKeysOfLayout(tab.layout).some(key => busySessionIds?.has(key))
             return (
               <SessionTabItem
                 key={tab.id}

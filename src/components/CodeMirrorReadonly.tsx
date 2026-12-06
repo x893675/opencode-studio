@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { Annotation, EditorState, Compartment, type Extension } from '@codemirror/state'
 import { openSearchPanel } from '@codemirror/search'
-import { EditorView } from '@codemirror/view'
+import { EditorView, placeholder as placeholderExtension } from '@codemirror/view'
 import type { HighlightTokens } from '../hooks/useSyntaxHighlight'
 import {
   clearTargetLine,
@@ -31,6 +31,12 @@ interface CodeMirrorReadonlyProps {
   /** false = 可编辑（需求三：预览编辑器）。默认只读 */
   readOnly?: boolean
   onChange?: (value: string) => void
+  /** 给 contenteditable 内容区挂着，供读屏与测试按标签取用 */
+  ariaLabel?: string
+  /** 空文档时的占位文案（CodeMirror 没有 textarea 的 placeholder 属性） */
+  placeholder?: string
+  /** 把选区移到指定区间并滚到可视区；key 变化才会重新执行 */
+  reveal?: { from: number; to: number; key: string | number } | null
 }
 
 const EMPTY_TARGET_RANGES: readonly TargetLineRange[] = []
@@ -65,6 +71,9 @@ export function CodeMirrorReadonly({
   targetRanges = EMPTY_TARGET_RANGES,
   readOnly = true,
   onChange,
+  ariaLabel,
+  placeholder,
+  reveal,
 }: CodeMirrorReadonlyProps) {
   const hostRef = useRef<HTMLDivElement>(null)
   const viewRef = useRef<EditorView | null>(null)
@@ -78,6 +87,20 @@ export function CodeMirrorReadonly({
   const initialOnChangeRef = useRef(onChange)
   const changeCompartment = useMemo(() => new Compartment(), [])
 
+  // 语义属性与占位符：CM 没有 textarea 的这些原生属性，只能走 contentAttributes / placeholder
+  const semanticExtensions = useMemo(() => {
+    const list: Extension[] = [
+      EditorView.contentAttributes.of({
+        spellcheck: 'false',
+        autocapitalize: 'off',
+        autocorrect: 'off',
+        ...(ariaLabel ? { 'aria-label': ariaLabel } : {}),
+      }),
+    ]
+    if (placeholder) list.push(placeholderExtension(placeholder))
+    return list
+  }, [ariaLabel, placeholder])
+
   const extensions = useMemo(
     () =>
       createReadonlyCodeMirrorExtensions({
@@ -88,9 +111,19 @@ export function CodeMirrorReadonly({
         editable: !constrainedHeight,
         readOnly,
         lineNumberWidth,
-        extraExtensions,
+        extraExtensions: [...semanticExtensions, ...extraExtensions],
       }),
-    [wordWrap, lineHeight, showLineNumbers, maxHeight, constrainedHeight, lineNumberWidth, extraExtensions, readOnly],
+    [
+      wordWrap,
+      lineHeight,
+      showLineNumbers,
+      maxHeight,
+      constrainedHeight,
+      lineNumberWidth,
+      extraExtensions,
+      readOnly,
+      semanticExtensions,
+    ],
   )
 
   // 同步创建 view 需要的初值（这个 effect 排在创建 view 的 layout effect 之前）
@@ -137,6 +170,17 @@ export function CodeMirrorReadonly({
       annotations: externalCodeUpdate.of(true),
     })
   }, [code])
+
+  // 把选区移到目标区间（字段跳转）：选区落进折叠区间时，CM 的折叠状态会自动展开
+  useEffect(() => {
+    const view = viewRef.current
+    if (!view || !reveal) return
+    const limit = view.state.doc.length
+    const from = Math.max(0, Math.min(reveal.from, limit))
+    const to = Math.max(from, Math.min(reveal.to, limit))
+    view.dispatch({ selection: { anchor: from, head: to }, scrollIntoView: true })
+    view.focus()
+  }, [reveal])
 
   useEffect(() => {
     const view = viewRef.current

@@ -93,6 +93,8 @@ import {
   ZoomIn,
   ZoomOut,
   ScanLine,
+  Braces,
+  CalendarClock,
 } from 'lucide-react'
 
 export interface IconProps extends SVGProps<SVGSVGElement> {
@@ -178,6 +180,8 @@ export const GitBranchIcon = wrap(GitBranch)
 export const SplitIcon = wrap(Split)
 export const PlugIcon = wrap(Plug)
 export const KeyIcon = wrap(KeyRound)
+export const BracesIcon = wrap(Braces)
+export const CalendarClockIcon = wrap(CalendarClock)
 export const WifiIcon = wrap(Wifi)
 export const WifiOffIcon = wrap(WifiOff)
 export const BellIcon = wrap(Bell)

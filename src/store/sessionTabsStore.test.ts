@@ -5,8 +5,15 @@ import {
   isForeignSessionForTab,
   sessionKeysOfLayout,
   SessionTabsStore,
+  type ChatTab,
+  type SessionTab,
 } from './sessionTabsStore'
 import { parsePersistedSessionTabs, serializeSessionTabs, SESSION_TABS_STORAGE_KEY } from './sessionTabsPersist'
+
+function chatTabOf(tab: SessionTab | null | undefined): ChatTab {
+  if (!tab || tab.kind !== 'chat') throw new Error('expected a chat tab')
+  return tab
+}
 
 describe('sessionTabsStore', () => {
   let store: SessionTabsStore
@@ -90,7 +97,7 @@ describe('sessionTabsStore', () => {
 
     paneLayoutStore.setFocusedSession('local::a-renamed')
 
-    const tab = store.getSnapshot().tabs.find(item => item.id === tabId)!
+    const tab = chatTabOf(store.getSnapshot().tabs.find(item => item.id === tabId))
     expect(tab.layout.root).toMatchObject({ sessionId: 'local::a-renamed' })
   })
 
@@ -283,7 +290,7 @@ describe('sessionTabsStore', () => {
     expect(store.getSnapshot().tabs.map(tab => tab.id)).toContain(tabA)
     store.activateTab(tabA)
     expect(paneLayoutStore.getSnapshot().paneCount).toBe(2)
-    expect(sessionKeysOfLayout(store.getActiveTab()!.layout)).toEqual(['local::a'])
+    expect(sessionKeysOfLayout(chatTabOf(store.getActiveTab()).layout)).toEqual(['local::a'])
     // 被清空的那个 pane 仍然存在，只是回到空白状态
     expect(paneLayoutStore.getFocusedSessionId()).toBeNull()
   })
@@ -428,7 +435,7 @@ describe('sessionTabsStore', () => {
     store.openSession('local::a', { serverId: 'local', directory: '/repo-b', projectId: 'proj-b' })
 
     expect(store.getSnapshot().tabs).toHaveLength(1)
-    expect(store.getActiveTab()?.context).toMatchObject({ projectId: 'proj-b' })
+    expect(chatTabOf(store.getActiveTab()).context).toMatchObject({ projectId: 'proj-b' })
   })
 
   it('跨项目新建对话不会借用别人的空白 pane', () => {
@@ -457,7 +464,7 @@ describe('sessionTabsStore', () => {
       projectId: 'proj-a',
     })
 
-    const tab = store.getSnapshot().tabs.find(item => item.id === activation.tabId)!
+    const tab = chatTabOf(store.getSnapshot().tabs.find(item => item.id === activation.tabId))
     expect(sessionKeysOfLayout(tab.layout)).toEqual(['local::a'])
     expect(tab.context).toMatchObject({ directory: '/repo-a', projectId: 'proj-a' })
   })
@@ -487,7 +494,7 @@ describe('sessionTabsStore', () => {
   // ===== 核对网：给将来新增的写入路径兜底 =====
   it('核对网：同项目会话不报冲突', () => {
     store.openSession('local::a', { serverId: 'local', directory: '/repo-a', projectId: 'proj-a' })
-    const tab = store.getActiveTab()!
+    const tab = chatTabOf(store.getActiveTab())
     paneLayoutStore.splitPane(paneLayoutStore.getFocusedPaneId()!, 'horizontal', 'local::b')
 
     expect(findForeignSessionInTab(tab.layout, 'proj-a', () => 'proj-a')).toBeNull()
@@ -495,7 +502,7 @@ describe('sessionTabsStore', () => {
 
   it('核对网：混进别的项目会话时返回该会话 key', () => {
     store.openSession('local::a', { serverId: 'local', directory: '/repo-a', projectId: 'proj-a' })
-    const tab = store.getActiveTab()!
+    const tab = chatTabOf(store.getActiveTab())
 
     const resolve = (sessionKey: string) => (sessionKey === 'local::a' ? 'proj-b' : undefined)
     expect(findForeignSessionInTab(tab.layout, 'proj-a', resolve)).toBe('local::a')
@@ -503,7 +510,7 @@ describe('sessionTabsStore', () => {
 
   it('核对网：标签项目未知或会话项目未知时不误报', () => {
     store.openSession('local::a', { serverId: 'local' })
-    const tab = store.getActiveTab()!
+    const tab = chatTabOf(store.getActiveTab())
 
     expect(findForeignSessionInTab(tab.layout, undefined, () => 'proj-b')).toBeNull()
     expect(findForeignSessionInTab(tab.layout, 'proj-a', () => undefined)).toBeNull()
@@ -533,7 +540,7 @@ describe('sessionTabsStore', () => {
     store.openSession('local::a')
     store.setActiveContext({ serverId: 'local', directory: '/repo' })
 
-    expect(store.getActiveTab()?.context).toEqual({ serverId: 'local', directory: '/repo' })
+    expect(chatTabOf(store.getActiveTab()).context).toEqual({ serverId: 'local', directory: '/repo' })
   })
 })
 
@@ -553,6 +560,7 @@ describe('sessionTabsStore persistence', () => {
     serializeSessionTabs(
       [
         {
+          kind: 'chat',
           layout: {
             root: { type: 'leaf', id: 'pane-old-1', sessionId: 'local::a' },
             focusedPaneId: 'pane-old-1',
@@ -561,6 +569,7 @@ describe('sessionTabsStore persistence', () => {
           context: { serverId: 'local', directory: '/repo' },
         },
         {
+          kind: 'chat',
           layout: {
             root: { type: 'leaf', id: 'pane-old-2', sessionId: 'local::b' },
             focusedPaneId: 'pane-old-2',
@@ -586,9 +595,9 @@ describe('sessionTabsStore persistence', () => {
     expect(snapshot.activeTabId).toBe(snapshot.tabs[1].id)
     expect(paneLayoutStore.getFocusedSessionId()).toBe('local::b')
     // 恢复时 id 已重排，不会沿用持久化里的旧 pane id
-    expect(snapshot.tabs[0].layout.root).toMatchObject({ sessionId: 'local::a' })
-    expect(snapshot.tabs[0].layout.root.id).not.toBe('pane-old-1')
-    expect(snapshot.tabs[0].context).toEqual({ serverId: 'local', directory: '/repo' })
+    expect(chatTabOf(snapshot.tabs[0]).layout.root).toMatchObject({ sessionId: 'local::a' })
+    expect(chatTabOf(snapshot.tabs[0]).layout.root.id).not.toBe('pane-old-1')
+    expect(chatTabOf(snapshot.tabs[0]).context).toEqual({ serverId: 'local', directory: '/repo' })
 
     restored.dispose()
   })
@@ -597,6 +606,7 @@ describe('sessionTabsStore persistence', () => {
     const raw = serializeSessionTabs(
       [
         {
+          kind: 'chat',
           layout: {
             root: { type: 'leaf', id: 'pane-old-1', sessionId: 'local::a' },
             focusedPaneId: 'pane-old-1',
@@ -609,7 +619,7 @@ describe('sessionTabsStore persistence', () => {
     )
     const restored = new SessionTabsStore({ storage: createMemoryStorage(raw) })
 
-    expect(restored.getActiveTab()?.context.projectId).toBe('proj-a')
+    expect(chatTabOf(restored.getActiveTab()).context.projectId).toBe('proj-a')
 
     restored.dispose()
   })
@@ -629,6 +639,7 @@ describe('sessionTabsStore persistence', () => {
     const raw = serializeSessionTabs(
       [
         {
+          kind: 'chat',
           layout: {
             root: { type: 'leaf', id: 'pane-old-1', sessionId: 'local::a' },
             focusedPaneId: 'pane-old-1',
@@ -674,7 +685,10 @@ describe('sessionTabsStore persistence', () => {
 
       vi.advanceTimersByTime(300)
       const written = parsePersistedSessionTabs(storage.getItem(SESSION_TABS_STORAGE_KEY))
-      expect(written?.tabs[0].layout.root).toMatchObject({ sessionId: 'local::a' })
+      const firstWritten = written?.tabs[0]
+      expect(firstWritten?.kind === 'chat' ? firstWritten.layout.root : null).toMatchObject({
+        sessionId: 'local::a',
+      })
 
       store.openSession('local::b')
       // 防抖未到点就刷新：flush 必须补上最后一次改动
@@ -705,5 +719,136 @@ describe('sessionTabsStore persistence', () => {
     expect(store.getSnapshot().tabs).toHaveLength(1)
 
     store.dispose()
+  })
+})
+
+describe('tool tabs', () => {
+  let store: SessionTabsStore
+
+  beforeEach(() => {
+    paneLayoutStore.reset()
+    store = new SessionTabsStore({ storage: null })
+  })
+
+  it('opens a tool tab and reports its toolId in the activation', () => {
+    const activation = store.openToolTab('password')
+
+    expect(activation.toolId).toBe('password')
+    expect(activation.sessionKey).toBeNull()
+    expect(activation.paneId).toBeNull()
+    expect(activation.context).toEqual({ serverId: null })
+
+    const tab = store.getActiveTab()
+    expect(tab?.kind).toBe('tool')
+    expect(store.isHome()).toBe(false)
+  })
+
+  it('keeps a single tab per tool', () => {
+    const first = store.openToolTab('format')
+    const second = store.openToolTab('format')
+
+    expect(second.tabId).toBe(first.tabId)
+    expect(store.getSnapshot().tabs).toHaveLength(1)
+
+    store.openToolTab('timestamp')
+    expect(store.getSnapshot().tabs).toHaveLength(2)
+  })
+
+  it('does not let a tool tab host sessions', () => {
+    const tool = store.openToolTab('password')
+    const activation = store.openSession('local::a')
+
+    expect(activation.toolId).toBeNull()
+    expect(activation.tabId).not.toBe(tool.tabId)
+    expect(store.getSnapshot().tabs).toHaveLength(2)
+    expect(store.findBySession('local::a')?.tabId).toBe(activation.tabId)
+  })
+
+  it('clears the focused session when a tool tab becomes active', () => {
+    store.openSession('local::a')
+    store.openToolTab('format')
+
+    expect(paneLayoutStore.getFocusedSessionId()).toBeNull()
+    expect(paneLayoutStore.getSnapshot().paneCount).toBe(1)
+  })
+
+  it('restores the previous layout when switching back to the chat tab', () => {
+    store.openSession('local::a')
+    paneLayoutStore.splitPane(paneLayoutStore.getFocusedPaneId()!, 'horizontal', 'local::b')
+    const chatTabId = store.getSnapshot().activeTabId!
+
+    store.openToolTab('format')
+    expect(paneLayoutStore.getSnapshot().paneCount).toBe(1)
+
+    store.activateTab(chatTabId)
+    expect(paneLayoutStore.getSnapshot().paneCount).toBe(2)
+  })
+
+  it('closes to the left neighbour and falls back to the start screen', () => {
+    store.openSession('local::a')
+    const chatTabId = store.getSnapshot().activeTabId!
+    const tool = store.openToolTab('format')
+
+    const activation = store.closeTab(tool.tabId)
+    expect(activation?.tabId).toBe(chatTabId)
+    expect(store.getSnapshot().tabs).toHaveLength(1)
+
+    const onlyTool = store.openToolTab('timestamp')
+    // 先关掉对话标签，只剩工具标签时关闭应该回到起始屏
+    store.closeTab(chatTabId)
+    expect(store.getSnapshot().tabs).toHaveLength(1)
+    expect(store.closeTab(onlyTool.tabId)).toBeNull()
+    expect(store.isHome()).toBe(true)
+  })
+
+  it('survives session deletion events', () => {
+    store.openSession('local::a')
+    const tool = store.openToolTab('password')
+
+    store.handleSessionsDeleted(['local::a'])
+
+    expect(store.getSnapshot().tabs.map(tab => tab.id)).toContain(tool.tabId)
+  })
+
+  it('supports drag reordering alongside chat tabs', () => {
+    store.openSession('local::a')
+    const chatTabId = store.getSnapshot().activeTabId!
+    const tool = store.openToolTab('password')
+
+    store.moveTab(tool.tabId, chatTabId)
+    expect(store.getSnapshot().tabs[0].id).toBe(tool.tabId)
+  })
+
+  it('keeps the active chat tab instead of replacing it', () => {
+    store.openSession('local::a')
+    const chatTabId = store.getSnapshot().activeTabId!
+
+    const activation = store.openToolTab('password')
+
+    expect(activation.tabId).not.toBe(chatTabId)
+    expect(store.getSnapshot().tabs).toHaveLength(2)
+    // 关掉工具页要能回到原对话
+    expect(store.closeTab(activation.tabId)?.tabId).toBe(chatTabId)
+  })
+
+  it('persists and restores the tool tab', () => {
+    const map = new Map<string, string>()
+    const storage = {
+      getItem: (key: string) => map.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        map.set(key, value)
+      },
+    }
+    const first = new SessionTabsStore({ storage })
+    first.openToolTab('timestamp')
+    first.flushPersistence()
+
+    const restored = new SessionTabsStore({ storage })
+    const tab = restored.getActiveTab()
+    expect(tab?.kind).toBe('tool')
+    if (tab?.kind === 'tool') expect(tab.toolId).toBe('timestamp')
+
+    first.dispose()
+    restored.dispose()
   })
 })
