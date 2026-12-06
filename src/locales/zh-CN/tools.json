@@ -99,11 +99,10 @@
   },
   "format": {
     "title": "格式工具",
+    "auto": "自动",
     "description": "JSON / YAML / TOML 的格式化、校验与互转",
     "source": "源格式",
     "target": "目标格式",
-    "autoDetect": "自动识别",
-    "detected": "识别为 {{format}}",
     "options": "选项",
     "indent": "缩进",
     "indentSize": "{{size}} 空格",

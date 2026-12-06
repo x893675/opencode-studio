@@ -99,11 +99,10 @@
   },
   "format": {
     "title": "Format Tools",
+    "auto": "Auto",
     "description": "Format, validate and convert JSON / YAML / TOML",
     "source": "Source",
     "target": "Target",
-    "autoDetect": "Auto-detect",
-    "detected": "Detected {{format}}",
     "options": "Options",
     "indent": "Indent",
     "indentSize": "{{size}} spaces",

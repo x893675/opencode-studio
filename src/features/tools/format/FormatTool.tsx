@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '../../../components/ui'
 import { CheckIcon, DownloadIcon, TrashIcon } from '../../../components/Icons'
 import { saveData } from '../../../utils/downloadUtils'
-import { CopyAction, Segmented, Toggle, toolSelectClass } from '../shared/ToolControls'
+import { CopyAction, Segmented, Toggle } from '../shared/ToolControls'
 import { ToolFill } from '../shared/ToolLayout'
 import { readToolDraft, writeToolDraft } from '../toolPageStore'
 import { DATA_FORMATS, detectFormat, type DataFormat } from './lib/detect'
@@ -178,41 +178,7 @@ export function FormatTool() {
   return (
     <ToolFill>
       <div className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-border-200/40 px-4 py-2">
-        <select
-          value={draft.source}
-          aria-label={t('format.source')}
-          onChange={event => patch({ source: event.target.value as FormatDraft['source'] })}
-          className={toolSelectClass}
-        >
-          <option value="auto">{t('format.autoDetect')}</option>
-          {DATA_FORMATS.map(format => (
-            <option key={format} value={format}>
-              {t(formatKey(format))}
-            </option>
-          ))}
-        </select>
-        <span className="text-[length:var(--fs-xxs)] text-text-500" data-detected-format>
-          {t('format.detected', {
-            format: draft.source === 'auto' ? t(formatKey(detected)) : t(formatKey(sourceFormat)),
-          })}
-        </span>
-
-        <span className="text-text-500">→</span>
-        <select
-          value={draft.target}
-          aria-label={t('format.target')}
-          onChange={event => patch({ target: event.target.value as DataFormat })}
-          className={toolSelectClass}
-        >
-          {DATA_FORMATS.map(format => (
-            <option key={format} value={format}>
-              {t(formatKey(format))}
-            </option>
-          ))}
-        </select>
-
-        <span aria-hidden="true" className="mx-1 h-4 w-px bg-border-200/60" />
-
+        <span className="text-[length:var(--fs-xs)] text-text-500">{t('format.indent')}</span>
         <Segmented
           label={t('format.indent')}
           value={String(draft.indent)}
@@ -232,28 +198,48 @@ export function FormatTool() {
 
         <div className="flex-1" />
 
-        <Button size="sm" onClick={runConvert}>
-          {t('format.convert')}
-        </Button>
-        <Button variant="secondary" size="sm" onClick={runValidate}>
-          {t('format.validate')}
-        </Button>
-        <Button variant="ghost" size="sm" onClick={() => patch({ input: SAMPLE })}>
-          {t('format.sample')}
-        </Button>
-        <Button variant="ghost" size="sm" onClick={clear}>
-          <TrashIcon size={13} />
-          {t('common.clear')}
-        </Button>
+        {/* 动作按钮成组，窄容器里整体换到第二行，不留下孤零零的「转换」 */}
+        <div className="flex items-center gap-2">
+          <Button size="sm" onClick={runConvert}>
+            {t('format.convert')}
+          </Button>
+          <Button variant="secondary" size="sm" onClick={runValidate}>
+            {t('format.validate')}
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => patch({ input: SAMPLE })}>
+            {t('format.sample')}
+          </Button>
+          <Button variant="ghost" size="sm" onClick={clear}>
+            <TrashIcon size={13} />
+            {t('common.clear')}
+          </Button>
+        </div>
       </div>
 
       <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_minmax(0,1fr)] gap-3 overflow-y-auto px-4 py-3 @min-[680px]:grid-cols-2 @min-[680px]:grid-rows-1">
-        <section className="flex min-h-[140px] min-w-0 flex-col overflow-hidden rounded-xl border border-border-200/50 bg-bg-000/70 focus-within:border-accent-main-100/50">
-          <div className="flex h-8 shrink-0 items-center gap-2 border-b border-border-200/40 pl-3 pr-1.5">
-            <span className="text-[length:var(--fs-xs)] text-text-300">{t('format.input')}</span>
-            <span className="truncate font-mono text-[length:var(--fs-xxs)] text-text-500">
-              {t(formatKey(sourceFormat))}
-              {inputLines > 0 && ` · ${t('format.stats.lines', { value: inputLines })}`}
+        <section className="@container flex min-h-[140px] min-w-0 flex-col overflow-hidden rounded-xl border border-border-200/50 bg-bg-000/70 focus-within:border-accent-main-100/50">
+          <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border-200/40 pl-3 pr-1.5">
+            <span className="shrink-0 text-[length:var(--fs-xs)] text-text-300">{t('format.input')}</span>
+            <Segmented
+              label={t('format.source')}
+              value={draft.source}
+              onChange={next => patch({ source: next as FormatDraft['source'] })}
+              className="flex-nowrap"
+              options={[
+                { value: 'auto', label: t('format.auto') },
+                ...DATA_FORMATS.map(format => ({ value: format, label: t(formatKey(format)) })),
+              ]}
+            />
+            <span
+              data-detected-format
+              className="min-w-0 flex-1 truncate font-mono text-[length:var(--fs-xxs)] text-text-500 @max-[360px]:hidden"
+            >
+              {[
+                draft.source === 'auto' ? t(formatKey(detected)) : null,
+                inputLines > 0 ? t('format.stats.lines', { value: inputLines }) : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             </span>
           </div>
           <textarea
@@ -268,11 +254,15 @@ export function FormatTool() {
         </section>
 
         <section className="relative flex min-h-[140px] min-w-0 flex-col overflow-hidden rounded-xl border border-border-200/50 bg-bg-000/70">
-          <div className="flex h-8 shrink-0 items-center gap-2 border-b border-border-200/40 pl-3 pr-1">
-            <span className="text-[length:var(--fs-xs)] text-text-300">{t('format.output')}</span>
-            <span className="truncate font-mono text-[length:var(--fs-xxs)] text-text-500">
-              {t(formatKey(draft.target))}
-            </span>
+          <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border-200/40 pl-3 pr-1">
+            <span className="shrink-0 text-[length:var(--fs-xs)] text-text-300">{t('format.output')}</span>
+            <Segmented
+              label={t('format.target')}
+              value={draft.target}
+              onChange={next => patch({ target: next as DataFormat })}
+              className="flex-nowrap"
+              options={DATA_FORMATS.map(format => ({ value: format, label: t(formatKey(format)) }))}
+            />
             <div className="flex-1" />
             {output && (
               <>
@@ -297,7 +287,7 @@ export function FormatTool() {
             className={`${editorTextareaClass} bg-bg-200/20`}
           />
           {!output && (
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 top-8 flex items-center justify-center">
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 top-9 flex items-center justify-center">
               <span className="text-[length:var(--fs-xs)] text-text-500">{t('format.outputPlaceholder')}</span>
             </div>
           )}

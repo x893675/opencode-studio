@@ -88,17 +88,20 @@ export function Segmented<T extends string>({
   options,
   onChange,
   label,
+  className = '',
 }: {
   value: T
   options: Array<{ value: T; label: string; disabled?: boolean }>
   onChange: (next: T) => void
   label: string
+  /** 放进窄容器（如面板标题行）时用 flex-nowrap 压住换行 */
+  className?: string
 }) {
   return (
     <div
       role="radiogroup"
       aria-label={label}
-      className="inline-flex flex-wrap items-center gap-0.5 rounded-lg bg-bg-200/60 p-0.5"
+      className={`inline-flex flex-wrap items-center gap-0.5 rounded-lg bg-bg-200/60 p-0.5 ${className}`}
     >
       {options.map(option => {
         const active = option.value === value
