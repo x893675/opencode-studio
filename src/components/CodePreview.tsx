@@ -21,6 +21,8 @@ interface CodePreviewProps {
   /** 默认只读；false = 可编辑预览（需求三） */
   readOnly?: boolean
   onChange?: (value: string) => void
+  ariaLabel?: string
+  placeholder?: string
 }
 
 export function CodePreview({
@@ -36,6 +38,8 @@ export function CodePreview({
   targetRanges,
   readOnly = true,
   onChange,
+  ariaLabel,
+  placeholder,
 }: CodePreviewProps) {
   const { codeWordWrap, codeFontScale } = useSyncExternalStore(themeStore.subscribe, themeStore.getSnapshot)
   const resolvedWordWrap = wordWrap ?? codeWordWrap
@@ -69,6 +73,8 @@ export function CodePreview({
       targetRanges={targetRanges}
       readOnly={readOnly}
       onChange={onChange}
+      ariaLabel={ariaLabel}
+      placeholder={placeholder}
     />
   )
 }

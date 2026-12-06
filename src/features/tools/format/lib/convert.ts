@@ -1,22 +1,10 @@
 import { parse as parseToml, stringify as stringifyToml, TomlError } from 'smol-toml'
-import { locateJsonError } from './jsonLocate'
 import { parseAllDocuments, stringify as stringifyYaml } from 'yaml'
 import type { DataFormat } from './detect'
+import { DataFormatError } from './error'
+import { countJsoncFeatures, formatJsonc, parseJsonText } from './jsonc'
 
-/** 解析 / 序列化 / 转换失败：带格式与行列，供 UI 精确定位 */
-export class DataFormatError extends Error {
-  readonly format: DataFormat
-  readonly line?: number
-  readonly column?: number
-
-  constructor(format: DataFormat, message: string, line?: number, column?: number) {
-    super(message)
-    this.name = 'DataFormatError'
-    this.format = format
-    this.line = line
-    this.column = column
-  }
-}
+export { DataFormatError }
 
 export interface ConvertOptions {
   indent: number
@@ -32,36 +20,6 @@ export interface ConvertResult {
 }
 
 type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue }
-
-function lineColumnFromOffset(text: string, offset: number): { line: number; column: number } {
-  const head = text.slice(0, Math.max(0, offset))
-  const lines = head.split(/\r?\n/)
-  return { line: lines.length, column: lines[lines.length - 1].length + 1 }
-}
-
-function parseJson(text: string): unknown {
-  try {
-    return JSON.parse(text)
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
-    const lineColumn = message.match(/line (\d+) column (\d+)/i)
-    if (lineColumn) {
-      throw new DataFormatError('json', message, Number(lineColumn[1]), Number(lineColumn[2]))
-    }
-    const position = message.match(/position (\d+)/i)
-    if (position) {
-      const { line, column } = lineColumnFromOffset(text, Number(position[1]))
-      throw new DataFormatError('json', message, line, column)
-    }
-    // 新版 V8 不再给 position：用扫描器自己找第一个语法错误
-    const located = locateJsonError(text)
-    if (located) {
-      const { line, column } = lineColumnFromOffset(text, located.index)
-      throw new DataFormatError('json', located.message, line, column)
-    }
-    throw new DataFormatError('json', message)
-  }
-}
 
 function parseYaml(text: string): { value: unknown; notes: string[] } {
   const documents = parseAllDocuments(text, { prettyErrors: true, uniqueKeys: true })
@@ -207,7 +165,8 @@ export function parseData(format: DataFormat, text: string): { value: JsonValue;
 
   switch (format) {
     case 'json':
-      raw = parseJson(text)
+    case 'jsonc':
+      raw = parseJsonText(text, format)
       break
     case 'yaml': {
       const parsed = parseYaml(text)
@@ -230,13 +189,29 @@ export function convertData(
   text: string,
   options: ConvertOptions,
 ): ConvertResult {
+  // JSONC → JSONC 且不改结构（不压缩、不排序）时走「保留注释的重排」：
+  // 这是唯一能留下注释的路径，值不重新序列化，注释、尾逗号、键顺序原位不动
+  if (source === 'jsonc' && target === 'jsonc' && !options.minify && !options.sortKeys) {
+    parseJsonText(text, 'jsonc')
+    const stats = countJsoncFeatures(text)
+    const kept: string[] = stats.comments > 0 ? ['format.note.commentsKept'] : []
+    return { text: formatJsonc(text, options.indent), notes: kept }
+  }
+
   const { value, notes } = parseData(source, text)
+
+  if (source === 'jsonc') {
+    const stats = countJsoncFeatures(text)
+    if (stats.comments > 0 || stats.trailingCommas > 0) notes.push('format.note.jsoncDropped')
+  }
+  if (source === 'json' && target === 'jsonc') notes.push('format.note.jsoncSameAsJson')
 
   const serializedValue = options.sortKeys ? deepSortKeys(value) : value
 
   let output: string
   switch (target) {
     case 'json':
+    case 'jsonc':
       output = options.minify ? JSON.stringify(serializedValue) : JSON.stringify(serializedValue, null, options.indent)
       break
     case 'yaml':

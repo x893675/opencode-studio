@@ -1,28 +1,30 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { CodePreview } from '../../../components/CodePreview'
 import { Button } from '../../../components/ui'
 import { CheckIcon, DownloadIcon, TrashIcon } from '../../../components/Icons'
+import { MAX_HIGHLIGHT_CHARS } from '../../../hooks/useSyntaxHighlight'
 import { saveData } from '../../../utils/downloadUtils'
 import { CopyAction, Segmented, Toggle } from '../shared/ToolControls'
 import { ToolFill } from '../shared/ToolLayout'
 import { readToolDraft, writeToolDraft } from '../toolPageStore'
 import { DATA_FORMATS, detectFormat, type DataFormat } from './lib/detect'
 import { convertData, DataFormatError, parseData, type ConvertOptions } from './lib/convert'
+import { escapeJsonString, unescapeJsonString } from './lib/stringEscape'
 
 const MAX_INPUT_BYTES = 2 * 1024 * 1024
+/** 结果区截断：CM 能撑住，但复制/下载已经是完整内容，没必要把几 MB 全画出来 */
 const MAX_RENDER_CHARS = 200 * 1024
 const VALIDATE_DEBOUNCE_MS = 400
 
-const SAMPLE = JSON.stringify(
-  {
-    service: 'opencode-studio',
-    version: 3,
-    features: ['chat', 'tools'],
-    limits: { maxTabs: 24, timeoutSeconds: 30 },
-  },
-  null,
-  2,
-)
+/** 示例带注释：JSONC 是现在最常见的配置文件形态，顺手把注释保留路径演示出来 */
+const SAMPLE = `{
+  // 出现在所有请求头里的服务标识
+  "service": "opencode-studio",
+  "version": 3,
+  "features": ["chat", "tools"], // 关掉后入口仍然可见
+  "limits": { "maxTabs": 24, "timeoutSeconds": 30 }
+}`
 
 interface FormatDraft {
   input: string
@@ -44,12 +46,30 @@ const DEFAULT_DRAFT: FormatDraft = {
 
 type Status = { kind: 'idle' } | { kind: 'ok'; notes: string[] } | { kind: 'error'; error: DataFormatError }
 
+const LANGUAGE_BY_FORMAT: Record<DataFormat, string> = {
+  json: 'json',
+  jsonc: 'jsonc',
+  yaml: 'yaml',
+  toml: 'toml',
+}
+
+const EXTENSION_BY_FORMAT: Record<DataFormat, string> = {
+  json: 'json',
+  jsonc: 'jsonc',
+  yaml: 'yaml',
+  toml: 'toml',
+}
+
 function formatKey(format: DataFormat): string {
   return `format.formats.${format}`
 }
 
-const editorTextareaClass =
-  'min-h-0 w-full flex-1 resize-none bg-transparent p-3 font-mono text-[length:var(--fs-xs)] leading-relaxed text-text-100 outline-none placeholder:text-text-500'
+/** 转义 / 还原的结果没有固定格式，按内容猜一下高亮语言 */
+function guessLanguage(text: string): string {
+  const trimmed = text.trimStart()
+  if (trimmed.startsWith('{') || trimmed.startsWith('[')) return LANGUAGE_BY_FORMAT[detectFormat(text)]
+  return 'text'
+}
 
 export function FormatTool() {
   const { t } = useTranslation('tools')
@@ -62,14 +82,23 @@ export function FormatTool() {
     status: { kind: 'idle' },
   })
   const [output, setOutput] = useState('')
+  /** 结果的语种与下载扩展名由产出它的动作决定：转义/还原出来的是文本，不是格式文档 */
+  const [outputMeta, setOutputMeta] = useState<{ language: string; extension: string }>({
+    language: LANGUAGE_BY_FORMAT[DEFAULT_DRAFT.target],
+    extension: EXTENSION_BY_FORMAT[DEFAULT_DRAFT.target],
+  })
   const [outputNotes, setOutputNotes] = useState<string[]>([])
-  const inputRef = useRef<HTMLTextAreaElement>(null)
+  /** 点「定位」时把错误行交给编辑器，key 变化才会重新闪一次 */
+  const [locate, setLocate] = useState<{ line: number; key: number } | null>(null)
 
   const detected = useMemo(() => detectFormat(draft.input), [draft.input])
   const sourceFormat = draft.source === 'auto' ? detected : draft.source
   const tooLarge = draft.input.length > MAX_INPUT_BYTES
+  const highlightOff = draft.input.length > MAX_HIGHLIGHT_CHARS
 
   const patch = useCallback((next: Partial<FormatDraft>) => {
+    // 输入变了，上一次的错误定位就过期了
+    if (next.input !== undefined) setLocate(null)
     setDraft(previous => {
       const merged = { ...previous, ...next }
       writeToolDraft('format:draft', merged)
@@ -121,6 +150,7 @@ export function FormatTool() {
     try {
       const result = convertData(sourceFormat, draft.target, draft.input, options)
       setOutput(result.text)
+      setOutputMeta({ language: LANGUAGE_BY_FORMAT[draft.target], extension: EXTENSION_BY_FORMAT[draft.target] })
       setOutputNotes(result.notes)
       setDebounced({ signature, status: { kind: 'ok', notes: result.notes } })
     } catch (error) {
@@ -142,38 +172,45 @@ export function FormatTool() {
     }
   }, [draft.input, sourceFormat, signature])
 
+  /** 转义：不关心输入是不是合法 JSON，任何文本都能变成一个 JSON 字符串字面量 */
+  const runEscape = useCallback(() => {
+    if (!draft.input) return
+    setOutput(escapeJsonString(draft.input))
+    setOutputMeta({ language: 'json', extension: 'txt' })
+    setOutputNotes([])
+  }, [draft.input])
+
+  /** 还原：整段被转义的 JSON、带引号的字面量、裸转义串都能吃 */
+  const runUnescape = useCallback(() => {
+    if (!draft.input.trim()) return
+    try {
+      const result = unescapeJsonString(draft.input)
+      setOutput(result.text)
+      setOutputMeta({ language: guessLanguage(result.text), extension: 'txt' })
+      setOutputNotes(result.unknown > 0 ? ['format.note.unknownEscapes'] : [])
+    } catch (error) {
+      setOutput('')
+      setOutputNotes([])
+      setDebounced({ signature, status: { kind: 'error', error: toFormatError(error, 'json') } })
+    }
+  }, [draft.input, signature])
+
   const clear = useCallback(() => {
     patch({ input: '' })
     setOutput('')
     setOutputNotes([])
   }, [patch])
 
-  const focusLine = useCallback(
-    (line?: number) => {
-      const textarea = inputRef.current
-      if (!textarea || !line) return
-      const lines = draft.input.split('\n')
-      const clampLine = Math.max(0, Math.min(lines.length - 1, line - 1))
-      const start = lines.slice(0, clampLine).reduce((sum, item) => sum + item.length + 1, 0)
-      const end = start + lines[clampLine].length
-      textarea.focus()
-      textarea.setSelectionRange(start, end)
-      const lineHeight = Number.parseFloat(getComputedStyle(textarea).lineHeight) || 20
-      textarea.scrollTop = Math.max(0, clampLine * lineHeight - textarea.clientHeight / 3)
-    },
-    [draft.input],
-  )
-
   const download = useCallback(() => {
     if (!output) return
-    const extension = draft.target === 'json' ? 'json' : draft.target === 'yaml' ? 'yaml' : 'toml'
-    saveData(new TextEncoder().encode(output), `formatted.${extension}`, 'text/plain;charset=utf-8')
-  }, [draft.target, output])
+    saveData(new TextEncoder().encode(output), `formatted.${outputMeta.extension}`, 'text/plain;charset=utf-8')
+  }, [output, outputMeta.extension])
 
   const renderedOutput = output.length > MAX_RENDER_CHARS ? `${output.slice(0, MAX_RENDER_CHARS)}\n…` : output
   const truncated = output.length > MAX_RENDER_CHARS
   const inputLines = draft.input ? draft.input.split('\n').length : 0
   const notes = [...new Set(outputNotes)]
+  const sortLocked = draft.target === 'jsonc'
 
   return (
     <ToolFill>
@@ -188,24 +225,39 @@ export function FormatTool() {
             { value: '4', label: t('format.indentSize', { size: 4 }) },
           ]}
         />
-        <Toggle checked={draft.sortKeys} onChange={next => patch({ sortKeys: next })} label={t('format.sortKeys')} />
+        <span title={sortLocked ? t('format.sortKeysLocked') : undefined}>
+          <Toggle
+            checked={draft.sortKeys}
+            onChange={next => patch({ sortKeys: next })}
+            label={t('format.sortKeys')}
+            disabled={sortLocked}
+          />
+        </span>
         <Toggle
           checked={draft.minify}
           onChange={next => patch({ minify: next })}
           label={t('format.minify')}
-          disabled={draft.target !== 'json'}
+          disabled={draft.target !== 'json' && draft.target !== 'jsonc'}
         />
 
         <div className="flex-1" />
 
         {/* 动作按钮成组，窄容器里整体换到第二行，不留下孤零零的「转换」 */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" onClick={runConvert}>
             {t('format.convert')}
           </Button>
           <Button variant="secondary" size="sm" onClick={runValidate}>
             {t('format.validate')}
           </Button>
+          <span className="h-4 w-px bg-border-200/60" aria-hidden="true" />
+          <Button variant="ghost" size="sm" onClick={runEscape} title={t('format.escapeTitle')}>
+            {t('format.escape')}
+          </Button>
+          <Button variant="ghost" size="sm" onClick={runUnescape} title={t('format.unescapeTitle')}>
+            {t('format.unescape')}
+          </Button>
+          <span className="h-4 w-px bg-border-200/60" aria-hidden="true" />
           <Button variant="ghost" size="sm" onClick={() => patch({ input: SAMPLE })}>
             {t('format.sample')}
           </Button>
@@ -219,12 +271,14 @@ export function FormatTool() {
       <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_minmax(0,1fr)] gap-3 overflow-y-auto px-4 py-3 @min-[680px]:grid-cols-2 @min-[680px]:grid-rows-1">
         <section className="@container flex min-h-[140px] min-w-0 flex-col overflow-hidden rounded-xl border border-border-200/50 bg-bg-000/70 focus-within:border-accent-main-100/50">
           <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border-200/40 pl-3 pr-1.5">
-            <span className="shrink-0 text-[length:var(--fs-xs)] text-text-300">{t('format.input')}</span>
+            <span className="shrink-0 text-[length:var(--fs-xs)] text-text-300 @max-[420px]:hidden">
+              {t('format.input')}
+            </span>
             <Segmented
               label={t('format.source')}
               value={draft.source}
-              onChange={next => patch({ source: next as FormatDraft['source'] })}
-              className="flex-nowrap"
+              onChange={next => patch({ source: next })}
+              className="shrink-0 flex-nowrap"
               options={[
                 { value: 'auto', label: t('format.auto') },
                 ...DATA_FORMATS.map(format => ({ value: format, label: t(formatKey(format)) })),
@@ -242,61 +296,72 @@ export function FormatTool() {
                 .join(' · ')}
             </span>
           </div>
-          <textarea
-            ref={inputRef}
-            value={draft.input}
-            spellCheck={false}
-            aria-label={t('format.input')}
-            placeholder={t('format.inputPlaceholder')}
-            onChange={event => patch({ input: event.target.value })}
-            className={editorTextareaClass}
-          />
+          <div className="min-h-0 flex-1">
+            <CodePreview
+              code={draft.input}
+              language={LANGUAGE_BY_FORMAT[sourceFormat]}
+              readOnly={false}
+              wordWrap
+              ariaLabel={t('format.input')}
+              placeholder={t('format.inputPlaceholder')}
+              targetLine={locate?.line ?? null}
+              targetKey={locate ? String(locate.key) : 'none'}
+              onChange={next => patch({ input: next })}
+            />
+          </div>
         </section>
 
-        <section className="relative flex min-h-[140px] min-w-0 flex-col overflow-hidden rounded-xl border border-border-200/50 bg-bg-000/70">
+        <section className="@container flex min-h-[140px] min-w-0 flex-col overflow-hidden rounded-xl border border-border-200/50 bg-bg-000/70">
           <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border-200/40 pl-3 pr-1">
-            <span className="shrink-0 text-[length:var(--fs-xs)] text-text-300">{t('format.output')}</span>
+            <span className="shrink-0 text-[length:var(--fs-xs)] text-text-300 @max-[420px]:hidden">
+              {t('format.output')}
+            </span>
             <Segmented
               label={t('format.target')}
               value={draft.target}
-              onChange={next => patch({ target: next as DataFormat })}
-              className="flex-nowrap"
+              onChange={next =>
+                // JSONC 目标下排序键不成立（挪键会带走注释），顺手把开关复位
+                patch(next === 'jsonc' ? { target: next, sortKeys: false } : { target: next })
+              }
+              className="shrink-0 flex-nowrap"
               options={DATA_FORMATS.map(format => ({ value: format, label: t(formatKey(format)) }))}
             />
             <div className="flex-1" />
             {output && (
               <>
-                <CopyAction text={output} label={t('common.copy')} copiedLabel={t('common.copied')} />
+                <CopyAction
+                  text={output}
+                  label={t('common.copy')}
+                  copiedLabel={t('common.copied')}
+                  className="shrink-0 @max-[420px]:[&>span]:hidden"
+                />
                 <button
                   type="button"
                   onClick={download}
                   aria-label={t('common.download')}
                   title={t('common.download')}
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-text-400 transition-colors hover:bg-bg-200 hover:text-text-100"
+                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-text-400 transition-colors hover:bg-bg-200 hover:text-text-100"
                 >
                   <DownloadIcon size={13} />
                 </button>
               </>
             )}
           </div>
-          <textarea
-            readOnly
-            value={renderedOutput}
-            spellCheck={false}
-            aria-label={t('format.output')}
-            className={`${editorTextareaClass} bg-bg-200/20`}
-          />
-          {!output && (
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 top-9 flex items-center justify-center">
-              <span className="text-[length:var(--fs-xs)] text-text-500">{t('format.outputPlaceholder')}</span>
-            </div>
-          )}
+          <div className="min-h-0 flex-1">
+            <CodePreview
+              code={renderedOutput}
+              language={outputMeta.language}
+              wordWrap
+              ariaLabel={t('format.output')}
+              placeholder={t('format.outputPlaceholder')}
+            />
+          </div>
         </section>
       </div>
 
       <div className="shrink-0 border-t border-border-200/40 bg-bg-100/85 px-4 py-1.5 backdrop-blur">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <StatusLine status={status} onFocusLine={focusLine} />
+          <StatusLine status={status} onLocate={line => setLocate({ line, key: Date.now() })} />
           <div className="flex-1" />
           <span className="font-mono text-[length:var(--fs-xxs)] text-text-500">
             {t('format.stats.input', { lines: inputLines, chars: draft.input.length })}
@@ -311,13 +376,16 @@ export function FormatTool() {
             ))}
           </ul>
         )}
+        {highlightOff && (
+          <p className="mt-1 text-[length:var(--fs-xs)] text-text-500">{t('format.note.highlightOff')}</p>
+        )}
         {truncated && <p className="mt-1 text-[length:var(--fs-xs)] text-warning-100">{t('format.truncated')}</p>}
       </div>
     </ToolFill>
   )
 }
 
-function StatusLine({ status, onFocusLine }: { status: Status; onFocusLine: (line?: number) => void }) {
+function StatusLine({ status, onLocate }: { status: Status; onLocate: (line: number) => void }) {
   const { t } = useTranslation('tools')
   if (status.kind === 'idle') {
     return <span data-format-status className="text-[length:var(--fs-xs)] text-text-500" />
@@ -344,7 +412,7 @@ function StatusLine({ status, onFocusLine }: { status: Status; onFocusLine: (lin
       {error.line !== undefined && (
         <button
           type="button"
-          onClick={() => onFocusLine(error.line)}
+          onClick={() => onLocate(error.line as number)}
           className="rounded px-1.5 py-0.5 text-accent-main-100 hover:bg-bg-200"
         >
           {t('format.locate')}

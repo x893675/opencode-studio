@@ -100,27 +100,37 @@
   "format": {
     "title": "Format Tools",
     "auto": "Auto",
-    "description": "Format, validate and convert JSON / YAML / TOML",
+    "description": "Format, validate and convert JSON / JSONC / YAML / TOML",
     "source": "Source",
     "target": "Target",
     "options": "Options",
     "indent": "Indent",
     "indentSize": "{{size}} spaces",
     "sortKeys": "Sort keys",
+    "sortKeysLocked": "JSONC output keeps comments, so key order cannot be sorted",
     "minify": "Minify",
     "input": "Input",
-    "inputPlaceholder": "Paste JSON / YAML / TOML…",
+    "inputPlaceholder": "Paste JSON / JSONC / YAML / TOML…",
     "output": "Output",
     "outputPlaceholder": "Output appears here",
     "convert": "Convert",
     "validate": "Validate",
+    "escape": "Escape",
+    "escapeTitle": "Turn the input into a single-line JSON string literal",
+    "unescape": "Unescape",
+    "unescapeTitle": "Turn a JSON string literal back into plain text",
     "format": "Format",
     "sample": "Load sample",
     "truncated": "Output is very large; only the first 200 KB is shown. Copy and download still contain everything.",
     "locate": "Locate",
     "note": {
       "multiDocument": "The input has multiple YAML documents; only the first one was converted.",
-      "dateToString": "Date values were converted to ISO strings (JSON has no date type)."
+      "dateToString": "Date values were converted to ISO strings (JSON has no date type).",
+      "commentsKept": "Comments were kept; only the indentation changed.",
+      "jsoncDropped": "Comments and trailing commas cannot be carried into JSON / YAML / TOML output.",
+      "jsoncSameAsJson": "The input has no comments, so the JSONC output matches JSON.",
+      "unknownEscapes": "Some escape sequences were not recognized and were left as-is.",
+      "highlightOff": "Input is over 160 KB, so syntax highlighting is off (editing and converting still work)."
     },
     "status": {
       "valid": "Valid",
@@ -132,7 +142,8 @@
     "formats": {
       "json": "JSON",
       "yaml": "YAML",
-      "toml": "TOML"
+      "toml": "TOML",
+      "jsonc": "JSONC"
     },
     "stats": {
       "lines": "{{value}} lines",

@@ -100,27 +100,37 @@
   "format": {
     "title": "格式工具",
     "auto": "自动",
-    "description": "JSON / YAML / TOML 的格式化、校验与互转",
+    "description": "JSON / JSONC / YAML / TOML 的格式化、校验与互转",
     "source": "源格式",
     "target": "目标格式",
     "options": "选项",
     "indent": "缩进",
     "indentSize": "{{size}} 空格",
     "sortKeys": "按键名排序",
+    "sortKeysLocked": "JSONC 目标会保留注释，无法按键名排序",
     "minify": "压缩",
     "input": "输入",
-    "inputPlaceholder": "粘贴 JSON / YAML / TOML…",
+    "inputPlaceholder": "粘贴 JSON / JSONC / YAML / TOML…",
     "output": "结果",
     "outputPlaceholder": "结果会显示在这里",
     "convert": "转换",
     "validate": "校验",
+    "escape": "转义",
+    "escapeTitle": "把输入变成一行 JSON 字符串字面量",
+    "unescape": "还原",
+    "unescapeTitle": "把 JSON 字符串字面量还原成原文",
     "format": "格式化",
     "sample": "载入示例",
     "truncated": "结果过大，仅显示前 200 KB；复制和下载仍是完整内容。",
     "locate": "定位",
     "note": {
       "multiDocument": "输入包含多份 YAML 文档，只转换了第一份。",
-      "dateToString": "时间值已转换为 ISO 字符串（YAML / TOML 的日期类型在 JSON 中没有对应表示）。"
+      "dateToString": "时间值已转换为 ISO 字符串（YAML / TOML 的日期类型在 JSON 中没有对应表示）。",
+      "commentsKept": "已保留输入中的注释，只统一了缩进。",
+      "jsoncDropped": "输入里的注释和尾逗号无法保留到 JSON / YAML / TOML 输出中。",
+      "jsoncSameAsJson": "输入没有注释，JSONC 输出与 JSON 相同。",
+      "unknownEscapes": "有无法识别的转义序列，已原样保留。",
+      "highlightOff": "输入超过 160 KB，已关闭语法高亮（编辑与转换不受影响）。"
     },
     "status": {
       "valid": "格式有效",
@@ -132,7 +142,8 @@
     "formats": {
       "json": "JSON",
       "yaml": "YAML",
-      "toml": "TOML"
+      "toml": "TOML",
+      "jsonc": "JSONC"
     },
     "stats": {
       "lines": "{{value}} 行",

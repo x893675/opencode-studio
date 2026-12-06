@@ -213,6 +213,7 @@ function readonlyCodeMirrorTheme(lineHeight: number, maxHeight: number | undefin
     '.cm-content': { margin: '0', padding: '0', caretColor: 'hsl(var(--accent-main-100))', ...(fillContainer ? { minHeight: '100%' } : {}) },
     '.cm-cursor': { borderLeftColor: 'hsl(var(--accent-main-100))', borderLeftWidth: '2px' },
     '.cm-line': { padding: '0 1rem 0 0', minHeight: `${lineHeight}px` },
+    '.cm-placeholder': { color: 'hsl(var(--text-500))', fontStyle: 'normal' },
     '.cm-gutters': {
       backgroundColor: 'hsl(var(--bg-100))',
       color: 'hsl(var(--text-400))',

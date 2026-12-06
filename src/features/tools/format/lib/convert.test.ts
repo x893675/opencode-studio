@@ -116,3 +116,61 @@ describe('cross-format guards', () => {
     expect(() => convertData('yaml', 'toml', 'a: null\n', options)).toThrow(/null/)
   })
 })
+
+describe('JSONC', () => {
+  const annotated = '{\n  // keep me\n  "a": 1,\n}'
+
+  it('keeps comments and trailing commas when the target is jsonc too', () => {
+    const result = convertData('jsonc', 'jsonc', annotated, { ...options, indent: 4 })
+    expect(result.text).toBe('{\n    // keep me\n    "a": 1,\n}')
+    expect(result.notes).toContain('format.note.commentsKept')
+  })
+
+  it('drops comments when converting to strict json and says so', () => {
+    const result = convertData('jsonc', 'json', annotated, options)
+    expect(JSON.parse(result.text)).toEqual({ a: 1 })
+    expect(result.notes).toContain('format.note.jsoncDropped')
+  })
+
+  it('drops comments when converting to yaml', () => {
+    const result = convertData('jsonc', 'yaml', annotated, options)
+    expect(result.text).toContain('a: 1')
+    expect(result.notes).toContain('format.note.jsoncDropped')
+  })
+
+  it('minifies jsonc into plain json', () => {
+    const result = convertData('jsonc', 'jsonc', annotated, { ...options, minify: true })
+    expect(result.text).toBe('{"a":1}')
+    expect(result.notes).toContain('format.note.jsoncDropped')
+  })
+
+  it('notes that a comment-free input makes jsonc output identical to json', () => {
+    const result = convertData('json', 'jsonc', '{"a":1}', options)
+    expect(result.text).toBe(convertData('json', 'json', '{"a":1}', options).text)
+    expect(result.notes).toContain('format.note.jsoncSameAsJson')
+  })
+
+  it('rejects comments when the source is strict json', () => {
+    try {
+      parseData('json', annotated)
+      throw new Error('expected failure')
+    } catch (error) {
+      expect(error).toBeInstanceOf(DataFormatError)
+      const failure = error as DataFormatError
+      expect(failure.message).toContain('JSONC')
+      expect(failure.line).toBe(2)
+    }
+  })
+
+  it('counts block comments and comma-before-close as jsonc features', () => {
+    const text = '{\n  /* a */ "x": 1,\n  "y": [1,2,],\n}'
+    const result = convertData('jsonc', 'json', text, options)
+    expect(result.notes).toContain('format.note.jsoncDropped')
+  })
+
+  it('does not treat a url inside a string as a comment', () => {
+    const result = convertData('jsonc', 'jsonc', '{"u":"https://a.b//c"}', options)
+    expect(result.text).toBe('{\n  "u": "https://a.b//c"\n}')
+    expect(result.notes).not.toContain('format.note.commentsKept')
+  })
+})
