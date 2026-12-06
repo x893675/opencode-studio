@@ -5,7 +5,7 @@ import type { ApiFormInfo, FormAnswer } from '../../api'
 import { FormFieldInput, useFormState } from './formFields'
 import { usePresence } from '../../hooks'
 import { useChatViewport } from './chatViewport'
-import { keybindingStore } from '../../store/keybindingStore'
+import { keybindingStore, matchesKeybinding } from '../../store/keybindingStore'
 
 interface QuestionDialogProps {
   form: ApiFormInfo
@@ -50,7 +50,8 @@ export function QuestionDialog({
         onCancel(form.id)
         return
       }
-      if (keybindingStore.matchesAction('sendMessage', e.nativeEvent)) {
+      const sendKey = keybindingStore.getKey('sendMessage')
+      if (sendKey && matchesKeybinding(e.nativeEvent, sendKey)) {
         e.preventDefault()
         if (state.canSubmit && !isReplying) {
           handleSubmit()

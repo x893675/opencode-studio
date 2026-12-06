@@ -73,8 +73,6 @@ export interface KeybindingDefinition {
   allowInInput?: boolean
   /** 这些浮层打开时不生效 */
   blockedBy?: KeybindingBlockContext[]
-  /** 额外的等价写法（用户没改绑时才生效），用于兼容历史默认键 */
-  aliases?: string[]
   /** Web 端是否注册（默认 false：浏览器端只留命令面板） */
   webEnabled?: boolean
 }
@@ -176,8 +174,6 @@ const KEYBINDING_DEFINITIONS: KeybindingDefinition[] = [
     category: 'message',
     scope: 'global',
     key: 'Leader+Enter',
-    // 改造前是 Ctrl+Enter（三平台一致），保留成等价键避免老用户按不出来
-    aliases: ['Ctrl+Enter'],
     allowInInput: true,
     blockedBy: ['dialog'],
   },
@@ -746,19 +742,6 @@ export class KeybindingStore {
       return normalizeKeybindingString(this.currentKey(item.action, platform), platform) === normalized
     })
     return definition?.action ?? null
-  }
-
-  /**
-   * 某个动作是否由这个事件触发（含历史别名）。
-   * 组件内自行消费的快捷键（发送消息、保存）走这里，避免在调用点重复拼匹配逻辑。
-   */
-  matchesAction(action: KeybindingAction, event: KeyboardEvent, platform: Platform = this.platform): boolean {
-    const key = this.currentKey(action, platform)
-    if (key && matchesKeybinding(event, key, platform)) return true
-    // 用户显式改绑后不再回退到别名，避免「改完还生效」的困惑
-    if (this.isModified(action, platform)) return false
-    const aliases = DEFINITION_BY_ACTION.get(action)?.aliases ?? []
-    return aliases.some(alias => matchesKeybinding(event, alias, platform))
   }
 
   findMatchingAction(

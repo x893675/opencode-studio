@@ -13,7 +13,7 @@ import { memo, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ApiFormInfo, FormAnswer } from '../../api'
 import { FormFieldInput, useFormState } from './formFields'
-import { keybindingStore } from '../../store/keybindingStore'
+import { keybindingStore, matchesKeybinding } from '../../store/keybindingStore'
 
 interface InlineQuestionProps {
   form: ApiFormInfo
@@ -43,7 +43,8 @@ export const InlineQuestion = memo(function InlineQuestion({
         onCancel(form.id)
         return
       }
-      if (keybindingStore.matchesAction('sendMessage', e.nativeEvent)) {
+      const sendKey = keybindingStore.getKey('sendMessage')
+      if (sendKey && matchesKeybinding(e.nativeEvent, sendKey)) {
         e.preventDefault()
         if (state.canSubmit && !isReplying) {
           handleSubmit()

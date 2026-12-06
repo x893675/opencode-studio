@@ -97,8 +97,8 @@ vi.mock('../../store/messageStoreHooks', () => ({
 vi.mock('../../store/keybindingStore', () => ({
   keybindingStore: {
     getKey: (action: string) => (action === 'sendMessage' ? 'Enter' : null),
-    matchesAction: (action: string, event: KeyboardEvent) => action === 'sendMessage' && event.key === 'Enter',
   },
+  matchesKeybinding: (event: KeyboardEvent, key: string) => key === 'Enter' && event.key === 'Enter',
 }))
 
 describe('InputBox slash command selection', () => {
