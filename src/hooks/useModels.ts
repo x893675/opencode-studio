@@ -27,8 +27,18 @@ const _fetchPromises = new Map<string, Promise<void> | null>()
 const _fetchGenerations = new Map<string, number>()
 const _listeners = new Set<Listener>()
 
+// 未拉取过的服务器共用一个空态常量：useSyncExternalStore 的 getSnapshot
+// 每次返回新对象会被 React 判成「快照一直在变」，轻则告警重则无限重渲染。
+const EMPTY_MODELS_STATE: ModelsState = {
+  models: [],
+  providers: [],
+  isLoading: true,
+  error: null,
+  fetchedOnce: false,
+}
+
 function _getState(serverId: string): ModelsState {
-  return _states.get(serverId) ?? { models: [], providers: [], isLoading: true, error: null, fetchedOnce: false }
+  return _states.get(serverId) ?? EMPTY_MODELS_STATE
 }
 
 function _notify() {
