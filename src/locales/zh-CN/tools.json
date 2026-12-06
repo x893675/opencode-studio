@@ -73,18 +73,20 @@
       "passphraseHint": "填写后用 bcrypt + AES-256-CTR 加密私钥",
       "passphrasePlaceholder": "留空则不加密",
       "generate": "生成密钥对",
-      "downloadPrivate": "下载私钥",
-      "downloadPublic": "下载公钥",
       "fingerprint": "指纹",
       "publicKey": "公钥",
       "privateKey": "私钥",
       "unencrypted": "未加密",
-      "permissionHint": "私钥文件请立即执行 chmod 600 并妥善保管；丢失口令无法恢复。",
+      "permissionHint": "私钥在压缩包里以 0600 权限打包；如果单独另存，请执行 chmod 600。丢失口令无法恢复。",
       "error": {
         "insecureContext": "当前环境不支持 RSA 生成（需要 HTTPS 或 localhost）",
         "failed": "密钥生成失败，请重试或更换算法"
       },
-      "empty": "生成后在这里显示指纹、公钥与私钥。"
+      "empty": "生成后在这里显示指纹、公钥与私钥。",
+      "commentPlaceholder": "可选，例如 you@example.com",
+      "downloadPair": "下载密钥对",
+      "copyBase64": "复制 base64",
+      "copyBase64Hint": "把私钥文件内容编码成单行 base64，可用 base64 -d 还原"
     },
     "modeLabel": "功能",
     "modes": {

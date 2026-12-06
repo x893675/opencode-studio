@@ -25,6 +25,8 @@ import {
   type PasswordOptions,
 } from './lib/password'
 import { buildOpenSshPrivateKey, type OpenSshPrivateKey } from './lib/ssh'
+import { bytesToBase64 } from './lib/encoding'
+import { createZip } from './lib/zip'
 import {
   defaultComment,
   defaultPrivateKeyFileName,
@@ -395,9 +397,18 @@ function SshPanel() {
     }
   }, [algorithm, comment, passphrase, t])
 
-  const download = useCallback((content: string, name: string) => {
-    saveData(new TextEncoder().encode(content), name, 'text/plain;charset=utf-8')
-  }, [])
+  const privateKeyBase64 = useMemo(() => (result ? bytesToBase64(new TextEncoder().encode(result.text)) : ''), [result])
+
+  /** 私钥 + 公钥打成一个 zip：私钥以 0600 打包，解压即可用 */
+  const downloadPair = useCallback(() => {
+    if (!result) return
+    const encoder = new TextEncoder()
+    const zip = createZip([
+      { name: fileName, data: encoder.encode(result.text), mode: 0o600 },
+      { name: `${fileName}.pub`, data: encoder.encode(`${result.publicKeyLine}\n`), mode: 0o644 },
+    ])
+    saveData(zip, `${fileName}.zip`, 'application/zip')
+  }, [fileName, result])
 
   // 换算法后旧结果不再对应新算法，直接清掉避免误下载
   useEffect(() => {
@@ -405,16 +416,10 @@ function SshPanel() {
   }, [algorithm])
 
   const downloads = result && (
-    <>
-      <Button variant="ghost" size="sm" onClick={() => download(result.text, fileName)}>
-        <DownloadIcon size={13} />
-        {t('password.ssh.downloadPrivate')}
-      </Button>
-      <Button variant="ghost" size="sm" onClick={() => download(`${result.publicKeyLine}\n`, `${fileName}.pub`)}>
-        <DownloadIcon size={13} />
-        {t('password.ssh.downloadPublic')}
-      </Button>
-    </>
+    <Button variant="ghost" size="sm" onClick={downloadPair}>
+      <DownloadIcon size={13} />
+      {t('password.ssh.downloadPair')}
+    </Button>
   )
 
   return (
@@ -445,6 +450,7 @@ function SshPanel() {
             value={comment}
             aria-label={t('password.ssh.comment')}
             onChange={event => setComment(event.target.value)}
+            placeholder={t('password.ssh.commentPlaceholder')}
             className={`${toolInputClass} w-full`}
           />
         </ToolRow>
@@ -514,6 +520,12 @@ function SshPanel() {
                       {revealPrivate ? t('common.hide') : t('common.show')}
                     </button>
                     <CopyAction text={result.text} label={t('common.copy')} copiedLabel={t('common.copied')} />
+                    <CopyAction
+                      text={privateKeyBase64}
+                      label={t('password.ssh.copyBase64')}
+                      copiedLabel={t('common.copied')}
+                      title={t('password.ssh.copyBase64Hint')}
+                    />
                   </>
                 }
               >

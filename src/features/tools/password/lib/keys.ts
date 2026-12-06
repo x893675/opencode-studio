@@ -23,8 +23,9 @@ export function sshAlgorithmUsesWebCrypto(algorithm: SshKeyAlgorithm): boolean {
   return algorithm.startsWith('rsa-')
 }
 
+/** 默认不填注释：OpenSSH 允许没有注释，用户需要时自己输入 */
 export function defaultComment(): string {
-  return 'opencode-studio'
+  return ''
 }
 
 export function defaultPrivateKeyFileName(algorithm: SshKeyAlgorithm): string {

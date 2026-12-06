@@ -73,18 +73,20 @@
       "passphraseHint": "Encrypts the private key with bcrypt + AES-256-CTR",
       "passphrasePlaceholder": "Leave empty for an unencrypted key",
       "generate": "Generate key pair",
-      "downloadPrivate": "Download private key",
-      "downloadPublic": "Download public key",
       "fingerprint": "Fingerprint",
       "publicKey": "Public key",
       "privateKey": "Private key",
       "unencrypted": "unencrypted",
-      "permissionHint": "Run chmod 600 on the downloaded private key and keep it safe; a lost passphrase cannot be recovered.",
+      "permissionHint": "The private key is packaged with mode 0600; if you save it separately, run chmod 600. A lost passphrase cannot be recovered.",
       "error": {
         "insecureContext": "RSA generation is unavailable here (HTTPS or localhost required)",
         "failed": "Key generation failed — retry or pick another algorithm"
       },
-      "empty": "The fingerprint, public key and private key will appear here."
+      "empty": "The fingerprint, public key and private key will appear here.",
+      "commentPlaceholder": "Optional, e.g. you@example.com",
+      "downloadPair": "Download key pair",
+      "copyBase64": "Copy base64",
+      "copyBase64Hint": "Encodes the private key file as a single base64 line; restore it with base64 -d."
     },
     "modeLabel": "Mode",
     "modes": {

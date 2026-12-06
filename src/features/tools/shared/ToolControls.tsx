@@ -7,11 +7,13 @@ export function CopyAction({
   text,
   label,
   copiedLabel,
+  title,
   className = '',
 }: {
   text: string | (() => string)
   label: string
   copiedLabel: string
+  title?: string
   className?: string
 }) {
   const [copied, setCopied] = useState(false)
@@ -40,7 +42,8 @@ export function CopyAction({
       type="button"
       onClick={handleClick}
       data-tool-copy
-      className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[length:var(--fs-xs)] transition-colors ${
+      title={title}
+      className={`inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-[length:var(--fs-xs)] transition-colors ${
         copied ? 'text-success-100' : 'text-text-400 hover:bg-bg-200 hover:text-text-100'
       } ${className}`}
     >
