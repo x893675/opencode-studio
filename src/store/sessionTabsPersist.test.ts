@@ -16,10 +16,7 @@ function chatTabOf(tab: PersistedTab | undefined): PersistedChatTab {
 
 describe('sessionTabsPersist', () => {
   it('round-trips tabs and the active index', () => {
-    const raw = serializeSessionTabs(
-      [{ kind: 'chat', layout, context: { serverId: 'local', directory: '/repo' } }],
-      0,
-    )
+    const raw = serializeSessionTabs([{ kind: 'chat', layout, context: { serverId: 'local', directory: '/repo' } }], 0)
     const parsed = parsePersistedSessionTabs(raw)
 
     expect(parsed?.activeIndex).toBe(0)
@@ -181,7 +178,9 @@ describe('sessionTabsPersist tool tabs', () => {
 
   it('rejects unknown versions', () => {
     expect(
-      parsePersistedSessionTabs(JSON.stringify({ version: 99, activeIndex: 0, tabs: [{ kind: 'tool', toolId: 'format' }] })),
+      parsePersistedSessionTabs(
+        JSON.stringify({ version: 99, activeIndex: 0, tabs: [{ kind: 'tool', toolId: 'format' }] }),
+      ),
     ).toBeNull()
   })
 })

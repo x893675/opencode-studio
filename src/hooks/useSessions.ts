@@ -58,11 +58,7 @@ export function useSessions(options: UseSessionsOptions = {}): UseSessionsResult
   // 标准化 directory 路径 (移除末尾斜杠，统一正斜杠)
   const normalizedDirectory = directory ? directory.replace(/\\/g, '/').replace(/\/$/, '') : undefined
   // 固定服务器直接用；没传时跟随活动服务器（切服务器要换索引）
-  const activeServerId = useSyncExternalStore(
-    subscribeServerStore,
-    getActiveServerId,
-    getActiveServerId,
-  )
+  const activeServerId = useSyncExternalStore(subscribeServerStore, getActiveServerId, getActiveServerId)
   const serverKey = serverId ?? activeServerId
 
   const snapshot = useSyncExternalStore(

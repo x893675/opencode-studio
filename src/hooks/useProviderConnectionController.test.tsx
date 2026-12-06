@@ -48,9 +48,7 @@ function integration(methods: IntegrationInfo['methods']): IntegrationInfo {
 function render(provider = 'anthropic', onComplete = vi.fn()) {
   return {
     onComplete,
-    ...renderHook(() =>
-      useProviderConnectionController({ provider, onComplete }),
-    ),
+    ...renderHook(() => useProviderConnectionController({ provider, onComplete })),
   }
 }
 
@@ -67,10 +65,7 @@ describe('useProviderConnectionController（官方 controller.ts 同款状态机
 
   it('methods 过滤 key/oauth；无方法时退化为单个 API key 方法', async () => {
     getIntegrationMock.mockResolvedValue(
-      integration([
-        { type: 'env', label: 'env' } as never,
-        { type: 'oauth', id: 'oauth', label: 'Sign in' } as never,
-      ]),
+      integration([{ type: 'env', label: 'env' } as never, { type: 'oauth', id: 'oauth', label: 'Sign in' } as never]),
     )
     const { result } = render()
     await waitFor(() => expect(result.current.loading).toBe(false))
@@ -131,7 +126,13 @@ describe('useProviderConnectionController（官方 controller.ts 同款状态机
         timeout: 3000,
       })
     } catch (error) {
-      console.log('[trace] waitFor failed:', `state=${String(result.current.state)}`, `error=${JSON.stringify(result.current.error)}`, `connect=${oauthConnectMock.mock.calls.length}`, `status=${oauthStatusMock.mock.calls.length}`)
+      console.log(
+        '[trace] waitFor failed:',
+        `state=${String(result.current.state)}`,
+        `error=${JSON.stringify(result.current.error)}`,
+        `connect=${oauthConnectMock.mock.calls.length}`,
+        `status=${oauthStatusMock.mock.calls.length}`,
+      )
       throw error
     }
   })

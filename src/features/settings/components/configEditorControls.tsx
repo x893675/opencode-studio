@@ -54,7 +54,17 @@ export function TextField({
   )
 }
 
-export function TextArea({ value, onChange, placeholder, rows = 4 }: { value: unknown; onChange: (value: string) => void; placeholder?: string; rows?: number }) {
+export function TextArea({
+  value,
+  onChange,
+  placeholder,
+  rows = 4,
+}: {
+  value: unknown
+  onChange: (value: string) => void
+  placeholder?: string
+  rows?: number
+}) {
   return (
     <textarea
       value={value === undefined || value === null ? '' : String(value)}
@@ -142,10 +152,18 @@ export function NumberField({
       />
       {focused && draft.trim() === '' && external !== '' && (
         <div className="text-[length:var(--fs-xs)] text-text-400">
-          {tx('Empty input will not remove a saved value; enter a new number or Reset before saving.', '留空不会删除已保存值；请输入新数字，或保存前 Reset。', lang)}
+          {tx(
+            'Empty input will not remove a saved value; enter a new number or Reset before saving.',
+            '留空不会删除已保存值；请输入新数字，或保存前 Reset。',
+            lang,
+          )}
         </div>
       )}
-      {invalid && <div className="text-[length:var(--fs-xs)] text-error-100">{tx('Must be a valid number.', '必须是有效数字。', lang)}</div>}
+      {invalid && (
+        <div className="text-[length:var(--fs-xs)] text-error-100">
+          {tx('Must be a valid number.', '必须是有效数字。', lang)}
+        </div>
+      )}
     </div>
   )
 }
@@ -242,7 +260,11 @@ export function IntegerField({
       />
       {focused && raw === '' && external !== '' && (
         <div className="text-[length:var(--fs-xs)] text-text-400">
-          {tx('Empty input will not remove a saved value; enter a new integer or Reset before saving.', '留空不会删除已保存值；请输入新整数，或保存前 Reset。', lang)}
+          {tx(
+            'Empty input will not remove a saved value; enter a new integer or Reset before saving.',
+            '留空不会删除已保存值；请输入新整数，或保存前 Reset。',
+            lang,
+          )}
         </div>
       )}
       {invalid && (
@@ -270,7 +292,13 @@ export function BoolField({ value, onChange }: { value: unknown; onChange: (valu
   )
 }
 
-export function NumberOrFalseField({ value, onChange }: { value: unknown; onChange: (value: number | false | undefined) => void }) {
+export function NumberOrFalseField({
+  value,
+  onChange,
+}: {
+  value: unknown
+  onChange: (value: number | false | undefined) => void
+}) {
   const mode = value === false ? 'false' : 'number'
   return (
     <div className="grid gap-2 sm:grid-cols-[140px_minmax(0,1fr)]">
@@ -428,7 +456,9 @@ export function Select({
             style={pos}
           >
             {filtered.length === 0 && (
-              <div className="px-3 py-2.5 text-[length:var(--fs-xs)] text-text-400">{tx('No matches', '无匹配项', lang)}</div>
+              <div className="px-3 py-2.5 text-[length:var(--fs-xs)] text-text-400">
+                {tx('No matches', '无匹配项', lang)}
+              </div>
             )}
             {filtered.map(option => (
               <button
@@ -442,14 +472,16 @@ export function Select({
                   setOpen(false)
                 }}
                 className={`flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-[length:var(--fs-sm)] transition-colors disabled:opacity-40 ${
-                  option.value === current
-                    ? 'bg-bg-200 text-text-100'
-                    : 'text-text-100 hover:bg-bg-100'
+                  option.value === current ? 'bg-bg-200 text-text-100' : 'text-text-100 hover:bg-bg-100'
                 }`}
               >
                 <span className="min-w-0">
                   <span className="block truncate">{option.label}</span>
-                  {option.hint && <span className="mt-0.5 block truncate text-[length:var(--fs-xs)] text-text-400">{option.hint}</span>}
+                  {option.hint && (
+                    <span className="mt-0.5 block truncate text-[length:var(--fs-xs)] text-text-400">
+                      {option.hint}
+                    </span>
+                  )}
                 </span>
                 {option.value === current && <CheckIcon size={14} className="shrink-0 text-text-200" />}
               </button>
@@ -476,7 +508,13 @@ export function StringListField({
   if (Array.isArray(value) && value.some(item => typeof item !== 'string')) {
     return (
       <div className="space-y-2">
-        <div className="text-[length:var(--fs-xs)] text-warning-100">{tx('This field contains non-string items. Repair the JSON array before saving.', '该字段包含非字符串项，请在保存前修复 JSON 数组。', lang)}</div>
+        <div className="text-[length:var(--fs-xs)] text-warning-100">
+          {tx(
+            'This field contains non-string items. Repair the JSON array before saving.',
+            '该字段包含非字符串项，请在保存前修复 JSON 数组。',
+            lang,
+          )}
+        </div>
         <JsonStructuredEditor value={value} type="array" onChange={next => onChange(next as string[])} />
       </div>
     )
@@ -546,7 +584,15 @@ function emptyJsonValue(type: JsonValueType): unknown {
   }
 }
 
-export function JsonStructuredEditor({ value, type, onChange }: { value: unknown; type: 'object' | 'array'; onChange: (value: unknown) => void }) {
+export function JsonStructuredEditor({
+  value,
+  type,
+  onChange,
+}: {
+  value: unknown
+  type: 'object' | 'array'
+  onChange: (value: unknown) => void
+}) {
   const lang = useLang()
   const reportDraftError = useContext(JsonDraftErrorContext)
   const draftID = useRef<string | undefined>(undefined)
@@ -616,7 +662,15 @@ export function JsonStructuredEditor({ value, type, onChange }: { value: unknown
   )
 }
 
-function JsonValueEditor({ value, onChange, placeholder }: { value: unknown; onChange: (value: unknown) => void; placeholder?: string }) {
+function JsonValueEditor({
+  value,
+  onChange,
+  placeholder,
+}: {
+  value: unknown
+  onChange: (value: unknown) => void
+  placeholder?: string
+}) {
   const type = jsonValueType(value)
   switch (type) {
     case 'number':
@@ -669,7 +723,11 @@ export function KeyValueField({
                 {key}
               </div>
               <div className="w-full sm:w-40">
-                <Select value={type} options={typeOptions} onChange={next => onChange({ ...record, [key]: emptyJsonValue(next as JsonValueType) })} />
+                <Select
+                  value={type}
+                  options={typeOptions}
+                  onChange={next => onChange({ ...record, [key]: emptyJsonValue(next as JsonValueType) })}
+                />
               </div>
               <button
                 type="button"
@@ -684,7 +742,11 @@ export function KeyValueField({
                 <TrashIcon size={14} />
               </button>
             </div>
-            <JsonValueEditor value={item} onChange={next => onChange({ ...record, [key]: next })} placeholder={valuePlaceholder} />
+            <JsonValueEditor
+              value={item}
+              onChange={next => onChange({ ...record, [key]: next })}
+              placeholder={valuePlaceholder}
+            />
           </div>
         )
       })}
@@ -736,7 +798,13 @@ export function StringMapField({
   if (isRecord(value) && Object.values(value).some(item => typeof item !== 'string')) {
     return (
       <div className="space-y-2">
-        <div className="text-[length:var(--fs-xs)] text-warning-100">{tx('This map contains non-string values. Repair the JSON object before saving.', '该 map 包含非字符串值，请在保存前修复 JSON 对象。', lang)}</div>
+        <div className="text-[length:var(--fs-xs)] text-warning-100">
+          {tx(
+            'This map contains non-string values. Repair the JSON object before saving.',
+            '该 map 包含非字符串值，请在保存前修复 JSON 对象。',
+            lang,
+          )}
+        </div>
         <JsonStructuredEditor value={value} type="object" onChange={next => onChange(next as Record<string, string>)} />
       </div>
     )
@@ -763,8 +831,15 @@ export function StringMapField({
           <div title={key} className={`${fieldClass} flex min-w-0 items-center truncate font-mono text-text-200`}>
             {key}
           </div>
-          <span aria-hidden="true" className="text-center font-mono text-[length:var(--fs-sm)] text-text-400">=</span>
-          <TextField value={item} onChange={next => onChange({ ...record, [key]: next })} placeholder={valuePlaceholder ?? tx('value', '值', lang)} mono />
+          <span aria-hidden="true" className="text-center font-mono text-[length:var(--fs-sm)] text-text-400">
+            =
+          </span>
+          <TextField
+            value={item}
+            onChange={next => onChange({ ...record, [key]: next })}
+            placeholder={valuePlaceholder ?? tx('value', '值', lang)}
+            mono
+          />
           <button
             type="button"
             aria-label={tx(`Remove key ${key}`, `删除键 ${key}`, lang)}
@@ -794,7 +869,9 @@ export function StringMapField({
           placeholder={keyPlaceholder ?? tx('new key', '新键名', lang)}
           className={`${fieldClass} min-w-0 flex-1 font-mono`}
         />
-        <span aria-hidden="true" className="text-center font-mono text-[length:var(--fs-sm)] text-text-400">=</span>
+        <span aria-hidden="true" className="text-center font-mono text-[length:var(--fs-sm)] text-text-400">
+          =
+        </span>
         <input
           value={newValue}
           onChange={event => {
@@ -819,7 +896,11 @@ export function StringMapField({
         </button>
       </div>
       <div className="text-[length:var(--fs-xs)] leading-relaxed text-text-400">
-        {tx('This map only accepts string values. Remove a key with the trash button.', '这个 map 只接受字符串值，用垃圾桶按钮删除键。', lang)}
+        {tx(
+          'This map only accepts string values. Remove a key with the trash button.',
+          '这个 map 只接受字符串值，用垃圾桶按钮删除键。',
+          lang,
+        )}
       </div>
     </div>
   )

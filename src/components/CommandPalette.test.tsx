@@ -112,9 +112,7 @@ describe('CommandPalette', () => {
     searchFilesMock.mockResolvedValue(['src/App.tsx'])
     const onOpenFile = vi.fn()
 
-    render(
-      <CommandPalette isOpen={true} onClose={vi.fn()} commands={[]} onOpenFile={onOpenFile} directory="/repo" />,
-    )
+    render(<CommandPalette isOpen={true} onClose={vi.fn()} commands={[]} onOpenFile={onOpenFile} directory="/repo" />)
     act(() => {
       vi.runAllTimers()
     })

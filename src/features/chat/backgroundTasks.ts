@@ -76,7 +76,11 @@ export function mergeRunningShells(
     if (shell.status !== 'running') return []
     if ((shell.metadata as Record<string, unknown> | undefined)?.sessionID !== rawSessionId) return []
     if (notBefore !== undefined && shell.time.started < notBefore) return []
-    if (tasks.some(task => task.type === 'shell' && (task.id === shell.id || (!!task.label && shell.command === task.label))))
+    if (
+      tasks.some(
+        task => task.type === 'shell' && (task.id === shell.id || (!!task.label && shell.command === task.label)),
+      )
+    )
       return []
     return [{ type: 'shell', id: shell.id, label: shell.command }]
   })
@@ -88,7 +92,12 @@ export function mergeRunningShells(
  * 「移到后台」候选需要并入服务端 running shells——比如模型上一轮启动、
  * 事件流尚未物化进消息工具态的 shell。
  */
-export function useRunningShells(sessionId: string | null, active: boolean, directory?: string, serverId?: string): ShellInfo[] {
+export function useRunningShells(
+  sessionId: string | null,
+  active: boolean,
+  directory?: string,
+  serverId?: string,
+): ShellInfo[] {
   const [shells, setShells] = useState<ShellInfo[]>([])
   useEffect(() => {
     if (!sessionId || !active || !directory) {

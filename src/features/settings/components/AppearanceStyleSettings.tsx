@@ -70,9 +70,7 @@ export function AppearanceStyleSettings() {
 
       {isGlass && (
         <div className="space-y-4 rounded-xl border border-border-200/50 bg-bg-100/30 p-3">
-          {!isDark && (
-            <p className="text-[length:var(--fs-xs)] text-text-400">{t('appearance.glassLightNote')}</p>
-          )}
+          {!isDark && <p className="text-[length:var(--fs-xs)] text-text-400">{t('appearance.glassLightNote')}</p>}
           <div>
             <div className="mb-1.5 flex items-center justify-between">
               <p className="text-[length:var(--fs-md)] text-text-100">{t('appearance.glassAlpha')}</p>

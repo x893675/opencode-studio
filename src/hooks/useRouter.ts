@@ -107,10 +107,7 @@ function buildHash(
 
 function isSameRoute(a: RouteState, b: RouteState): boolean {
   return (
-    a.sessionId === b.sessionId &&
-    a.toolId === b.toolId &&
-    a.serverId === b.serverId &&
-    a.directory === b.directory
+    a.sessionId === b.sessionId && a.toolId === b.toolId && a.serverId === b.serverId && a.directory === b.directory
   )
 }
 

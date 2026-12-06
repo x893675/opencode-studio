@@ -118,7 +118,10 @@ describe('useInputHistory 会话内历史', () => {
     promptHistoryStore.reset()
   })
 
-  function setupWithSessionEntries(sessionEntries: { text: string; attachments: [] }[] | null, globalHistory: string[] = []) {
+  function setupWithSessionEntries(
+    sessionEntries: { text: string; attachments: [] }[] | null,
+    globalHistory: string[] = [],
+  ) {
     localStorage.clear()
     promptHistoryStore.reset()
     for (const text of globalHistory) {

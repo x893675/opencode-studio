@@ -132,7 +132,12 @@ export const SessionChangesPanel = memo(function SessionChangesPanel({
   const changeOptions = useMemo<ChangeMode[]>(() => {
     const options: ChangeMode[] = []
     if (project?.vcs) options.push('git')
-    if (project?.vcs && vcsInfo?.branch?.current && vcsInfo.branch.default && vcsInfo.branch.current !== vcsInfo.branch.default) {
+    if (
+      project?.vcs &&
+      vcsInfo?.branch?.current &&
+      vcsInfo.branch.default &&
+      vcsInfo.branch.current !== vcsInfo.branch.default
+    ) {
       options.push('branch')
     }
     if (project?.vcs === 'git' && sessionId) options.push('turn')
@@ -269,7 +274,9 @@ export const SessionChangesPanel = memo(function SessionChangesPanel({
     (event: React.KeyboardEvent<HTMLDivElement>) => {
       if (changeOptions.length === 0) return
 
-      const currentIndex = changeOptions.findIndex(mode => changeMenuOptionRefs.current[mode] === document.activeElement)
+      const currentIndex = changeOptions.findIndex(
+        mode => changeMenuOptionRefs.current[mode] === document.activeElement,
+      )
       if (event.key === 'Escape') {
         event.preventDefault()
         setChangeMenuOpen(false)
@@ -297,7 +304,10 @@ export const SessionChangesPanel = memo(function SessionChangesPanel({
         focusByIndex(nextIndex)
       } else if (event.key === 'ArrowUp') {
         event.preventDefault()
-        const nextIndex = currentIndex === -1 ? changeOptions.length - 1 : (currentIndex - 1 + changeOptions.length) % changeOptions.length
+        const nextIndex =
+          currentIndex === -1
+            ? changeOptions.length - 1
+            : (currentIndex - 1 + changeOptions.length) % changeOptions.length
         focusByIndex(nextIndex)
       } else if (event.key === 'Home') {
         event.preventDefault()
@@ -579,7 +589,11 @@ export const SessionChangesPanel = memo(function SessionChangesPanel({
   }
 
   if (projectLoading && !project) {
-    return <div className="p-4 text-center text-text-400 text-[length:var(--fs-sm)]">{t('sessionChanges.loadingChanges')}</div>
+    return (
+      <div className="p-4 text-center text-text-400 text-[length:var(--fs-sm)]">
+        {t('sessionChanges.loadingChanges')}
+      </div>
+    )
   }
 
   if (!project && error) {
@@ -714,7 +728,8 @@ export const SessionChangesPanel = memo(function SessionChangesPanel({
                           changeMenuOpen &&
                           ((changeMenuOpenFocusRef.current === 'selected' && isSelected) ||
                             (changeMenuOpenFocusRef.current === 'first' && mode === changeOptions[0]) ||
-                            (changeMenuOpenFocusRef.current === 'last' && mode === changeOptions[changeOptions.length - 1]))
+                            (changeMenuOpenFocusRef.current === 'last' &&
+                              mode === changeOptions[changeOptions.length - 1]))
 
                         if (node && shouldFocusNode) {
                           node.focus()
@@ -814,7 +829,9 @@ export const SessionChangesPanel = memo(function SessionChangesPanel({
         {/* File List */}
         <div className="flex-1 overflow-auto panel-scrollbar-y">
           {initialLoading ? (
-            <div className="p-4 text-center text-text-400 text-[length:var(--fs-sm)]">{t('sessionChanges.loadingChanges')}</div>
+            <div className="p-4 text-center text-text-400 text-[length:var(--fs-sm)]">
+              {t('sessionChanges.loadingChanges')}
+            </div>
           ) : error && diffs.length === 0 ? (
             <div className="p-4 text-center text-danger-100 text-[length:var(--fs-sm)]">{error}</div>
           ) : diffs.length === 0 ? (
@@ -1046,7 +1063,14 @@ const DiffPreviewPanel = memo(function DiffPreviewPanel({
 
       {/* Diff Content - DiffViewer 自带滚动 */}
       <div className="flex-1 min-h-0">
-        <DiffViewer before={before} after={after} language={language} viewMode={viewMode} isResizing={isResizing} data={diffViewerData} />
+        <DiffViewer
+          before={before}
+          after={after}
+          language={language}
+          viewMode={viewMode}
+          isResizing={isResizing}
+          data={diffViewerData}
+        />
       </div>
     </div>
   )

@@ -5,11 +5,7 @@
 // v1 的 `pty.shells()` 在 v2 移到 `config.shells()`。
 // ============================================
 
-import type {
-  ConfigShellsOutput,
-  Pty as V2Pty,
-  PtyCreateInput as V2PtyCreateInput,
-} from '@opencode/client/promise'
+import type { ConfigShellsOutput, Pty as V2Pty, PtyCreateInput as V2PtyCreateInput } from '@opencode/client/promise'
 
 export type Pty = V2Pty
 

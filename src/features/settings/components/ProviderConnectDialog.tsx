@@ -14,12 +14,7 @@ import { useTranslation } from 'react-i18next'
 import type { FormAnswer } from '@opencode/client/promise'
 import { Dialog, Button } from '../../../components/ui'
 import { SpinnerIcon, ChevronLeftIcon, AlertCircleIcon, ExternalLinkIcon } from '../../../components/Icons'
-import {
-  CONSOLE_PROVIDERS,
-  consoleIntegration,
-  getIntegrations,
-  type IntegrationInfo,
-} from '../../../api'
+import { CONSOLE_PROVIDERS, consoleIntegration, getIntegrations, type IntegrationInfo } from '../../../api'
 import { removeCredential } from '../../../api/credential'
 import { refreshModels } from '../../../hooks/useModels'
 import {
@@ -41,7 +36,13 @@ interface ProviderConnectDialogProps {
 /** 官方 ProviderPicker 的 featured 顺序同款 */
 const FEATURED = ['opencode-go', 'opencode', 'anthropic', 'openai', 'google', 'openrouter', 'vercel']
 
-export function ProviderConnectDialog({ isOpen, onClose, directory, serverId, initialProvider }: ProviderConnectDialogProps) {
+export function ProviderConnectDialog({
+  isOpen,
+  onClose,
+  directory,
+  serverId,
+  initialProvider,
+}: ProviderConnectDialogProps) {
   const { t } = useTranslation(['settings', 'common'])
   const [selected, setSelected] = useState<string | undefined>(initialProvider)
 
@@ -135,7 +136,12 @@ function ProviderPicker({
       for (const credential of credentials) {
         await removeCredential(credential.id, serverId)
       }
-      notificationStore.push('completed', t('settings:providerConnect.toast.disconnected', { provider: entry.name }), '', '')
+      notificationStore.push(
+        'completed',
+        t('settings:providerConnect.toast.disconnected', { provider: entry.name }),
+        '',
+        '',
+      )
       await refreshModels(serverId).catch(() => undefined)
       load()
     } catch (err) {
@@ -153,9 +159,7 @@ function ProviderPicker({
       const hit = withMethods.find(entry => entry.id === id)
       return hit ? [hit] : []
     })
-    const rest = withMethods
-      .filter(entry => !FEATURED.includes(entry.id))
-      .sort((a, b) => a.name.localeCompare(b.name))
+    const rest = withMethods.filter(entry => !FEATURED.includes(entry.id)).sort((a, b) => a.name.localeCompare(b.name))
     return [...featured, ...rest]
   }, [integrations])
 
@@ -191,7 +195,11 @@ function ProviderPicker({
               key={entry.id}
               className="group flex items-center gap-2 rounded-md px-3 py-2 text-left text-text-200 hover:bg-bg-200/60 transition-colors"
             >
-              <button type="button" onClick={() => onSelect(entry.id)} className="flex min-w-0 flex-1 items-center gap-2 text-left">
+              <button
+                type="button"
+                onClick={() => onSelect(entry.id)}
+                className="flex min-w-0 flex-1 items-center gap-2 text-left"
+              >
                 <span className="font-medium">{entry.name}</span>
                 <span className="text-[length:var(--fs-sm)] text-text-500">{entry.id}</span>
               </button>
@@ -278,7 +286,9 @@ function ProviderConnection({
         <OAuthAutoView controller={controller} providerName={providerName} />
       ) : null}
 
-      {isConsole && !controller.loading && controller.currentMethod?.type !== 'key' && <ConsoleApiKeySwitch controller={controller} />}
+      {isConsole && !controller.loading && controller.currentMethod?.type !== 'key' && (
+        <ConsoleApiKeySwitch controller={controller} />
+      )}
     </div>
   )
 }

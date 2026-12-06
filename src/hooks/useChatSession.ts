@@ -19,7 +19,14 @@ import {
   hasOtherConsumerForSession,
   flushPendingRequests,
 } from '../hooks'
-import { usePermissions, usePermissionHandler, useMessageAnimation, useDirectory, useSessionContext, useAgents } from '../hooks'
+import {
+  usePermissions,
+  usePermissionHandler,
+  useMessageAnimation,
+  useDirectory,
+  useSessionContext,
+  useAgents,
+} from '../hooks'
 import { useNotification } from './useNotification'
 import { notificationEventSettingsStore } from '../store/notificationEventSettingsStore'
 import { notificationStore } from '../store/notificationStore'
@@ -305,11 +312,17 @@ export function useChatSession({
   // v2 的表单按 metadata.kind 分流（官方 requests/model.ts:44-58）：
   // websearch.provider → 专用 dock；其余 → 通用 QuestionDialog
   const pendingWebsearchRequest = useMemo(
-    () => pendingFormRequests.find(form => (form.metadata as Record<string, unknown> | undefined)?.kind === 'websearch.provider'),
+    () =>
+      pendingFormRequests.find(
+        form => (form.metadata as Record<string, unknown> | undefined)?.kind === 'websearch.provider',
+      ),
     [pendingFormRequests],
   )
   const pendingQuestionRequests = useMemo(
-    () => pendingFormRequests.filter(form => (form.metadata as Record<string, unknown> | undefined)?.kind !== 'websearch.provider'),
+    () =>
+      pendingFormRequests.filter(
+        form => (form.metadata as Record<string, unknown> | undefined)?.kind !== 'websearch.provider',
+      ),
     [pendingFormRequests],
   )
 
@@ -323,10 +336,7 @@ export function useChatSession({
   // Effective directory (used in multiple places)
   const effectiveDirectory = sessionDirectory || currentDirectory
 
-  const fullAutoMode = useSyncExternalStore(
-    subscribeFullAutoMode,
-    () => autoApproveStore.getPaneFullAutoMode(paneId),
-  )
+  const fullAutoMode = useSyncExternalStore(subscribeFullAutoMode, () => autoApproveStore.getPaneFullAutoMode(paneId))
   const approvePendingOnFullAuto = useSyncExternalStore(
     autoApproveStore.subscribe,
     () => autoApproveStore.approvePendingOnFullAuto,
@@ -546,7 +556,10 @@ export function useChatSession({
         // 父子关系从子会话创建起就存在（session.created / session 列表同源），
         // 这里直接复用 childSessionStore 的判定即可。
         const permDesc = request.resources?.length ? `${request.action}: ${request.resources[0]}` : request.action
-        if (notificationEventSettingsStore.isSystemEnabled('permission') && !isWithinCurrentSession(request.sessionID)) {
+        if (
+          notificationEventSettingsStore.isSystemEnabled('permission') &&
+          !isWithinCurrentSession(request.sessionID)
+        ) {
           const title = buildNotificationTitle(request.sessionID, 'Permission Required')
           sendNotification(title, permDesc, {
             sessionId: request.sessionID,
@@ -1073,9 +1086,7 @@ export function useChatSession({
           // 投影先行（官方 rows() 同款）：mutation 期间队列直接显示
           // 期望形态，服务端 admit/cancel 事件落地时无视觉跳变
           setQueueMutation({
-            expected: queuedPrompts.map(entry =>
-              entry.id === original.id ? content : queuedPromptText(entry),
-            ),
+            expected: queuedPrompts.map(entry => (entry.id === original.id ? content : queuedPromptText(entry))),
           })
           const edited = buildEditedPromptInput({
             sessionId: routeSessionId,
@@ -1180,9 +1191,7 @@ export function useChatSession({
   const handleCancelQueuedPrompt = useCallback(
     (inboxID: string) => {
       if (!routeSessionId) return
-      cancelInboxItem(routeSessionId, inboxID, paneServerId).catch(error =>
-        handleError('cancel queued prompt', error),
-      )
+      cancelInboxItem(routeSessionId, inboxID, paneServerId).catch(error => handleError('cancel queued prompt', error))
     },
     [routeSessionId, paneServerId],
   )
@@ -1442,7 +1451,10 @@ export function useChatSession({
         const transfer = await exportSession(routeSessionId, effectiveDirectory, paneServerId)
         const state = messageStore.getSessionState(routeSessionId)
         const raw = state?.title || ''
-        const name = raw.toLowerCase().replace(/[^a-z0-9_-]+/gi, '-').replace(/^-+|-+$/g, '')
+        const name = raw
+          .toLowerCase()
+          .replace(/[^a-z0-9_-]+/gi, '-')
+          .replace(/^-+|-+$/g, '')
         saveData(
           new TextEncoder().encode(JSON.stringify(transfer, null, 2)),
           `${name || routeSessionId.split('::').pop()}.json`,

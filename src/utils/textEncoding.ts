@@ -75,11 +75,11 @@ export function countLineEndings(bytes: Uint8Array): { crlf: number; lf: number;
 }
 
 /** 混合行尾时的"多数派"行尾（并列时按 CRLF > LF > CR 取） */
-export function majorityLineEnding(bytes: Uint8Array): Exclude<LineEnding, "mixed"> {
+export function majorityLineEnding(bytes: Uint8Array): Exclude<LineEnding, 'mixed'> {
   const { crlf, lf, cr } = countLineEndings(bytes)
-  if (crlf >= lf && crlf >= cr) return "crlf"
-  if (lf >= cr) return "lf"
-  return "cr"
+  if (crlf >= lf && crlf >= cr) return 'crlf'
+  if (lf >= cr) return 'lf'
+  return 'cr'
 }
 
 export function detectTextFormat(bytes: Uint8Array): TextFormat {
@@ -96,7 +96,12 @@ export function encodeTextPreservingFormat(original: Uint8Array, text: string): 
   if (format.eol === 'mixed') throw new MixedLineEndingsError()
 
   const normalized = text.replace(/\r\n?/g, '\n')
-  const withEol = format.eol === 'crlf' ? normalized.replace(/\n/g, '\r\n') : format.eol === 'cr' ? normalized.replace(/\n/g, '\r') : normalized
+  const withEol =
+    format.eol === 'crlf'
+      ? normalized.replace(/\n/g, '\r\n')
+      : format.eol === 'cr'
+        ? normalized.replace(/\n/g, '\r')
+        : normalized
 
   const encoded = new TextEncoder().encode(withEol)
   if (!format.bom) return encoded
@@ -114,8 +119,9 @@ export function encodeTextPreservingFormat(original: Uint8Array, text: string): 
  */
 export function encodeTextUnifyingLineEndings(original: Uint8Array, text: string): Uint8Array {
   const eol = majorityLineEnding(original)
-  const normalized = text.replace(/\r\n?/g, "\n")
-  const withEol = eol === "crlf" ? normalized.replace(/\n/g, "\r\n") : eol === "cr" ? normalized.replace(/\n/g, "\r") : normalized
+  const normalized = text.replace(/\r\n?/g, '\n')
+  const withEol =
+    eol === 'crlf' ? normalized.replace(/\n/g, '\r\n') : eol === 'cr' ? normalized.replace(/\n/g, '\r') : normalized
   const encoded = new TextEncoder().encode(withEol)
   if (!hasUtf8Bom(original)) return encoded
   const withBom = new Uint8Array(encoded.length + 3)

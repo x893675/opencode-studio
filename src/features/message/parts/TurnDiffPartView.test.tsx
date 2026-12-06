@@ -70,9 +70,7 @@ describe('TurnDiffPartView', () => {
     expect(screen.queryByText('src/a.ts')).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByText('2 files changed'))
-    const card = screen
-      .getAllByTestId('content-block')
-      .find(node => node.getAttribute('data-file') === 'src/a.ts')
+    const card = screen.getAllByTestId('content-block').find(node => node.getAttribute('data-file') === 'src/a.ts')
     expect(card).toHaveAttribute('data-has-diff', 'true')
   })
 

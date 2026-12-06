@@ -168,11 +168,7 @@ export const ContentBlock = memo(function ContentBlock({
   }, [diff])
   // 超大 diff 不走逐行视图：computePairedLines/unified 会把整份文件摊成对象
   const diffTooLarge = !!resolvedDiff && resolvedDiff.before.length + resolvedDiff.after.length > MAX_DIFF_DETAIL_CHARS
-  const diffPreviewText = resolvedDiff
-    ? resolvedDiff.after.trim()
-      ? resolvedDiff.after
-      : resolvedDiff.before
-    : ''
+  const diffPreviewText = resolvedDiff ? (resolvedDiff.after.trim() ? resolvedDiff.after : resolvedDiff.before) : ''
   const diffViewerData = useDiffViewerData(
     resolvedDiff?.before ?? '',
     resolvedDiff?.after ?? '',
@@ -230,7 +226,17 @@ export const ContentBlock = memo(function ContentBlock({
       return <CodePreview code={content} language={lang} />
     }
     return null
-  }, [content, diffPreviewText, diffTooLarge, diffViewerData, fullscreenDiffViewMode, isDiff, lang, resolvedDiff, stateKey])
+  }, [
+    content,
+    diffPreviewText,
+    diffTooLarge,
+    diffViewerData,
+    fullscreenDiffViewMode,
+    isDiff,
+    lang,
+    resolvedDiff,
+    stateKey,
+  ])
 
   const fullscreenLayer = useMemo(() => {
     if (!fullscreenContent) return null

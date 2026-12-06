@@ -111,7 +111,13 @@ function getRelativeCenter(target: HTMLDivElement, first: DiagramPointer, second
 
 // ─── Mermaid ────────────────────────────────────────────────────
 
-export const MermaidBlock = memo(function MermaidBlock({ code, isIncomplete }: { code: string; isIncomplete?: boolean }) {
+export const MermaidBlock = memo(function MermaidBlock({
+  code,
+  isIncomplete,
+}: {
+  code: string
+  isIncomplete?: boolean
+}) {
   const { resolvedTheme } = useTheme()
   const mermaidTheme = resolvedTheme === 'dark' ? 'dark' : 'default'
   const { hasCoarsePointer, hasTouch, preferTouchUi } = useInputCapabilities()

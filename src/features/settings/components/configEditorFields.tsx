@@ -42,9 +42,7 @@ export function FieldRow({
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <span className="min-w-0 break-all text-[length:var(--fs-sm)] font-medium text-text-100">{label}</span>
           {badge && (
-            <span className="shrink-0 text-[10px] font-medium uppercase tracking-wide text-warning-100">
-              {badge}
-            </span>
+            <span className="shrink-0 text-[10px] font-medium uppercase tracking-wide text-warning-100">{badge}</span>
           )}
         </div>
         {desc && <p className="mt-0.5 text-[length:var(--fs-xs)] leading-relaxed text-text-300">{desc}</p>}
@@ -54,14 +52,16 @@ export function FieldRow({
   }
 
   return (
-    <div className="grid grid-cols-1 gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_200px] sm:items-center sm:gap-6" onFocus={onFocus} onBlur={onBlur}>
+    <div
+      className="grid grid-cols-1 gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_200px] sm:items-center sm:gap-6"
+      onFocus={onFocus}
+      onBlur={onBlur}
+    >
       <div className="min-w-0">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <span className="min-w-0 break-all text-[length:var(--fs-sm)] font-medium text-text-100">{label}</span>
           {badge && (
-            <span className="shrink-0 text-[10px] font-medium uppercase tracking-wide text-warning-100">
-              {badge}
-            </span>
+            <span className="shrink-0 text-[10px] font-medium uppercase tracking-wide text-warning-100">{badge}</span>
           )}
         </div>
         {desc && <p className="mt-0.5 text-[length:var(--fs-xs)] leading-relaxed text-text-300">{desc}</p>}
@@ -87,7 +87,8 @@ function FieldRenderer({
   onFieldBlur?: (fieldKey: string, currentTarget: HTMLElement, relatedTarget: EventTarget | null) => void
 }) {
   const handleFocus = () => onFieldFocus?.(field)
-  const handleBlur = (event: React.FocusEvent<HTMLElement>) => onFieldBlur?.(field.key, event.currentTarget, event.relatedTarget)
+  const handleBlur = (event: React.FocusEvent<HTMLElement>) =>
+    onFieldBlur?.(field.key, event.currentTarget, event.relatedTarget)
   if (field.drill) {
     const d = field.drill
     return (
@@ -189,7 +190,9 @@ export function GroupedFields({
 export function GroupHeader({ text, count, accent }: { text: string; count: number; accent?: boolean }) {
   return (
     <div className="mb-2 flex items-baseline gap-2">
-      <span className={`text-[length:var(--fs-sm)] font-medium ${accent ? 'text-text-100' : 'text-text-300'}`}>{text}</span>
+      <span className={`text-[length:var(--fs-sm)] font-medium ${accent ? 'text-text-100' : 'text-text-300'}`}>
+        {text}
+      </span>
       <span className="text-[length:var(--fs-xs)] tabular-nums text-text-400">{count}</span>
     </div>
   )
@@ -220,7 +223,9 @@ export function DuplicateIdField({
 
   return (
     <div className="space-y-2 pb-3">
-      <label htmlFor={inputId} className="text-[length:var(--fs-sm)] font-medium text-text-100">{tx('Copy as…', '复制为…', lang)}</label>
+      <label htmlFor={inputId} className="text-[length:var(--fs-sm)] font-medium text-text-100">
+        {tx('Copy as…', '复制为…', lang)}
+      </label>
       <div className="flex min-w-0 items-center gap-2">
         <input
           id={inputId}
@@ -242,12 +247,24 @@ export function DuplicateIdField({
           {tx('Copy', '复制', lang)}
         </button>
       </div>
-      {exists && <div className="text-[length:var(--fs-xs)] text-warning-100">{tx('This id already exists.', '该 id 已存在。', lang)}</div>}
+      {exists && (
+        <div className="text-[length:var(--fs-xs)] text-warning-100">
+          {tx('This id already exists.', '该 id 已存在。', lang)}
+        </div>
+      )}
     </div>
   )
 }
 
-export function DrillFields({ fields, isConfigured, lang }: { fields: FieldDef[]; isConfigured: (key: string) => boolean; lang: Lang }) {
+export function DrillFields({
+  fields,
+  isConfigured,
+  lang,
+}: {
+  fields: FieldDef[]
+  isConfigured: (key: string) => boolean
+  lang: Lang
+}) {
   const { activeChildId, enter, depth } = useDrillContainer()
   if (activeChildId) {
     const active = fields.find(field => field.drill && field.key === activeChildId)
@@ -281,7 +298,17 @@ function SectionHeading({ title, description }: { title: string; description: st
   )
 }
 
-export function SectionShell({ id, lang, drillKey, children }: { id: SectionID; lang: Lang; drillKey?: string; children: React.ReactNode }) {
+export function SectionShell({
+  id,
+  lang,
+  drillKey,
+  children,
+}: {
+  id: SectionID
+  lang: Lang
+  drillKey?: string
+  children: React.ReactNode
+}) {
   const meta = SECTION_META[id]
   const target = useContext(ValidationDrillTargetContext)
   const activeTarget = target?.section === id ? target : null
@@ -348,7 +375,9 @@ export function NamedDrillList({
                     </span>
                   )}
                 </div>
-                {renderPreview && <div className="mt-0.5 truncate text-[length:var(--fs-xs)] text-text-400">{renderPreview(name)}</div>}
+                {renderPreview && (
+                  <div className="mt-0.5 truncate text-[length:var(--fs-xs)] text-text-400">{renderPreview(name)}</div>
+                )}
               </div>
               <ChevronRightIcon size={14} className="shrink-0 text-text-300" />
             </button>
@@ -375,7 +404,11 @@ export function NamedDrillList({
           {tx('Add', '添加', lang)}
         </button>
       </div>
-      {nameExists && <div className="text-[length:var(--fs-xs)] text-warning-100">{tx('This id already exists.', '该 id 已存在。', lang)}</div>}
+      {nameExists && (
+        <div className="text-[length:var(--fs-xs)] text-warning-100">
+          {tx('This id already exists.', '该 id 已存在。', lang)}
+        </div>
+      )}
     </div>
   )
 }

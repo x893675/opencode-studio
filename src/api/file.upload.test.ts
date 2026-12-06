@@ -111,8 +111,14 @@ class FakeXhr {
   }
 }
 
-const { clearServerTmpDirectoryCache, createUploadId, getServerTmpDirectory, probeServerPath, uploadAttachment, uploadLocalFile } =
-  await import('./file')
+const {
+  clearServerTmpDirectoryCache,
+  createUploadId,
+  getServerTmpDirectory,
+  probeServerPath,
+  uploadAttachment,
+  uploadLocalFile,
+} = await import('./file')
 
 function lastWriteInput() {
   return writeMock.mock.calls.at(-1)?.[0] as {

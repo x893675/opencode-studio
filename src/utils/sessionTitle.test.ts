@@ -15,12 +15,8 @@ describe('sessionDisplayTitle（官方 displayLabel 同款）', () => {
   })
 
   it('历史时间戳兜底标题折叠为简洁标签', () => {
-    expect(
-      sessionDisplayTitle({ title: 'New session - 2026-07-30T18:45:03.662Z' }, labels),
-    ).toBe('新会话')
-    expect(
-      sessionDisplayTitle({ title: 'Child session - 2026-07-30T18:45:03.662Z' }, labels),
-    ).toBe('子会话')
+    expect(sessionDisplayTitle({ title: 'New session - 2026-07-30T18:45:03.662Z' }, labels)).toBe('新会话')
+    expect(sessionDisplayTitle({ title: 'Child session - 2026-07-30T18:45:03.662Z' }, labels)).toBe('子会话')
   })
 
   it('自定义标题（恰好以前缀开头但非时间戳格式）不折叠', () => {

@@ -862,10 +862,7 @@ function stopBackgroundKeepalive(): void {
  *   （换服务器由 onServerChange 链负责），跳过就没人补拉断流窗口里丢的
  *   消息、权限、会话状态了。
  */
-export function reconnectServerSSE(
-  serverId: string,
-  options?: { reason?: 'network' | 'server-switch' },
-): void {
+export function reconnectServerSSE(serverId: string, options?: { reason?: 'network' | 'server-switch' }): void {
   // 没有连接的服务器（没人订阅）无需重连，也避免凭空创建空的连接对象
   const existing = connections.get(serverId)
   if (!existing) return

@@ -395,9 +395,7 @@ export async function uploadAttachment(
   // 浏览器 + 要进度 → XHR（File 直接交给浏览器流式发送）
   if (options.onProgress && !isTauri() && typeof XMLHttpRequest !== 'undefined') {
     // 拷贝一份独立 buffer，避免 SharedArrayBuffer 后端类型与 BlobPart 不兼容
-    const body: Blob = ArrayBuffer.isView(payload)
-      ? new Blob([payload.slice().buffer as ArrayBuffer])
-      : payload
+    const body: Blob = ArrayBuffer.isView(payload) ? new Blob([payload.slice().buffer as ArrayBuffer]) : payload
     const base = getApiBaseUrl(serverId).replace(/\/+$/, '')
 
     // 目录缺省时不带 location，交给服务端回落自己的默认工作目录

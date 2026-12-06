@@ -50,7 +50,9 @@ describe('QueueBubbles（下轮队列虚线气泡）', () => {
     const onEdit = vi.fn()
     const onRemove = vi.fn()
     const item = makeItem('q1', '排队这条')
-    render(<QueueBubbles stateKey={EXPANDED_KEY} items={[item]} onSteer={onSteer} onEdit={onEdit} onRemove={onRemove} />)
+    render(
+      <QueueBubbles stateKey={EXPANDED_KEY} items={[item]} onSteer={onSteer} onEdit={onEdit} onRemove={onRemove} />,
+    )
     fireEvent.click(screen.getByTitle('Inject into current turn'))
     expect(onSteer).toHaveBeenCalledWith(item)
     fireEvent.click(screen.getByTitle('Retract to edit'))
@@ -62,7 +64,12 @@ describe('QueueBubbles（下轮队列虚线气泡）', () => {
   it('renders attachment chips for queued files/agents（和普通用户消息同款）', () => {
     const item = makeItem('q1', '带附件')
     ;(item.payload as Record<string, unknown>).files = [
-      { data: 'aGVsbG8=', mime: 'text/plain', source: { type: 'uri', uri: 'file:///workspace/notes.txt' }, name: 'notes.txt' },
+      {
+        data: 'aGVsbG8=',
+        mime: 'text/plain',
+        source: { type: 'uri', uri: 'file:///workspace/notes.txt' },
+        name: 'notes.txt',
+      },
     ]
     ;(item.payload as Record<string, unknown>).agents = [{ name: 'reviewer' }]
     // AttachmentItem 的详情弹窗要 FullscreenProvider 上下文

@@ -117,10 +117,7 @@ export function nextPrependAdjustment(
   const driftTolerance = limits.driftTolerance ?? 1
   const frames = state.frames + 1
 
-  if (
-    state.expectedScrollTop !== undefined &&
-    Math.abs(sample.scrollTop - state.expectedScrollTop) > driftTolerance
-  ) {
+  if (state.expectedScrollTop !== undefined && Math.abs(sample.scrollTop - state.expectedScrollTop) > driftTolerance) {
     return { stop: true, delta: 0, frames, stable: state.stable }
   }
 

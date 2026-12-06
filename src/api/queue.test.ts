@@ -103,9 +103,7 @@ describe('buildEditedPromptInput（官方 editedPromptInput 同款）', () => {
     })
 
     // agent-x 仍被提及 → 保留且区间重定位；skill-y 不再被提及 → 丢弃
-    expect(result.agents).toEqual([
-      { name: 'agent-x', mention: { text: '@agent-x', start: 4, end: 12 } },
-    ])
+    expect(result.agents).toEqual([{ name: 'agent-x', mention: { text: '@agent-x', start: 4, end: 12 } }])
     expect(result.skills).toEqual([])
     // 文件仍被提及：uri 原样保留（不能拼成 data URL），mention 区间重定位
     expect(result.files?.[0].uri).toBe('file:///repo/a.ts')
@@ -161,7 +159,13 @@ describe('queuedPromptAttachments（官方同款）', () => {
     const item = queuedItem('q1', 'x', {
       files: [
         { data: 'aW1n', mime: 'image/png', source: { type: 'inline' }, name: 'shot.png' },
-        { data: 'QQ==', mime: 'text/plain', source: { type: 'uri', uri: 'file:///a.ts' }, name: 'a.ts', mention: { start: 0, end: 1, text: '@a' } },
+        {
+          data: 'QQ==',
+          mime: 'text/plain',
+          source: { type: 'uri', uri: 'file:///a.ts' },
+          name: 'a.ts',
+          mention: { start: 0, end: 1, text: '@a' },
+        },
       ],
       metadata: { attachments: [{ name: 'b.ts', mime: 'text/plain', path: 'src/b.ts' }] },
     })

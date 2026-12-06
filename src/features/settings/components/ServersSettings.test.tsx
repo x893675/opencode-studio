@@ -143,7 +143,9 @@ describe('ServersSettings', () => {
       checkHealth: checkHealthMock,
       checkAllHealth: vi.fn(),
       getHealth: vi.fn(() => null),
-      endpointStates: new Map([['dual', { activeUrl: 'https://wan.test', lockedUrl: 'https://wan.test', lastSwitchAt: 0 }]]),
+      endpointStates: new Map([
+        ['dual', { activeUrl: 'https://wan.test', lockedUrl: 'https://wan.test', lastSwitchAt: 0 }],
+      ]),
     })
 
     render(<ServersSettings />)

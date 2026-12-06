@@ -12,12 +12,7 @@
 // ============================================
 
 import { getSDKClient } from './sdk'
-import type {
-  Worktree,
-  WorktreeCreateInput,
-  WorktreeDirectory,
-  WorktreeRemoveInput,
-} from '../types/api/worktree'
+import type { Worktree, WorktreeCreateInput, WorktreeDirectory, WorktreeRemoveInput } from '../types/api/worktree'
 
 /**
  * 获取项目下的 worktree 列表。

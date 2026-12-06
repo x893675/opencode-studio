@@ -69,8 +69,17 @@ describe('MentionMenu', () => {
 
   it('shows references at root and hides hidden ones', async () => {
     vi.mocked(getReferences).mockResolvedValue([
-      { name: 'shared-lib', path: '/external/shared-lib', source: { type: 'local', path: '/external/shared-lib' } } as never,
-      { name: 'secret-ref', path: '/external/secret', hidden: true, source: { type: 'local', path: '/external/secret' } } as never,
+      {
+        name: 'shared-lib',
+        path: '/external/shared-lib',
+        source: { type: 'local', path: '/external/shared-lib' },
+      } as never,
+      {
+        name: 'secret-ref',
+        path: '/external/secret',
+        hidden: true,
+        source: { type: 'local', path: '/external/secret' },
+      } as never,
     ])
 
     render(
@@ -103,7 +112,14 @@ describe('MentionMenu', () => {
   it('根目录列出技能（官方 composer/model.ts:193-205 同款：label @skill.id）', async () => {
     render(
       <div>
-        <MentionMenu isOpen={true} query="" agents={[]} rootPath="/workspace/project" onSelect={vi.fn()} onClose={vi.fn()} />
+        <MentionMenu
+          isOpen={true}
+          query=""
+          agents={[]}
+          rootPath="/workspace/project"
+          onSelect={vi.fn()}
+          onClose={vi.fn()}
+        />
       </div>,
     )
 
@@ -123,7 +139,14 @@ describe('MentionMenu', () => {
   it('搜索态按 id/name 过滤技能', async () => {
     render(
       <div>
-        <MentionMenu isOpen={true} query="rev" agents={[]} rootPath="/workspace/project" onSelect={vi.fn()} onClose={vi.fn()} />
+        <MentionMenu
+          isOpen={true}
+          query="rev"
+          agents={[]}
+          rootPath="/workspace/project"
+          onSelect={vi.fn()}
+          onClose={vi.fn()}
+        />
       </div>,
     )
 

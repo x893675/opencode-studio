@@ -14,7 +14,12 @@
 
 import { getSDKClient } from './sdk'
 import { locationParam } from './location'
-import type { FormAnswer, IntegrationAttempt, IntegrationAttemptStatus, IntegrationInfo } from '@opencode/client/promise'
+import type {
+  FormAnswer,
+  IntegrationAttempt,
+  IntegrationAttemptStatus,
+  IntegrationInfo,
+} from '@opencode/client/promise'
 
 export type { IntegrationInfo }
 export type Authorization = IntegrationAttempt

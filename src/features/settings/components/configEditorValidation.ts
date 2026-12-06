@@ -36,17 +36,37 @@ export function validateConfig(config: Config, lang: string, _original?: Config)
   const requireModelSelection = (path: string, value: unknown, segments?: string[]) => {
     if (typeof value === 'string') {
       if (!/^[^/#]+\/[^#]+(?:#[^#]+)?$/u.test(value))
-        add(path, 'must be "provider/model" or "provider/model#variant"', '必须是 "provider/model" 或 "provider/model#variant"', segments)
+        add(
+          path,
+          'must be "provider/model" or "provider/model#variant"',
+          '必须是 "provider/model" 或 "provider/model#variant"',
+          segments,
+        )
       return
     }
     if (!isRecord(value)) {
-      add(path, 'must be a string or a { providerID, model } object', '必须是字符串或 { providerID, model } 对象', segments)
+      add(
+        path,
+        'must be a string or a { providerID, model } object',
+        '必须是字符串或 { providerID, model } 对象',
+        segments,
+      )
       return
     }
     if (typeof value.providerID !== 'string' || !value.providerID)
-      add(`${path}.providerID`, 'must be a non-empty string', '必须是非空字符串', segments ? [...segments, 'providerID'] : undefined)
+      add(
+        `${path}.providerID`,
+        'must be a non-empty string',
+        '必须是非空字符串',
+        segments ? [...segments, 'providerID'] : undefined,
+      )
     if (typeof value.model !== 'string' || !value.model)
-      add(`${path}.model`, 'must be a non-empty string', '必须是非空字符串', segments ? [...segments, 'model'] : undefined)
+      add(
+        `${path}.model`,
+        'must be a non-empty string',
+        '必须是非空字符串',
+        segments ? [...segments, 'model'] : undefined,
+      )
     if (value.variant !== undefined && typeof value.variant !== 'string')
       add(`${path}.variant`, 'must be a string', '必须是字符串', segments ? [...segments, 'variant'] : undefined)
   }
@@ -77,13 +97,19 @@ export function validateConfig(config: Config, lang: string, _original?: Config)
       const path = ['references', alias]
       if (typeof entry === 'string') continue
       if (!isRecord(entry)) {
-        add(`references.${alias}`, 'must be a string, a git reference or a local path', '必须是字符串、git 引用或本地路径', path)
+        add(
+          `references.${alias}`,
+          'must be a string, a git reference or a local path',
+          '必须是字符串、git 引用或本地路径',
+          path,
+        )
         continue
       }
       if ('path' in entry) requireString(`references.${alias}.path`, entry.path, [...path, 'path'])
       else requireString(`references.${alias}.repository`, entry.repository, [...path, 'repository'])
       if (entry.branch !== undefined) requireString(`references.${alias}.branch`, entry.branch, [...path, 'branch'])
-      if (entry.description !== undefined) requireString(`references.${alias}.description`, entry.description, [...path, 'description'])
+      if (entry.description !== undefined)
+        requireString(`references.${alias}.description`, entry.description, [...path, 'description'])
       if (entry.hidden !== undefined) requireBoolean(`references.${alias}.hidden`, entry.hidden, [...path, 'hidden'])
     }
   }
@@ -94,11 +120,15 @@ export function validateConfig(config: Config, lang: string, _original?: Config)
     const path = ['commands', commandID]
     if (typeof command.template !== 'string')
       add(`commands.${commandID}.template`, 'must be a string', '必须是字符串', [...path, 'template'])
-    if (command.description !== undefined) requireString(`commands.${commandID}.description`, command.description, [...path, 'description'])
+    if (command.description !== undefined)
+      requireString(`commands.${commandID}.description`, command.description, [...path, 'description'])
     if (command.agent !== undefined) requireString(`commands.${commandID}.agent`, command.agent, [...path, 'agent'])
-    if (command.model !== undefined) requireModelSelection(`commands.${commandID}.model`, command.model, [...path, 'model'])
-    if (command.subagent !== undefined) requireBoolean(`commands.${commandID}.subagent`, command.subagent, [...path, 'subagent'])
-    if (command.subtask !== undefined) requireBoolean(`commands.${commandID}.subtask`, command.subtask, [...path, 'subtask'])
+    if (command.model !== undefined)
+      requireModelSelection(`commands.${commandID}.model`, command.model, [...path, 'model'])
+    if (command.subagent !== undefined)
+      requireBoolean(`commands.${commandID}.subagent`, command.subagent, [...path, 'subagent'])
+    if (command.subtask !== undefined)
+      requireBoolean(`commands.${commandID}.subtask`, command.subtask, [...path, 'subtask'])
   }
 
   // ---- agents ----
@@ -107,9 +137,13 @@ export function validateConfig(config: Config, lang: string, _original?: Config)
     const path = ['agents', name]
     if (agent.model !== undefined) requireModelSelection(`agents.${name}.model`, agent.model, [...path, 'model'])
     if (agent.system !== undefined) requireString(`agents.${name}.system`, agent.system, [...path, 'system'])
-    if (agent.description !== undefined) requireString(`agents.${name}.description`, agent.description, [...path, 'description'])
+    if (agent.description !== undefined)
+      requireString(`agents.${name}.description`, agent.description, [...path, 'description'])
     if (agent.mode !== undefined && !AGENT_MODES.includes(String(agent.mode)))
-      add(`agents.${name}.mode`, 'must be primary, subagent, or all', '必须是 primary、subagent 或 all', [...path, 'mode'])
+      add(`agents.${name}.mode`, 'must be primary, subagent, or all', '必须是 primary、subagent 或 all', [
+        ...path,
+        'mode',
+      ])
     if (agent.hidden !== undefined) requireBoolean(`agents.${name}.hidden`, agent.hidden, [...path, 'hidden'])
     if (agent.disabled !== undefined) requireBoolean(`agents.${name}.disabled`, agent.disabled, [...path, 'disabled'])
     if (agent.color !== undefined && !/^#[0-9a-fA-F]{6}$/u.test(String(agent.color)))
@@ -119,8 +153,10 @@ export function validateConfig(config: Config, lang: string, _original?: Config)
     if (agent.request !== undefined) {
       requireRecord(`agents.${name}.request`, agent.request, [...path, 'request'])
       const request = getObject(agent, 'request')
-      if (request.headers !== undefined) requireStringMap(`agents.${name}.request.headers`, request.headers, [...path, 'request', 'headers'])
-      if (request.body !== undefined) requireRecord(`agents.${name}.request.body`, request.body, [...path, 'request', 'body'])
+      if (request.headers !== undefined)
+        requireStringMap(`agents.${name}.request.headers`, request.headers, [...path, 'request', 'headers'])
+      if (request.body !== undefined)
+        requireRecord(`agents.${name}.request.body`, request.body, [...path, 'request', 'body'])
     }
     if (agent.permissions !== undefined) validatePermissions(agent.permissions, [...path, 'permissions'], add)
   }
@@ -132,7 +168,8 @@ export function validateConfig(config: Config, lang: string, _original?: Config)
     for (const key of ['canonical', 'name', 'package'])
       if (provider[key] !== undefined) requireString(`providers.${providerID}.${key}`, provider[key], [...path, key])
     if (provider.env !== undefined) requireStringArray(`providers.${providerID}.env`, provider.env, [...path, 'env'])
-    if (provider.headers !== undefined) requireStringMap(`providers.${providerID}.headers`, provider.headers, [...path, 'headers'])
+    if (provider.headers !== undefined)
+      requireStringMap(`providers.${providerID}.headers`, provider.headers, [...path, 'headers'])
     if (provider.body !== undefined) requireRecord(`providers.${providerID}.body`, provider.body, [...path, 'body'])
     if (provider.settings !== undefined) validateProviderSettings(provider.settings, [...path, 'settings'], add)
 
@@ -142,29 +179,55 @@ export function validateConfig(config: Config, lang: string, _original?: Config)
       const pathString = `providers.${providerID}.models.${modelID}`
       for (const key of ['modelID', 'family', 'name', 'package'])
         if (model[key] !== undefined) requireString(`${pathString}.${key}`, model[key], [...modelPath, key])
-      if (model.disabled !== undefined) requireBoolean(`${pathString}.disabled`, model.disabled, [...modelPath, 'disabled'])
-      if (model.headers !== undefined) requireStringMap(`${pathString}.headers`, model.headers, [...modelPath, 'headers'])
+      if (model.disabled !== undefined)
+        requireBoolean(`${pathString}.disabled`, model.disabled, [...modelPath, 'disabled'])
+      if (model.headers !== undefined)
+        requireStringMap(`${pathString}.headers`, model.headers, [...modelPath, 'headers'])
       if (model.body !== undefined) requireRecord(`${pathString}.body`, model.body, [...modelPath, 'body'])
-      if (model.settings !== undefined) requireRecord(`${pathString}.settings`, model.settings, [...modelPath, 'settings'])
-      if (model.compatibility !== undefined) requireRecord(`${pathString}.compatibility`, model.compatibility, [...modelPath, 'compatibility'])
+      if (model.settings !== undefined)
+        requireRecord(`${pathString}.settings`, model.settings, [...modelPath, 'settings'])
+      if (model.compatibility !== undefined)
+        requireRecord(`${pathString}.compatibility`, model.compatibility, [...modelPath, 'compatibility'])
       if (model.capabilities !== undefined) {
         requireRecord(`${pathString}.capabilities`, model.capabilities, [...modelPath, 'capabilities'])
         const capabilities = getObject(model, 'capabilities')
-        if (capabilities.tools !== undefined) requireBoolean(`${pathString}.capabilities.tools`, capabilities.tools, [...modelPath, 'capabilities', 'tools'])
-        if (capabilities.input !== undefined) requireStringArray(`${pathString}.capabilities.input`, capabilities.input, [...modelPath, 'capabilities', 'input'])
-        if (capabilities.output !== undefined) requireStringArray(`${pathString}.capabilities.output`, capabilities.output, [...modelPath, 'capabilities', 'output'])
+        if (capabilities.tools !== undefined)
+          requireBoolean(`${pathString}.capabilities.tools`, capabilities.tools, [
+            ...modelPath,
+            'capabilities',
+            'tools',
+          ])
+        if (capabilities.input !== undefined)
+          requireStringArray(`${pathString}.capabilities.input`, capabilities.input, [
+            ...modelPath,
+            'capabilities',
+            'input',
+          ])
+        if (capabilities.output !== undefined)
+          requireStringArray(`${pathString}.capabilities.output`, capabilities.output, [
+            ...modelPath,
+            'capabilities',
+            'output',
+          ])
       }
       if (model.variants !== undefined) {
-        if (!Array.isArray(model.variants)) add(`${pathString}.variants`, 'must be an array', '必须是数组', [...modelPath, 'variants'])
+        if (!Array.isArray(model.variants))
+          add(`${pathString}.variants`, 'must be an array', '必须是数组', [...modelPath, 'variants'])
         else
           model.variants.forEach((variantValue, index) => {
             const variantPath = [...modelPath, 'variants', String(index)]
             const variant = isRecord(variantValue) ? variantValue : {}
             if (typeof variant.id !== 'string' || !variant.id)
-              add(`${pathString}.variants[${index}].id`, 'must be a non-empty string', '必须是非空字符串', [...variantPath, 'id'])
-            if (variant.headers !== undefined) requireStringMap(`${pathString}.variants[${index}].headers`, variant.headers, [...variantPath, 'headers'])
-            if (variant.body !== undefined) requireRecord(`${pathString}.variants[${index}].body`, variant.body, [...variantPath, 'body'])
-            if (variant.settings !== undefined) requireRecord(`${pathString}.variants[${index}].settings`, variant.settings, [...variantPath, 'settings'])
+              add(`${pathString}.variants[${index}].id`, 'must be a non-empty string', '必须是非空字符串', [
+                ...variantPath,
+                'id',
+              ])
+            if (variant.headers !== undefined)
+              requireStringMap(`${pathString}.variants[${index}].headers`, variant.headers, [...variantPath, 'headers'])
+            if (variant.body !== undefined)
+              requireRecord(`${pathString}.variants[${index}].body`, variant.body, [...variantPath, 'body'])
+            if (variant.settings !== undefined)
+              requireRecord(`${pathString}.variants[${index}].settings`, variant.settings, [...variantPath, 'settings'])
           })
       }
       if (model.cost !== undefined) validateModelCost(model.cost, modelPath, `${pathString}.cost`, add)
@@ -190,20 +253,32 @@ export function validateConfig(config: Config, lang: string, _original?: Config)
     else if (type === 'remote') requireString(`${pathString}.url`, server.url, [...path, 'url'])
     else add(`${pathString}.type`, 'must be local or remote', '必须是 local 或 remote', [...path, 'type'])
     if (server.cwd !== undefined) requireString(`${pathString}.cwd`, server.cwd, [...path, 'cwd'])
-    if (server.environment !== undefined) requireStringMap(`${pathString}.environment`, server.environment, [...path, 'environment'])
+    if (server.environment !== undefined)
+      requireStringMap(`${pathString}.environment`, server.environment, [...path, 'environment'])
     if (server.headers !== undefined) requireStringMap(`${pathString}.headers`, server.headers, [...path, 'headers'])
     if (server.disabled !== undefined) requireBoolean(`${pathString}.disabled`, server.disabled, [...path, 'disabled'])
     if (server.codemode !== undefined) requireBoolean(`${pathString}.codemode`, server.codemode, [...path, 'codemode'])
     if (server.protocol !== undefined && !MCP_PROTOCOLS.includes(String(server.protocol)))
-      add(`${pathString}.protocol`, 'must be legacy, auto, or 2026-07-28', '必须是 legacy、auto 或 2026-07-28', [...path, 'protocol'])
-    if (server.timeout !== undefined) validateMcpTimeout(server.timeout, [...path, 'timeout'], `${pathString}.timeout`, add)
+      add(`${pathString}.protocol`, 'must be legacy, auto, or 2026-07-28', '必须是 legacy、auto 或 2026-07-28', [
+        ...path,
+        'protocol',
+      ])
+    if (server.timeout !== undefined)
+      validateMcpTimeout(server.timeout, [...path, 'timeout'], `${pathString}.timeout`, add)
     if (server.oauth !== undefined && server.oauth !== false) {
       requireRecord(`${pathString}.oauth`, server.oauth, [...path, 'oauth'])
       const oauth = getObject(server, 'oauth')
       for (const key of ['client_id', 'client_secret', 'scope', 'redirect_uri', 'auth_server_metadata_url'])
         if (oauth[key] !== undefined) requireString(`${pathString}.oauth.${key}`, oauth[key], [...path, 'oauth', key])
-      if (oauth.callback_port !== undefined && (!isPositiveInteger(oauth.callback_port) || Number(oauth.callback_port) > 65535))
-        add(`${pathString}.oauth.callback_port`, 'must be an integer from 1 to 65535', '必须是 1 到 65535 的整数', [...path, 'oauth', 'callback_port'])
+      if (
+        oauth.callback_port !== undefined &&
+        (!isPositiveInteger(oauth.callback_port) || Number(oauth.callback_port) > 65535)
+      )
+        add(`${pathString}.oauth.callback_port`, 'must be an integer from 1 to 65535', '必须是 1 到 65535 的整数', [
+          ...path,
+          'oauth',
+          'callback_port',
+        ])
     }
   }
 
@@ -216,10 +291,14 @@ export function validateConfig(config: Config, lang: string, _original?: Config)
     for (const [name, value] of Object.entries(formatter)) {
       const entry = isRecord(value) ? value : {}
       const path = ['formatter', name]
-      if (entry.disabled !== undefined) requireBoolean(`formatter.${name}.disabled`, entry.disabled, [...path, 'disabled'])
-      if (entry.command !== undefined) requireStringArray(`formatter.${name}.command`, entry.command, [...path, 'command'])
-      if (entry.extensions !== undefined) requireStringArray(`formatter.${name}.extensions`, entry.extensions, [...path, 'extensions'])
-      if (entry.environment !== undefined) requireStringMap(`formatter.${name}.environment`, entry.environment, [...path, 'environment'])
+      if (entry.disabled !== undefined)
+        requireBoolean(`formatter.${name}.disabled`, entry.disabled, [...path, 'disabled'])
+      if (entry.command !== undefined)
+        requireStringArray(`formatter.${name}.command`, entry.command, [...path, 'command'])
+      if (entry.extensions !== undefined)
+        requireStringArray(`formatter.${name}.extensions`, entry.extensions, [...path, 'extensions'])
+      if (entry.environment !== undefined)
+        requireStringMap(`formatter.${name}.environment`, entry.environment, [...path, 'environment'])
     }
   }
 
@@ -230,9 +309,11 @@ export function validateConfig(config: Config, lang: string, _original?: Config)
       const path = ['lsp', name]
       if (entry.disabled === true && !('command' in entry)) continue
       requireStringArray(`lsp.${name}.command`, entry.command, [...path, 'command'])
-      if (entry.extensions !== undefined) requireStringArray(`lsp.${name}.extensions`, entry.extensions, [...path, 'extensions'])
+      if (entry.extensions !== undefined)
+        requireStringArray(`lsp.${name}.extensions`, entry.extensions, [...path, 'extensions'])
       if (entry.env !== undefined) requireStringMap(`lsp.${name}.env`, entry.env, [...path, 'env'])
-      if (entry.initialization !== undefined) requireRecord(`lsp.${name}.initialization`, entry.initialization, [...path, 'initialization'])
+      if (entry.initialization !== undefined)
+        requireRecord(`lsp.${name}.initialization`, entry.initialization, [...path, 'initialization'])
       if (entry.disabled !== undefined) requireBoolean(`lsp.${name}.disabled`, entry.disabled, [...path, 'disabled'])
     }
   }
@@ -242,7 +323,8 @@ export function validateConfig(config: Config, lang: string, _original?: Config)
   for (const key of ['max_width', 'max_height', 'max_base64_bytes'])
     if (image[key] !== undefined && !isPositiveInteger(image[key]))
       add(`media.image.${key}`, 'must be a positive integer', '必须是正整数', ['media', 'image', key])
-  if (image.auto_resize !== undefined) requireBoolean('media.image.auto_resize', image.auto_resize, ['media', 'image', 'auto_resize'])
+  if (image.auto_resize !== undefined)
+    requireBoolean('media.image.auto_resize', image.auto_resize, ['media', 'image', 'auto_resize'])
 
   const toolOutput = getObject(root, 'tool_output')
   for (const key of ['max_lines', 'max_bytes'])
@@ -268,7 +350,10 @@ export function validateConfig(config: Config, lang: string, _original?: Config)
     requireRecord('websearch', root.websearch, ['websearch'])
     const websearch = getObject(root, 'websearch')
     if (typeof websearch.provider !== 'string' || !websearch.provider)
-      add('websearch.provider', 'must be a provider id or "random"', '必须是 provider id 或 "random"', ['websearch', 'provider'])
+      add('websearch.provider', 'must be a provider id or "random"', '必须是 provider id 或 "random"', [
+        'websearch',
+        'provider',
+      ])
   }
 
   if (root.warming !== undefined && typeof root.warming !== 'boolean') {
@@ -281,9 +366,15 @@ export function validateConfig(config: Config, lang: string, _original?: Config)
   // ---- experimental ----
   const experimental = getObject(root, 'experimental')
   if (experimental.portable_shell_scanner !== undefined)
-    requireBoolean('experimental.portable_shell_scanner', experimental.portable_shell_scanner, ['experimental', 'portable_shell_scanner'])
+    requireBoolean('experimental.portable_shell_scanner', experimental.portable_shell_scanner, [
+      'experimental',
+      'portable_shell_scanner',
+    ])
   if (experimental.subagent_depth !== undefined && !isNonNegativeInteger(experimental.subagent_depth))
-    add('experimental.subagent_depth', 'must be a non-negative integer', '必须是非负整数', ['experimental', 'subagent_depth'])
+    add('experimental.subagent_depth', 'must be a non-negative integer', '必须是非负整数', [
+      'experimental',
+      'subagent_depth',
+    ])
   if (experimental.policies !== undefined) {
     if (!Array.isArray(experimental.policies))
       add('experimental.policies', 'must be an array', '必须是数组', ['experimental', 'policies'])
@@ -292,11 +383,20 @@ export function validateConfig(config: Config, lang: string, _original?: Config)
         const policy = isRecord(policyValue) ? policyValue : {}
         const path = ['experimental', 'policies', String(index)]
         if (!POLICY_ACTIONS.includes(String(policy.action)))
-          add(`experimental.policies[${index}].action`, 'must be a known policy action', '必须是已知的策略动作', [...path, 'action'])
+          add(`experimental.policies[${index}].action`, 'must be a known policy action', '必须是已知的策略动作', [
+            ...path,
+            'action',
+          ])
         if (typeof policy.resource !== 'string' || !policy.resource)
-          add(`experimental.policies[${index}].resource`, 'must be a non-empty string', '必须是非空字符串', [...path, 'resource'])
+          add(`experimental.policies[${index}].resource`, 'must be a non-empty string', '必须是非空字符串', [
+            ...path,
+            'resource',
+          ])
         if (!POLICY_EFFECTS.includes(String(policy.effect)))
-          add(`experimental.policies[${index}].effect`, 'must be allow or deny', '必须是 allow 或 deny', [...path, 'effect'])
+          add(`experimental.policies[${index}].effect`, 'must be allow or deny', '必须是 allow 或 deny', [
+            ...path,
+            'effect',
+          ])
       })
   }
 
@@ -329,10 +429,16 @@ function validateProviderSettings(value: unknown, segments: string[], add: AddEr
   for (const key of ['timeout', 'headerTimeout']) {
     const item = value[key]
     if (item !== undefined && item !== false && !isPositiveInteger(item))
-      add(`${segments.join('.')}.${key}`, 'must be a positive integer or false', '必须是正整数或 false', [...segments, key])
+      add(`${segments.join('.')}.${key}`, 'must be a positive integer or false', '必须是正整数或 false', [
+        ...segments,
+        key,
+      ])
   }
   if (value.chunkTimeout !== undefined && !isPositiveInteger(value.chunkTimeout))
-    add(`${segments.join('.')}.chunkTimeout`, 'must be a positive integer', '必须是正整数', [...segments, 'chunkTimeout'])
+    add(`${segments.join('.')}.chunkTimeout`, 'must be a positive integer', '必须是正整数', [
+      ...segments,
+      'chunkTimeout',
+    ])
 }
 
 function validateMcpTimeout(value: unknown, segments: string[], pathString: string, add: AddError) {
@@ -353,7 +459,8 @@ function validateModelCost(value: unknown, modelPath: string[], pathString: stri
     const suffix = Array.isArray(value) ? `[${index}]` : ''
     for (const key of ['input', 'output'])
       if (cost[key] === undefined) add(`${pathString}${suffix}.${key}`, 'is required', '必填', [...path, key])
-      else if (!isFiniteNumber(cost[key])) add(`${pathString}${suffix}.${key}`, 'must be a number', '必须是数字', [...path, key])
+      else if (!isFiniteNumber(cost[key]))
+        add(`${pathString}${suffix}.${key}`, 'must be a number', '必须是数字', [...path, key])
     const cache = getObject(cost, 'cache')
     for (const key of ['read', 'write'])
       if (cache[key] !== undefined && !isFiniteNumber(cache[key]))
@@ -361,7 +468,10 @@ function validateModelCost(value: unknown, modelPath: string[], pathString: stri
     const tier = getObject(cost, 'tier')
     if (cost.tier !== undefined) {
       if (!isRecord(cost.tier) || String(tier.type) !== 'context' || !isFiniteNumber(tier.size))
-        add(`${pathString}${suffix}.tier`, 'must be { type: "context", size }', '必须是 { type: "context", size }', [...path, 'tier'])
+        add(`${pathString}${suffix}.tier`, 'must be { type: "context", size }', '必须是 { type: "context", size }', [
+          ...path,
+          'tier',
+        ])
     }
   })
 }

@@ -88,33 +88,41 @@ export function useAutoScroll(bottomThreshold = 10) {
     autoMark.current = { top: target.scrollHeight - target.clientHeight, time: Date.now() }
     ackTopRef.current = target.scrollTop
     if (autoTimer.current) clearTimeout(autoTimer.current)
-    autoTimer.current = setTimeout(() => { autoMark.current = undefined }, AUTO_TTL)
+    autoTimer.current = setTimeout(() => {
+      autoMark.current = undefined
+    }, AUTO_TTL)
   }, [])
 
   const isAuto = useCallback((el: HTMLElement) => {
     const a = autoMark.current
     if (!a) return false
-    if (Date.now() - a.time > AUTO_TTL) { autoMark.current = undefined; return false }
+    if (Date.now() - a.time > AUTO_TTL) {
+      autoMark.current = undefined
+      return false
+    }
     // 点匹配（2px 容差）：不能用「起点→目标区间」的路径匹配——程序从远处
     // 跳到贴底时区间会覆盖整个可滚动范围，读者的上滚手势也会被吞掉。
     // 中间帧/迟到事件由下方的守卫 + 意图感知归因兜底。
     return Math.abs(el.scrollTop - a.top) < AUTO_TOLERANCE
   }, [])
 
-  const scrollToBottom = useCallback((force: boolean) => {
-    const el = scrollElRef.current
-    if (!el) return
-    if (force && userScrolledRef.current) setScrolled(false)
-    if (!force && userScrolledRef.current) return
-    const max = Math.max(0, el.scrollHeight - el.clientHeight)
-    if (max - el.scrollTop < 2) {
+  const scrollToBottom = useCallback(
+    (force: boolean) => {
+      const el = scrollElRef.current
+      if (!el) return
+      if (force && userScrolledRef.current) setScrolled(false)
+      if (!force && userScrolledRef.current) return
+      const max = Math.max(0, el.scrollHeight - el.clientHeight)
+      if (max - el.scrollTop < 2) {
+        markAuto(el)
+        return
+      }
       markAuto(el)
-      return
-    }
-    markAuto(el)
-    el.scrollTop = max
-    ackTopRef.current = max
-  }, [markAuto, setScrolled])
+      el.scrollTop = max
+      ackTopRef.current = max
+    },
+    [markAuto, setScrolled],
+  )
 
   const stop = useCallback(() => {
     const el = scrollElRef.current
@@ -183,85 +191,94 @@ export function useAutoScroll(bottomThreshold = 10) {
     ackTopRef.current = el.scrollTop
   }, [bottomThreshold, getActiveIntent, isAuto, layoutGuardFresh, scrollToBottom, setScrolled, stop])
 
-  const handleWheel = useCallback((e: WheelEvent) => {
-    const el = scrollElRef.current
-    if (!el) return
-    // 触控板捏合缩放（ctrl+wheel）不是滚动意图
-    if (e.ctrlKey) return
-    const max = el.scrollHeight - el.clientHeight
-    // 容器无溢出时忽略所有 wheel 事件——空白页 spacer 产生的小溢出不该触发折叠
-    if (max <= 1) return
-    const nested = (e.target instanceof Element ? e.target : undefined)?.closest('[data-scrollable]')
-    const isNested = !!nested && nested !== el
-    if (e.deltaY < 0) {
-      // 上滚 = 离底意图。嵌套滚动容器到达自身边缘后会把滚动链到主容器，
-      // 意图照记（供后续 scroll 事件归因）；但立即解除跟随只针对直接
-      // 作用于主容器的手势，嵌套消费掉的 wheel 不影响贴底。
-      markIntent('awayFromBottom')
-      // 清除 auto 标记避免后续 scroll 事件被误判为程序滚动。
-      autoMark.current = undefined
-      if (isNested) return
-      // 直接写 ref，不等 React re-render——同帧的 RO/measure 必须立刻看到离底
-      if (!userScrolledRef.current) setScrolled(true)
-      return
-    }
-    if (e.deltaY > 0) {
-      markIntent('towardBottom')
-      // 下滚回底时恢复贴底跟随：用户主动下滚到阈值内才清 userScrolled。
-      // 流式增长推回不会走这里（不是 wheel 事件）。
-      if (!isNested && userScrolledRef.current && max - el.scrollTop < bottomThreshold) {
-        setScrolled(false)
+  const handleWheel = useCallback(
+    (e: WheelEvent) => {
+      const el = scrollElRef.current
+      if (!el) return
+      // 触控板捏合缩放（ctrl+wheel）不是滚动意图
+      if (e.ctrlKey) return
+      const max = el.scrollHeight - el.clientHeight
+      // 容器无溢出时忽略所有 wheel 事件——空白页 spacer 产生的小溢出不该触发折叠
+      if (max <= 1) return
+      const nested = (e.target instanceof Element ? e.target : undefined)?.closest('[data-scrollable]')
+      const isNested = !!nested && nested !== el
+      if (e.deltaY < 0) {
+        // 上滚 = 离底意图。嵌套滚动容器到达自身边缘后会把滚动链到主容器，
+        // 意图照记（供后续 scroll 事件归因）；但立即解除跟随只针对直接
+        // 作用于主容器的手势，嵌套消费掉的 wheel 不影响贴底。
+        markIntent('awayFromBottom')
+        // 清除 auto 标记避免后续 scroll 事件被误判为程序滚动。
+        autoMark.current = undefined
+        if (isNested) return
+        // 直接写 ref，不等 React re-render——同帧的 RO/measure 必须立刻看到离底
+        if (!userScrolledRef.current) setScrolled(true)
+        return
       }
-    }
-  }, [bottomThreshold, markIntent, setScrolled])
+      if (e.deltaY > 0) {
+        markIntent('towardBottom')
+        // 下滚回底时恢复贴底跟随：用户主动下滚到阈值内才清 userScrolled。
+        // 流式增长推回不会走这里（不是 wheel 事件）。
+        if (!isNested && userScrolledRef.current && max - el.scrollTop < bottomThreshold) {
+          setScrolled(false)
+        }
+      }
+    },
+    [bottomThreshold, markIntent, setScrolled],
+  )
 
   const handleTouchStart = useCallback((e: TouchEvent) => {
     touchYRef.current = e.touches[0]?.clientY ?? null
   }, [])
 
-  const handleTouchMove = useCallback((e: TouchEvent) => {
-    const el = scrollElRef.current
-    const y = e.touches[0]?.clientY
-    const prev = touchYRef.current
-    if (y === undefined) return
-    touchYRef.current = y
-    if (!el || prev === null) return
-    const max = el.scrollHeight - el.clientHeight
-    if (max <= 1) return
-    // 手指位移与 scrollTop 反向：手指下移 = 读更早内容（scrollTop 减小）
-    if (y > prev) {
-      markIntent('awayFromBottom')
-      autoMark.current = undefined
-      const nested = (e.target instanceof Element ? e.target : undefined)?.closest('[data-scrollable]')
-      if (nested && nested !== el) return
-      if (!userScrolledRef.current) setScrolled(true)
-    } else if (y < prev) {
-      markIntent('towardBottom')
-      if (userScrolledRef.current && max - el.scrollTop < bottomThreshold) setScrolled(false)
-    }
-  }, [bottomThreshold, markIntent, setScrolled])
+  const handleTouchMove = useCallback(
+    (e: TouchEvent) => {
+      const el = scrollElRef.current
+      const y = e.touches[0]?.clientY
+      const prev = touchYRef.current
+      if (y === undefined) return
+      touchYRef.current = y
+      if (!el || prev === null) return
+      const max = el.scrollHeight - el.clientHeight
+      if (max <= 1) return
+      // 手指位移与 scrollTop 反向：手指下移 = 读更早内容（scrollTop 减小）
+      if (y > prev) {
+        markIntent('awayFromBottom')
+        autoMark.current = undefined
+        const nested = (e.target instanceof Element ? e.target : undefined)?.closest('[data-scrollable]')
+        if (nested && nested !== el) return
+        if (!userScrolledRef.current) setScrolled(true)
+      } else if (y < prev) {
+        markIntent('towardBottom')
+        if (userScrolledRef.current && max - el.scrollTop < bottomThreshold) setScrolled(false)
+      }
+    },
+    [bottomThreshold, markIntent, setScrolled],
+  )
 
   const handleTouchEnd = useCallback(() => {
     touchYRef.current = null
   }, [])
 
-  const handleKeyDown = useCallback((e: KeyboardEvent) => {
-    const el = scrollElRef.current
-    if (!el) return
-    if (isEditableTarget(e.target)) return
-    let intent: UserScrollIntent = 'none'
-    if (e.key === 'ArrowUp' || e.key === 'PageUp' || e.key === 'Home') intent = 'awayFromBottom'
-    else if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === 'End') intent = 'towardBottom'
-    else if (e.key === ' ') intent = e.shiftKey ? 'awayFromBottom' : 'towardBottom'
-    if (intent === 'none') return
-    const max = el.scrollHeight - el.clientHeight
-    if (max <= 1) return
-    markIntent(intent)
-    if (intent === 'awayFromBottom') {
-      autoMark.current = undefined
-      if (!userScrolledRef.current) setScrolled(true)
-    }
-  }, [markIntent, setScrolled])
+  const handleKeyDown = useCallback(
+    (e: KeyboardEvent) => {
+      const el = scrollElRef.current
+      if (!el) return
+      if (isEditableTarget(e.target)) return
+      let intent: UserScrollIntent = 'none'
+      if (e.key === 'ArrowUp' || e.key === 'PageUp' || e.key === 'Home') intent = 'awayFromBottom'
+      else if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === 'End') intent = 'towardBottom'
+      else if (e.key === ' ') intent = e.shiftKey ? 'awayFromBottom' : 'towardBottom'
+      if (intent === 'none') return
+      const max = el.scrollHeight - el.clientHeight
+      if (max <= 1) return
+      markIntent(intent)
+      if (intent === 'awayFromBottom') {
+        autoMark.current = undefined
+        if (!userScrolledRef.current) setScrolled(true)
+      }
+    },
+    [markIntent, setScrolled],
+  )
 
   /**
    * 绑定在滚动容器的**父元素**上（capture 阶段）：
@@ -270,20 +287,26 @@ export function useAutoScroll(bottomThreshold = 10) {
    * - 中键 autoscroll（button=1）滚动期间没有持续输入事件，同样按 unknown 记账；
    * - 原生滚动条（target === 容器自身）兜底。
    */
-  const handlePointerDown = useCallback((e: PointerEvent) => {
-    const el = scrollElRef.current
-    if (!el) return
-    const t = e.target instanceof Element ? e.target : undefined
-    const isThumb =
-      !!t && t.classList.contains('os-thumb') && !t.classList.contains('os-thumb-x') &&
-      // thumb 属于本容器（挂在容器父元素下）
-      !!el.parentElement && el.parentElement.contains(t)
-    const isMiddleAutoScroll = e.button === 1 && !!t && (t === el || el.contains(t))
-    const isNativeScrollbar = t === el
-    if (!isThumb && !isMiddleAutoScroll && !isNativeScrollbar) return
-    scrollbarPointerRef.current = e.pointerId
-    markIntent('unknown')
-  }, [markIntent])
+  const handlePointerDown = useCallback(
+    (e: PointerEvent) => {
+      const el = scrollElRef.current
+      if (!el) return
+      const t = e.target instanceof Element ? e.target : undefined
+      const isThumb =
+        !!t &&
+        t.classList.contains('os-thumb') &&
+        !t.classList.contains('os-thumb-x') &&
+        // thumb 属于本容器（挂在容器父元素下）
+        !!el.parentElement &&
+        el.parentElement.contains(t)
+      const isMiddleAutoScroll = e.button === 1 && !!t && (t === el || el.contains(t))
+      const isNativeScrollbar = t === el
+      if (!isThumb && !isMiddleAutoScroll && !isNativeScrollbar) return
+      scrollbarPointerRef.current = e.pointerId
+      markIntent('unknown')
+    },
+    [markIntent],
+  )
 
   const handlePointerEnd = useCallback((e: PointerEvent) => {
     if (scrollbarPointerRef.current === e.pointerId) scrollbarPointerRef.current = null
@@ -308,7 +331,12 @@ export function useAutoScroll(bottomThreshold = 10) {
   // contentRef RO 会在 item 首次测量时触发（container height 变化），
   // 把 scrollTop 拉回底部，覆盖 applyScrollAdjustment 的正确行为。
 
-  useEffect(() => () => { if (autoTimer.current) clearTimeout(autoTimer.current) }, [])
+  useEffect(
+    () => () => {
+      if (autoTimer.current) clearTimeout(autoTimer.current)
+    },
+    [],
+  )
 
   const reset = useCallback(() => {
     setScrolled(false)
@@ -321,30 +349,47 @@ export function useAutoScroll(bottomThreshold = 10) {
   const scrollToBottomCb = useCallback(() => scrollToBottom(false), [scrollToBottom])
   const forceScrollToBottom = useCallback(() => scrollToBottom(true), [scrollToBottom])
 
-  return useMemo(() => ({
-    setScrollRef,
-    setContentRef,
-    handleScroll,
-    handleWheel,
-    handleTouchStart,
-    handleTouchMove,
-    handleTouchEnd,
-    handleKeyDown,
-    handlePointerDown,
-    handlePointerEnd,
-    handleInteraction,
-    pause: stop,
-    reset,
-    resume,
-    markAuto,
-    scrollToBottom: scrollToBottomCb,
-    forceScrollToBottom,
-    userScrolledRef,
-    userScrolled,
-  }), [
-    setScrollRef, setContentRef, handleScroll, handleWheel,
-    handleTouchStart, handleTouchMove, handleTouchEnd, handleKeyDown,
-    handlePointerDown, handlePointerEnd, handleInteraction,
-    stop, reset, resume, markAuto, scrollToBottomCb, forceScrollToBottom, userScrolled,
-  ])
+  return useMemo(
+    () => ({
+      setScrollRef,
+      setContentRef,
+      handleScroll,
+      handleWheel,
+      handleTouchStart,
+      handleTouchMove,
+      handleTouchEnd,
+      handleKeyDown,
+      handlePointerDown,
+      handlePointerEnd,
+      handleInteraction,
+      pause: stop,
+      reset,
+      resume,
+      markAuto,
+      scrollToBottom: scrollToBottomCb,
+      forceScrollToBottom,
+      userScrolledRef,
+      userScrolled,
+    }),
+    [
+      setScrollRef,
+      setContentRef,
+      handleScroll,
+      handleWheel,
+      handleTouchStart,
+      handleTouchMove,
+      handleTouchEnd,
+      handleKeyDown,
+      handlePointerDown,
+      handlePointerEnd,
+      handleInteraction,
+      stop,
+      reset,
+      resume,
+      markAuto,
+      scrollToBottomCb,
+      forceScrollToBottom,
+      userScrolled,
+    ],
+  )
 }

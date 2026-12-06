@@ -25,9 +25,7 @@ interface PairServerDialogProps {
 }
 
 type PairState =
-  | { kind: 'loading' }
-  | { kind: 'ready'; code: string; expiresAt: number; urls: string[] }
-  | { kind: 'error' }
+  { kind: 'loading' } | { kind: 'ready'; code: string; expiresAt: number; urls: string[] } | { kind: 'error' }
 
 function isLoopback(hostname: string): boolean {
   return (
@@ -153,7 +151,10 @@ export function PairServerDialog({ server, onClose }: PairServerDialogProps) {
                   key={link}
                   className="flex items-center gap-1.5 rounded-md border border-border-200/50 bg-bg-200/40 px-2 py-1.5"
                 >
-                  <span className="flex-1 min-w-0 truncate font-mono text-[length:var(--fs-xxs)] text-text-300" title={link}>
+                  <span
+                    className="flex-1 min-w-0 truncate font-mono text-[length:var(--fs-xxs)] text-text-300"
+                    title={link}
+                  >
                     {link}
                   </span>
                   <button

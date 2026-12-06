@@ -52,12 +52,19 @@ const {
   releaseAutoReplyMock: vi.fn((_requestId: string) => undefined),
   useSessionFamilyMock: vi.fn((_sessionId: string | null) => [] as string[]),
   childBelongsToSessionMock: vi.fn((_sessionId: string, _rootSessionId: string) => false),
-  pendingPermissionRequestsMock: [] as Array<{ id: string; sessionID: string; permission: string; patterns?: string[] }>,
-  handlePermissionReplyMock: vi.fn(
-    (_requestId: string, _reply: string, _directory?: string, _sessionId?: string) => Promise.resolve(true),
+  pendingPermissionRequestsMock: [] as Array<{
+    id: string
+    sessionID: string
+    permission: string
+    patterns?: string[]
+  }>,
+  handlePermissionReplyMock: vi.fn((_requestId: string, _reply: string, _directory?: string, _sessionId?: string) =>
+    Promise.resolve(true),
   ),
   refreshPendingRequestsMock: vi.fn((_sessionIds?: string | string[], _directory?: string) => Promise.resolve()),
-  useSessionStateMock: vi.fn((_sessionId: string | null) => null as null | { isStreaming: boolean; messages: unknown[] }),
+  useSessionStateMock: vi.fn(
+    (_sessionId: string | null) => null as null | { isStreaming: boolean; messages: unknown[] },
+  ),
   activeSessionStatusMap: {} as Record<string, { type: string; attempt?: number; message?: string; next?: number }>,
   handleUndoMock: vi.fn((_messageId: string) => Promise.resolve()),
   handleRedoMock: vi.fn(() => Promise.resolve()),
@@ -109,8 +116,7 @@ vi.mock('../store', () => ({
     registerChildSession: vi.fn(),
     getSessionAndDescendants: vi.fn(() => []),
     // 系统通知去重要用：请求所属 session 是否在当前 pane 的会话 family 内
-    belongsToSession: (sessionId: string, rootSessionId: string) =>
-      childBelongsToSessionMock(sessionId, rootSessionId),
+    belongsToSession: (sessionId: string, rootSessionId: string) => childBelongsToSessionMock(sessionId, rootSessionId),
   },
   useActiveSessionStore: () => ({ statusMap: activeSessionStatusMap }),
 }))

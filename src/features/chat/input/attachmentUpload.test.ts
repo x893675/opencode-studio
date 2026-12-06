@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
-import { buildPathAttachment, canReferenceLocalPath, decideNativeFileRoute, splitDroppedItems } from './attachmentUpload'
+import {
+  buildPathAttachment,
+  canReferenceLocalPath,
+  decideNativeFileRoute,
+  splitDroppedItems,
+} from './attachmentUpload'
 
 // ============================================
 // 桌面端拖入的本机文件该走哪条路（需求二）
@@ -169,9 +174,7 @@ describe('canReferenceLocalPath', () => {
   it('应用自己拉起的服务（local）必然同机：免探测直接可用', async () => {
     const probe = vi.fn(async () => false)
 
-    await expect(
-      canReferenceLocalPath({ path: 'C:/x/a.zip', pinnedLocal: true, probe }),
-    ).resolves.toBe(true)
+    await expect(canReferenceLocalPath({ path: 'C:/x/a.zip', pinnedLocal: true, probe })).resolves.toBe(true)
     expect(probe).not.toHaveBeenCalled()
   })
 

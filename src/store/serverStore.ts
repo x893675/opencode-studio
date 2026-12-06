@@ -183,7 +183,8 @@ export function isLocalServerHost(url: string | undefined): boolean {
   }
 }
 
-function normalizeConnectionError(err: unknown): string {  if (err instanceof DOMException && err.name === 'AbortError') return 'Connection timed out'
+function normalizeConnectionError(err: unknown): string {
+  if (err instanceof DOMException && err.name === 'AbortError') return 'Connection timed out'
   if (!(err instanceof Error)) return 'Connection failed'
 
   const message = err.message || 'Connection failed'
@@ -231,14 +232,16 @@ function formatExceptionDiagnostics(url: string, err: unknown): string {
   if (!(err instanceof Error)) return `Request: GET ${url}\n\nError: ${String(err)}`
 
   const cause = 'cause' in err && err.cause !== undefined ? `\n\nCause:\n${String(err.cause)}` : ''
-  return [
-    `Request: GET ${url}`,
-    `Error name: ${err.name}`,
-    `Message: ${err.message}`,
-    err.stack ? `Stack:\n${err.stack}` : '',
-  ]
-    .filter(Boolean)
-    .join('\n\n') + cause
+  return (
+    [
+      `Request: GET ${url}`,
+      `Error name: ${err.name}`,
+      `Message: ${err.message}`,
+      err.stack ? `Stack:\n${err.stack}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n\n') + cause
+  )
 }
 
 const STORAGE_KEY = 'opencode-servers'
@@ -318,11 +321,7 @@ function sameMapEntries<T>(next: ReadonlyMap<string, T>, previous: ReadonlyMap<s
 /** 健康结果是否有「值得通知 UI」的变化（延迟/检查时间不算） */
 function sameHealth(previous: ServerHealth | undefined, next: ServerHealth): boolean {
   if (!previous) return false
-  return (
-    previous.status === next.status &&
-    previous.version === next.version &&
-    previous.error === next.error
-  )
+  return previous.status === next.status && previous.version === next.version && previous.error === next.error
 }
 
 /**
@@ -841,8 +840,7 @@ class ServerStore {
      * endpoints 反推；显式给了就以调用方为准（local runtime override 走这条路）。
      */
     const explicitUrl = updates.url ? updates.url.replace(/\/+$/, '') : undefined
-    const nextUrl =
-      explicitUrl ?? (hasEndpointsUpdate && nextEndpoints?.length ? nextEndpoints[0].url : server.url)
+    const nextUrl = explicitUrl ?? (hasEndpointsUpdate && nextEndpoints?.length ? nextEndpoints[0].url : server.url)
     this.servers[index] = {
       ...server,
       ...updates,
@@ -872,10 +870,7 @@ class ServerStore {
     const runtime = this.endpointRuntime.get(serverId)
     if (!server || !runtime) return
 
-    const known = new Set<string>([
-      ...(server.endpoints ?? []).map(endpoint => endpoint.url),
-      server.url,
-    ])
+    const known = new Set<string>([...(server.endpoints ?? []).map(endpoint => endpoint.url), server.url])
     const activeUrl = runtime.activeUrl && known.has(runtime.activeUrl) ? runtime.activeUrl : null
     const lockedUrl = runtime.lockedUrl && known.has(runtime.lockedUrl) ? runtime.lockedUrl : null
     if (activeUrl === runtime.activeUrl && lockedUrl === runtime.lockedUrl) return
@@ -896,10 +891,7 @@ class ServerStore {
 
     const normalized = normalizeEndpointUrl(url)
     if (!normalized) return false
-    const known = new Set<string>([
-      ...(server.endpoints ?? []).map(endpoint => endpoint.url),
-      server.url,
-    ])
+    const known = new Set<string>([...(server.endpoints ?? []).map(endpoint => endpoint.url), server.url])
     if (!known.has(normalized)) return false
 
     const runtime = this.endpointRuntime.get(serverId) ?? emptyEndpointRuntime()
@@ -938,10 +930,7 @@ class ServerStore {
 
     const normalized = normalizeEndpointUrl(url)
     if (!normalized) return false
-    const known = new Set<string>([
-      ...(server.endpoints ?? []).map(endpoint => endpoint.url),
-      server.url,
-    ])
+    const known = new Set<string>([...(server.endpoints ?? []).map(endpoint => endpoint.url), server.url])
     if (!known.has(normalized)) return false
     if (runtime.lockedUrl === normalized && runtime.activeUrl === normalized) return false
 
@@ -1203,7 +1192,9 @@ class ServerStore {
       })
 
       const latency = Date.now() - startTime
-      const responseBody = await response.text().catch(err => `[Failed to read response body: ${normalizeConnectionError(err)}]`)
+      const responseBody = await response
+        .text()
+        .catch(err => `[Failed to read response body: ${normalizeConnectionError(err)}]`)
       const details = formatResponseDiagnostics({ url: healthUrl, response, latency, body: responseBody })
 
       if (response.ok) {
@@ -1399,7 +1390,8 @@ function normalizeServerBackup(raw: unknown): ServerSettingsBackup {
   const rawDefaultServerId = parsed?.defaultServerId
   const defaultServerId =
     typeof rawDefaultServerId === 'string' &&
-    (rawDefaultServerId.startsWith(WSL_SERVER_PREFIX) || normalizedServers.some(server => server.id === rawDefaultServerId))
+    (rawDefaultServerId.startsWith(WSL_SERVER_PREFIX) ||
+      normalizedServers.some(server => server.id === rawDefaultServerId))
       ? rawDefaultServerId
       : undefined
 

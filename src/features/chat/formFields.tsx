@@ -105,10 +105,7 @@ export function useFormState(form: ApiFormInfo): FormState {
   const [customOn, setCustomOn] = useState<Map<string, boolean>>(new Map())
 
   /** 供 when 求值用的当前答案（与 buildAnswer 同规则：自定义文本优先生效） */
-  const customTextFor = useCallback(
-    (field: ApiFormField) => (textValues.get(field.key) ?? '').trim(),
-    [textValues],
-  )
+  const customTextFor = useCallback((field: ApiFormField) => (textValues.get(field.key) ?? '').trim(), [textValues])
   const stringValueFor = useCallback(
     (field: ApiFormField): string => {
       const customText = customTextFor(field)
@@ -266,9 +263,7 @@ export function FormFieldLabel({ field }: { field: ApiFormField }) {
   const showHeader = !!field.title && !!field.description && field.title !== field.description
   return (
     <div>
-      {showHeader && (
-        <div className="text-[length:var(--fs-xs)] text-text-400 font-medium mb-0.5">{field.title}</div>
-      )}
+      {showHeader && <div className="text-[length:var(--fs-xs)] text-text-400 font-medium mb-0.5">{field.title}</div>}
       {mainText && (
         <div className="text-[length:var(--fs-md)] text-text-100">
           {mainText}

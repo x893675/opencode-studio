@@ -161,7 +161,13 @@ export const FileExplorer = memo(function FileExplorer({
     effectiveDirectory,
     fileStatus,
     refresh,
-  } = useFileExplorer({ directory, autoLoad: true, sessionId: sessionId || undefined, serverId, consumerId: `file-explorer-${panelTabId}` })
+  } = useFileExplorer({
+    directory,
+    autoLoad: true,
+    sessionId: sessionId || undefined,
+    serverId,
+    consumerId: `file-explorer-${panelTabId}`,
+  })
 
   // 预览状态按工作区作用域（官方 session tab 作用域的等价物）：
   // 面板 tab 里的 previewFiles 是全局列表，这里只取属于当前工作区的部分；
@@ -205,10 +211,7 @@ export const FileExplorer = memo(function FileExplorer({
       if (node.type === 'directory') {
         toggleExpand(node.path)
       } else {
-        layoutStore.openFilePreview(
-          { path: node.path, name: node.name, directory: effectiveDirectory },
-          position,
-        )
+        layoutStore.openFilePreview({ path: node.path, name: node.name, directory: effectiveDirectory }, position)
       }
     },
     [toggleExpand, position, effectiveDirectory],
@@ -573,7 +576,11 @@ const FileSearchResults = memo(function FileSearchResults({
   )
 
   if (isLoading && !hasFiles) {
-    return <div className="flex items-center justify-center h-20 text-text-400 text-[length:var(--fs-sm)]">{t('common:loading')}</div>
+    return (
+      <div className="flex items-center justify-center h-20 text-text-400 text-[length:var(--fs-sm)]">
+        {t('common:loading')}
+      </div>
+    )
   }
 
   if (error && !hasFiles) {
@@ -853,7 +860,9 @@ function FilePreview({
         setMixEolFallback(false)
       } catch (failure) {
         setSaveError(failure instanceof Error ? failure.message : t('fileExplorer.saveFailed'))
-        setMixEolFallback(Boolean(failure && typeof failure === 'object' && 'code' in failure && failure.code === 'MIXED_EOL'))
+        setMixEolFallback(
+          Boolean(failure && typeof failure === 'object' && 'code' in failure && failure.code === 'MIXED_EOL'),
+        )
         setSaveConflict(
           Boolean(failure && typeof failure === 'object' && 'code' in failure && failure.code === 'STALE_REVISION'),
         )
@@ -870,9 +879,11 @@ function FilePreview({
    * 二次确认：写盘前、丢改动前都先让人看一眼 diff（防误触）。
    * run 是"确认后才执行"的动作，所以切 tab / 关 tab 也能挂进来。
    */
-  const [confirmState, setConfirmState] = useState<{ mode: 'save' | 'discard'; conflict?: boolean; run: () => void } | null>(
-    null,
-  )
+  const [confirmState, setConfirmState] = useState<{
+    mode: 'save' | 'discard'
+    conflict?: boolean
+    run: () => void
+  } | null>(null)
   const requestSave = useCallback(
     (force: boolean) => {
       if (!isDirty && !force) return
@@ -915,7 +926,7 @@ function FilePreview({
   useEffect(() => {
     if (!path) return
     // editorId 带目录：不同工作区可能有同名文件，只按相对路径会串号
-    const editorId = `${directory ?? ""}::${path}`
+    const editorId = `${directory ?? ''}::${path}`
     setFileEditorDirty(editorId, isDirty)
     return () => setFileEditorDirty(editorId, false)
   }, [directory, isDirty, path])
@@ -972,11 +983,15 @@ function FilePreview({
         label: (
           <span className="flex items-center gap-1 whitespace-nowrap text-[length:var(--fs-xs)] font-mono">
             {file.path === path && isDirty && (
-              <span className="text-accent-main-100" title={t("fileExplorer.discardUnsaved")} aria-label="dirty">
+              <span className="text-accent-main-100" title={t('fileExplorer.discardUnsaved')} aria-label="dirty">
                 ●
               </span>
             )}
-            {file.path === path && saveConflict && <span className="text-danger-100" aria-label="conflict">⚠</span>}
+            {file.path === path && saveConflict && (
+              <span className="text-danger-100" aria-label="conflict">
+                ⚠
+              </span>
+            )}
             {file.name}
           </span>
         ),
@@ -1737,7 +1752,13 @@ interface MarkdownFilePreviewProps {
   targetRanges?: readonly TargetLineRange[]
 }
 
-function MarkdownFilePreview({ text, isResizing = false, targetLine, targetKey, targetRanges }: MarkdownFilePreviewProps) {
+function MarkdownFilePreview({
+  text,
+  isResizing = false,
+  targetLine,
+  targetKey,
+  targetRanges,
+}: MarkdownFilePreviewProps) {
   const { t } = useTranslation(['components', 'common'])
   const [mode, setMode] = useState<'preview' | 'code'>(targetLine ? 'code' : 'preview')
 

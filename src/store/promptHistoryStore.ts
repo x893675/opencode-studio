@@ -38,7 +38,12 @@ export interface PromptHistoryEntry {
 
 /** 单附件 → 可序列化子集（不可序列化的返回 null） */
 export function toHistoryAttachment(attachment: Attachment): HistoryAttachment | null {
-  if (attachment.type !== 'file' && attachment.type !== 'folder' && attachment.type !== 'agent' && attachment.type !== 'skill') {
+  if (
+    attachment.type !== 'file' &&
+    attachment.type !== 'folder' &&
+    attachment.type !== 'agent' &&
+    attachment.type !== 'skill'
+  ) {
     return null
   }
   // data: URL（内联图片）重启后无意义且体积大，不落盘

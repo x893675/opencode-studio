@@ -14,11 +14,7 @@ import { getSDKClient } from './sdk'
 import { resolveSessionTarget } from '../utils/sessionKey'
 import { cancelInboxItem } from './session'
 import { createMessageId } from '../utils/identifier'
-import {
-  applyAttachmentReferences,
-  buildAttachmentReferences,
-  dedupeAttachmentReferences,
-} from './message'
+import { applyAttachmentReferences, buildAttachmentReferences, dedupeAttachmentReferences } from './message'
 import type { QueuedUserPrompt } from '../store/inboxStore'
 import type { Attachment } from './types'
 import type { PromptMention, JsonValue } from '@opencode/client/promise'
@@ -37,9 +33,7 @@ export async function rewriteQueueOrder(sessionId: string, inboxIDs: string[], s
   if (pending.some(item => item.delivery === 'queue' && item.type !== 'user')) {
     throw new Error('Queued control items block reordering')
   }
-  const current = pending.filter(
-    (item): item is QueuedUserPrompt => item.type === 'user' && item.delivery === 'queue',
-  )
+  const current = pending.filter((item): item is QueuedUserPrompt => item.type === 'user' && item.delivery === 'queue')
   const ordered = inboxIDs.flatMap(id => current.filter(item => item.id === id))
   if (ordered.length !== current.length) {
     throw new Error('Queued prompts changed before reordering')
@@ -72,9 +66,7 @@ export async function rewriteQueueOrder(sessionId: string, inboxIDs: string[], s
 
 /** 队列条目的 composer 附件（官方 queuedPromptAttachments 同款） */
 export function queuedPromptAttachments(item: QueuedUserPrompt): Attachment[] {
-  const inlineFiles = (item.payload.files ?? []).filter(
-    file => !file.mention && file.source.type === 'inline',
-  )
+  const inlineFiles = (item.payload.files ?? []).filter(file => !file.mention && file.source.type === 'inline')
   const metadata = item.payload.metadata as Record<string, unknown> | undefined
   const pathRefs = Array.isArray(metadata?.attachments)
     ? (metadata.attachments as Array<{ name: string; mime: string; path: string }>)
@@ -180,7 +172,9 @@ export function buildEditedPromptInput(params: {
   const agents = [
     ...(payload.agents ?? []).filter(
       agent =>
-        agent.mention && params.text.includes(agent.mention.text) && !requestAgents.some(entry => entry.name === agent.name),
+        agent.mention &&
+        params.text.includes(agent.mention.text) &&
+        !requestAgents.some(entry => entry.name === agent.name),
     ),
     ...requestAgents,
   ]
@@ -189,7 +183,9 @@ export function buildEditedPromptInput(params: {
   const skills = [
     ...(payload.skills ?? []).filter(
       skill =>
-        skill.mention && params.text.includes(skill.mention.text) && !requestSkills.some(entry => entry.id === skill.id),
+        skill.mention &&
+        params.text.includes(skill.mention.text) &&
+        !requestSkills.some(entry => entry.id === skill.id),
     ),
     ...requestSkills,
   ]

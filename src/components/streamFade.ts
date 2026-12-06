@@ -91,10 +91,11 @@ export function appendStreamingTextWithFade(root: HTMLElement, suffix: string, s
   resolved.parent.appendChild(span)
   state.anchor = span
 
-  span.animate(
-    [{ opacity: FADE_FROM_OPACITY }, { opacity: 1 }],
-    { duration: STREAM_FADE_DURATION_MS, easing: 'ease-out', fill: 'none' },
-  )
+  span.animate([{ opacity: FADE_FROM_OPACITY }, { opacity: 1 }], {
+    duration: STREAM_FADE_DURATION_MS,
+    easing: 'ease-out',
+    fill: 'none',
+  })
 
   const timer = window.setTimeout(() => {
     state.timers.delete(timer)

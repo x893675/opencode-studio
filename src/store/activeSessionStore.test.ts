@@ -57,10 +57,12 @@ describe('activeSessionStore scoped refresh handling', () => {
     })
     activeSessionStore.endStatusSnapshot('local')
 
-    expect(activeSessionStore.getBusySessions().map(entry => entry.sessionId).sort()).toEqual([
-      'local::late',
-      'local::root',
-    ])
+    expect(
+      activeSessionStore
+        .getBusySessions()
+        .map(entry => entry.sessionId)
+        .sort(),
+    ).toEqual(['local::late', 'local::root'])
   })
 
   it('an idle event in flight wins over a stale busy snapshot entry', () => {

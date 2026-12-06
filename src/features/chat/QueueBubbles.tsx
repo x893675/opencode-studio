@@ -17,7 +17,14 @@
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowUpIcon, ChevronDownIcon, CloseIcon, GripVerticalIcon, PencilIcon, TrashIcon } from '../../components/Icons'
+import {
+  ArrowUpIcon,
+  ChevronDownIcon,
+  CloseIcon,
+  GripVerticalIcon,
+  PencilIcon,
+  TrashIcon,
+} from '../../components/Icons'
 import { CopyButton } from '../../components/ui'
 import { queuedPromptText, type QueuedUserPrompt } from '../../store/inboxStore'
 import { projectQueueItems, type QueueMutation } from './queueProjection'

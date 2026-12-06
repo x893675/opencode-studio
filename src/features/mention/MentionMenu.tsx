@@ -14,7 +14,14 @@ import {
   useMemo,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { searchFiles, listDirectory, getReferences, getSkills, type ApiAgent, type ReferenceInfo } from '../../api/client'
+import {
+  searchFiles,
+  listDirectory,
+  getReferences,
+  getSkills,
+  type ApiAgent,
+  type ReferenceInfo,
+} from '../../api/client'
 import type { SkillInfo } from '@opencode/client/promise'
 import { fileBaseName } from '../../utils/pathUtils'
 import { fileErrorHandler } from '../../utils'
@@ -121,7 +128,9 @@ export const MentionMenu = forwardRef<MentionMenuHandle, MentionMenuProps>(funct
       }
       if (shadowEl === undefined) {
         shadowEl =
-          parent.closest<HTMLElement>('[data-chat-pane-root]')?.querySelector<HTMLElement>('[data-chat-header-shadow]') ?? null
+          parent
+            .closest<HTMLElement>('[data-chat-pane-root]')
+            ?.querySelector<HTMLElement>('[data-chat-header-shadow]') ?? null
       }
       const parentRect = parent.getBoundingClientRect()
       // 阴影底边 = 菜单顶部不可越过的线（header + 渐变阴影）。
@@ -233,7 +242,12 @@ export const MentionMenu = forwardRef<MentionMenuHandle, MentionMenuProps>(funct
           const skillItems: MentionItem[] =
             path === '.'
               ? skills
-                  .filter(s => !lowerFilter || s.id.toLowerCase().includes(lowerFilter) || s.name.toLowerCase().includes(lowerFilter))
+                  .filter(
+                    s =>
+                      !lowerFilter ||
+                      s.id.toLowerCase().includes(lowerFilter) ||
+                      s.name.toLowerCase().includes(lowerFilter),
+                  )
                   .map(s => ({
                     type: 'skill' as const,
                     value: s.id,
@@ -507,10 +521,14 @@ export const MentionMenu = forwardRef<MentionMenuHandle, MentionMenuProps>(funct
                 <span className="ml-1.5">{item.displayName}</span>
               </div>
               {item.relativePath && item.type !== 'agent' && (
-                <div className="text-[length:var(--fs-sm)] text-text-400 truncate ml-[calc(2ch+0.375rem)]">{item.relativePath}</div>
+                <div className="text-[length:var(--fs-sm)] text-text-400 truncate ml-[calc(2ch+0.375rem)]">
+                  {item.relativePath}
+                </div>
               )}
             </div>
-            {item.type === 'folder' && <span className="text-text-400 text-[length:var(--fs-sm)] ml-2 flex-shrink-0">→</span>}
+            {item.type === 'folder' && (
+              <span className="text-text-400 text-[length:var(--fs-sm)] ml-2 flex-shrink-0">→</span>
+            )}
           </button>
         ))}
       </div>

@@ -179,11 +179,7 @@ const MessageBody = memo(function MessageBody({
   // undo 边界：用户消息，或 v2 的独立压缩消息（revert.stage 接受任意 messageID）
   const undoable = isUser || message.type === 'compaction'
   return (
-    <div
-      ref={registerNode}
-      data-message-id={messageId}
-      data-anchor-source-id={forkMessageId ?? messageId}
-    >
+    <div ref={registerNode} data-message-id={messageId} data-anchor-source-id={forkMessageId ?? messageId}>
       <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
         <div className={`message-renderer-shell min-w-0 group ${!isUser ? 'w-full' : ''}`}>
           <MessageRenderer

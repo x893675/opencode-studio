@@ -21,9 +21,7 @@ export type HighlightChunk = {
   unstable: WorkerToken[]
 }
 
-export type ApplyHighlightResult =
-  | { ok: true; tokens: HighlightTokens }
-  | { ok: false; reason: 'desync' }
+export type ApplyHighlightResult = { ok: true; tokens: HighlightTokens } | { ok: false; reason: 'desync' }
 
 export function createHighlightAccumulator(): HighlightAccumulator {
   return { lines: [[]], stableCount: 0 }

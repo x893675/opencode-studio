@@ -87,7 +87,15 @@ function ShortcutDisplay({ shortcut }: { shortcut: string }) {
 // CommandPalette Component
 // ============================================
 
-export function CommandPalette({ isOpen, onClose, commands, directory, sessions, onOpenSession, onOpenFile }: CommandPaletteProps) {
+export function CommandPalette({
+  isOpen,
+  onClose,
+  commands,
+  directory,
+  sessions,
+  onOpenSession,
+  onOpenFile,
+}: CommandPaletteProps) {
   const { t } = useTranslation(['components', 'common'])
   const [query, setQuery] = useState('')
   const [selectedIndex, setSelectedIndex] = useState(0)
@@ -173,7 +181,9 @@ export function CommandPalette({ isOpen, onClose, commands, directory, sessions,
       searchFiles(q, { directory, limit: MIXED_ENTRY_LIMIT })
         .then(paths => {
           if (cancelled) return
-          setFileEntries(paths.slice(0, MIXED_ENTRY_LIMIT).map(path => ({ kind: 'file' as const, id: `file:${path}`, title: path })))
+          setFileEntries(
+            paths.slice(0, MIXED_ENTRY_LIMIT).map(path => ({ kind: 'file' as const, id: `file:${path}`, title: path })),
+          )
         })
         .catch(() => {
           if (!cancelled) setFileEntries([])
@@ -192,7 +202,13 @@ export function CommandPalette({ isOpen, onClose, commands, directory, sessions,
     return sessions
       .filter(session => session.title.toLowerCase().includes(q) || session.id.toLowerCase().includes(q))
       .slice(0, MIXED_ENTRY_LIMIT)
-      .map(session => ({ kind: 'session' as const, id: `session:${session.id}`, title: session.title, description: session.id, directory: session.directory }))
+      .map(session => ({
+        kind: 'session' as const,
+        id: `session:${session.id}`,
+        title: session.title,
+        description: session.id,
+        directory: session.directory,
+      }))
   }, [query, sessions, onOpenSession])
 
   // 展平的混合列表：命令 → 文件 → 会话（键盘导航走这个顺序）
@@ -334,7 +350,9 @@ export function CommandPalette({ isOpen, onClose, commands, directory, sessions,
         {/* Command List */}
         <div ref={listRef} className="overflow-y-auto custom-scrollbar flex-1 p-1">
           {flatCount === 0 ? (
-            <div className="px-4 py-8 text-center text-text-400 text-[length:var(--fs-base)]">{t('commandPalette.noCommandsFound')}</div>
+            <div className="px-4 py-8 text-center text-text-400 text-[length:var(--fs-base)]">
+              {t('commandPalette.noCommandsFound')}
+            </div>
           ) : (
             <>
               {filteredCommands.map((cmd, index) => (
@@ -353,7 +371,9 @@ export function CommandPalette({ isOpen, onClose, commands, directory, sessions,
                     {cmd.icon && <span className="text-text-400 shrink-0">{cmd.icon}</span>}
                     <div className="min-w-0">
                       <div className="text-[length:var(--fs-base)] truncate">{cmd.label}</div>
-                      {cmd.description && <div className="text-[length:var(--fs-sm)] text-text-400 truncate">{cmd.description}</div>}
+                      {cmd.description && (
+                        <div className="text-[length:var(--fs-sm)] text-text-400 truncate">{cmd.description}</div>
+                      )}
                     </div>
                   </div>
                   {cmd.shortcut && detectRuntime() === 'desktop' && (
@@ -386,7 +406,9 @@ export function CommandPalette({ isOpen, onClose, commands, directory, sessions,
                           ${index === activeIndex ? 'bg-accent-main-100/10 text-text-100' : 'text-text-300 hover:bg-bg-200/50 hover:text-text-100'}
                         `}
                       >
-                        <span className="text-text-400 shrink-0"><FileIcon size={14} /></span>
+                        <span className="text-text-400 shrink-0">
+                          <FileIcon size={14} />
+                        </span>
                         <span className="text-[length:var(--fs-base)] truncate font-mono">{entry.title}</span>
                       </button>
                     )
@@ -410,7 +432,9 @@ export function CommandPalette({ isOpen, onClose, commands, directory, sessions,
                           ${index === activeIndex ? 'bg-accent-main-100/10 text-text-100' : 'text-text-300 hover:bg-bg-200/50 hover:text-text-100'}
                         `}
                       >
-                        <span className="text-text-400 shrink-0"><MessageSquareIcon size={14} /></span>
+                        <span className="text-text-400 shrink-0">
+                          <MessageSquareIcon size={14} />
+                        </span>
                         <span className="min-w-0 flex-1 text-[length:var(--fs-base)] truncate">{entry.title}</span>
                       </button>
                     )

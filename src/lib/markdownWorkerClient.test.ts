@@ -88,9 +88,9 @@ describe('markdownWorkerClient', () => {
 
   it('worker 创建失败时返回 unavailable，交给主线程兜底', async () => {
     FakeWorker.throwOnCreate = true
-    await expect(
-      parseMarkdownInWorker({ key: 'a', src: 'x', isReasoning: false, renderHtml: true }),
-    ).resolves.toEqual({ status: 'unavailable' })
+    await expect(parseMarkdownInWorker({ key: 'a', src: 'x', isReasoning: false, renderHtml: true })).resolves.toEqual({
+      status: 'unavailable',
+    })
   })
 
   it('worker 崩溃时结算所有等待者并进入冷却', async () => {
@@ -99,8 +99,8 @@ describe('markdownWorkerClient', () => {
     worker.onerror?.({})
 
     await expect(promise).resolves.toEqual({ status: 'unavailable' })
-    await expect(
-      parseMarkdownInWorker({ key: 'b', src: 'y', isReasoning: false, renderHtml: true }),
-    ).resolves.toEqual({ status: 'unavailable' })
+    await expect(parseMarkdownInWorker({ key: 'b', src: 'y', isReasoning: false, renderHtml: true })).resolves.toEqual({
+      status: 'unavailable',
+    })
   })
 })

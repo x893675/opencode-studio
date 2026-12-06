@@ -266,9 +266,7 @@ describe('sendMessage — 路径型附件的文本引用', () => {
     })
 
     const payload = lastPromptPayload()
-    expect(payload.files).toEqual([
-      { uri: 'file:///tmp/opencode/uploads/u1/report.zip', name: 'report.zip' },
-    ])
+    expect(payload.files).toEqual([{ uri: 'file:///tmp/opencode/uploads/u1/report.zip', name: 'report.zip' }])
     expect(payload.text).toBe('帮我看看这个包\nAttached file: `/tmp/opencode/uploads/u1/report.zip`')
     expect(payload.metadata?.attachments).toEqual([
       { name: 'report.zip', mime: 'application/zip', path: '/tmp/opencode/uploads/u1/report.zip' },
@@ -406,7 +404,12 @@ describe('sendMessage — 路径型附件的文本引用', () => {
       text: 'x',
       attachments: [
         uploadedAttachment(),
-        uploadedAttachment({ id: 'up2', displayName: 'b.bin', url: 'file:///tmp/opencode/uploads/u2/b.bin', relativePath: '/tmp/opencode/uploads/u2/b.bin' }),
+        uploadedAttachment({
+          id: 'up2',
+          displayName: 'b.bin',
+          url: 'file:///tmp/opencode/uploads/u2/b.bin',
+          relativePath: '/tmp/opencode/uploads/u2/b.bin',
+        }),
         uploadedAttachment({ id: 'up3' }),
       ] as never,
     })
@@ -545,4 +548,3 @@ describe('extractUserMessageContent — 路径附件回填', () => {
     expect(restored.text).toBe('看看？\nAttached file: `C:/tmp/uploads/u1/report.zip`')
   })
 })
-

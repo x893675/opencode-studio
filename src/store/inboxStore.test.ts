@@ -96,7 +96,12 @@ describe('inboxStore', () => {
     // 快照不含 local-1（早于 admit 发出），但含服务端已有的 srv-1
     inboxStore.setItems('s1', [userItem('srv-1')], { keepIf: id => id === 'local-1' })
 
-    expect(inboxStore.getItems('s1').map(i => i.id).sort()).toEqual(['local-1', 'srv-1'])
+    expect(
+      inboxStore
+        .getItems('s1')
+        .map(i => i.id)
+        .sort(),
+    ).toEqual(['local-1', 'srv-1'])
   })
 
   it('setItems 不保留 keepIf 未命中的条目', () => {

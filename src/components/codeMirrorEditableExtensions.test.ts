@@ -41,7 +41,9 @@ describe('CodeMirror 扩展工厂', () => {
 
   it('两模式都有搜索面板（Mod-f）', () => {
     const readonlyKeys = facets(createReadonlyCodeMirrorExtensions({ ...base })).bindings.map(b => b.key)
-    const editableKeys = facets(createReadonlyCodeMirrorExtensions({ ...base, readOnly: false })).bindings.map(b => b.key)
+    const editableKeys = facets(createReadonlyCodeMirrorExtensions({ ...base, readOnly: false })).bindings.map(
+      b => b.key,
+    )
 
     expect(readonlyKeys).toContain('Mod-f')
     expect(editableKeys).toContain('Mod-f')

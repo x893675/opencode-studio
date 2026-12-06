@@ -114,9 +114,7 @@ export function ComposerSeatMenu({
   // 面板内方向键导航
   const handleMenuKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
-      const items = Array.from(
-        menuRef.current?.querySelectorAll<HTMLButtonElement>('button:not([disabled])') ?? [],
-      )
+      const items = Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>('button:not([disabled])') ?? [])
       if (items.length === 0) return
       const currentIndex = items.findIndex(item => item === document.activeElement)
 
@@ -162,12 +160,7 @@ export function ComposerSeatMenu({
     }, 0)
   }
 
-  const rootRow = (
-    label: string,
-    value: string,
-    onClick: () => void,
-    valueColor?: string,
-  ) => (
+  const rootRow = (label: string, value: string, onClick: () => void, valueColor?: string) => (
     <button
       key={label}
       type="button"
@@ -189,12 +182,7 @@ export function ComposerSeatMenu({
   )
 
   // 下钻面板：纯文字单选列表，无图标、无返回行（重开菜单即回根面板）
-  const radioItem = (
-    key: string,
-    label: string,
-    selected: boolean,
-    onClick: () => void,
-  ) => (
+  const radioItem = (key: string, label: string, selected: boolean, onClick: () => void) => (
     <button
       key={key}
       type="button"
@@ -272,19 +260,10 @@ export function ComposerSeatMenu({
         constrainToRef={constrainToRef}
         exitDuration={instantClose ? 0 : 200}
       >
-        <div
-          ref={menuRef}
-          role="menu"
-          aria-label={t('inputToolbar.seatMenu')}
-          onKeyDown={handleMenuKeyDown}
-        >
+        <div ref={menuRef} role="menu" aria-label={t('inputToolbar.seatMenu')} onKeyDown={handleMenuKeyDown}>
           {pane === 'root' && (
             <>
-              {rootRow(
-                t('inputToolbar.seatModel'),
-                modelLabel || t('inputToolbar.seatSelectModel'),
-                openModelMenu,
-              )}
+              {rootRow(t('inputToolbar.seatModel'), modelLabel || t('inputToolbar.seatSelectModel'), openModelMenu)}
               {showVariantRow && rootRow(t('inputToolbar.seatEffort'), variantLabel, () => setPane('variant'))}
               {showAgentRow &&
                 rootRow(t('inputToolbar.seatAgent'), agentLabel, () => setPane('agent'), currentAgent?.color)}
@@ -309,15 +288,10 @@ export function ComposerSeatMenu({
           {pane === 'agent' && (
             <>
               {agents.map(agent =>
-                radioItem(
-                  agent.id,
-                  agent.name,
-                  selectedAgent === agent.id || selectedAgent === agent.name,
-                  () => {
-                    onAgentChange?.(agent.id)
-                    closeMenu(true)
-                  },
-                ),
+                radioItem(agent.id, agent.name, selectedAgent === agent.id || selectedAgent === agent.name, () => {
+                  onAgentChange?.(agent.id)
+                  closeMenu(true)
+                }),
               )}
             </>
           )}

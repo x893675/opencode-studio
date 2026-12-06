@@ -50,7 +50,9 @@ describe('ConfigSettings search', () => {
     const result = await screen.findByRole('option', { name: /providers\.openai\.name/ })
     fireEvent.click(result)
 
-    await waitFor(() => expect(screen.getByRole('tab', { name: 'Providers & Models' })).toHaveAttribute('aria-selected', 'true'))
+    await waitFor(() =>
+      expect(screen.getByRole('tab', { name: 'Providers & Models' })).toHaveAttribute('aria-selected', 'true'),
+    )
     const field = await screen.findByDisplayValue('Gateway OpenAI')
     await waitFor(() => expect(field.closest('[data-config-field]')).toHaveClass('settings-search-highlight'))
     expect(field).toHaveFocus()

@@ -37,10 +37,7 @@ describe('pickPrependAnchor', () => {
 
 describe('nextPrependAdjustment', () => {
   it('第一帧不看漂移，直接应用实测位移', () => {
-    const decision = nextPrependAdjustment(
-      { frames: 0, stable: 0 },
-      { scrollTop: 120, delta: -40 },
-    )
+    const decision = nextPrependAdjustment({ frames: 0, stable: 0 }, { scrollTop: 120, delta: -40 })
 
     expect(decision).toEqual({ stop: false, delta: -40, frames: 1, stable: 0 })
   })

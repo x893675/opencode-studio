@@ -68,10 +68,7 @@ function buildOutlineOwnerByMessageId(messages: SessionMessageInfo[]): Map<strin
   return ownerByMessageId
 }
 
-function getStableOutlineModel(
-  messages: SessionMessageInfo[],
-  previous?: StableOutlineModel,
-): StableOutlineModel {
+function getStableOutlineModel(messages: SessionMessageInfo[], previous?: StableOutlineModel): StableOutlineModel {
   if (previous && sameOutlineSource(previous.source, messages)) return previous
   return {
     source: messages,

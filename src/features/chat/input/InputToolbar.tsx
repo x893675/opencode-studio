@@ -136,7 +136,7 @@ export function InputToolbar({
     if (items.length === 0) return
 
     const selectedItem = menu.querySelector<HTMLButtonElement>('[role="menuitemradio"][aria-checked="true"]')
-    const target = mode === 'first' ? items[0] : mode === 'last' ? items[items.length - 1] : selectedItem ?? items[0]
+    const target = mode === 'first' ? items[0] : mode === 'last' ? items[items.length - 1] : (selectedItem ?? items[0])
     target?.focus()
   }, [])
 
@@ -171,7 +171,12 @@ export function InputToolbar({
   }, [])
 
   const handleMenuKeyDown = useCallback(
-    (event: React.KeyboardEvent<HTMLDivElement>, menu: HTMLDivElement | null, onClose: () => void, trigger: HTMLButtonElement | null) => {
+    (
+      event: React.KeyboardEvent<HTMLDivElement>,
+      menu: HTMLDivElement | null,
+      onClose: () => void,
+      trigger: HTMLButtonElement | null,
+    ) => {
       const items = Array.from(menu?.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"], button') ?? [])
       if (items.length === 0) {
         if (event.key === 'Escape') {
@@ -354,196 +359,211 @@ export function InputToolbar({
             )}
           </div>
         ) : (
-        <>
-        {/* Model Selector — 移动端显示在最左边 */}
-        {isCompact && onModelChange && (
-          <ModelSelector
-            ref={modelSelectorRef}
-            models={models}
-            providers={providers}
-            selectedModelKey={selectedModelKey}
-            onSelect={onModelChange}
-            isLoading={modelsLoading}
-            position="top"
-            trigger="toolbar"
-            constrainToRef={inputContainerRef}
-          />
-        )}
+          <>
+            {/* Model Selector — 移动端显示在最左边 */}
+            {isCompact && onModelChange && (
+              <ModelSelector
+                ref={modelSelectorRef}
+                models={models}
+                providers={providers}
+                selectedModelKey={selectedModelKey}
+                onSelect={onModelChange}
+                isLoading={modelsLoading}
+                position="top"
+                trigger="toolbar"
+                constrainToRef={inputContainerRef}
+              />
+            )}
 
-        {/* Agent Selector */}
-        <AnimatedPresence show={selectableAgents.length > 1} className={isCompact ? 'shrink-0' : ''}>
-          <div className="relative">
-            <button
-              ref={agentTriggerRef}
-              type="button"
-              onClick={() => {
-                agentMenuFocusRef.current = 'selected'
-                setAgentMenuOpen(!agentMenuOpen)
-              }}
-              onKeyDown={e => {
-                if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-                  e.preventDefault()
-                  agentMenuFocusRef.current = e.key === 'ArrowUp' ? 'last' : 'first'
-                  setAgentMenuOpen(true)
-                }
-              }}
-              disabled={controlsDisabled}
-              aria-haspopup="menu"
-              aria-expanded={agentMenuOpen}
-              aria-controls={agentMenuOpen ? agentMenuId : undefined}
-              className="flex items-center gap-1.5 px-2 py-1.5 text-[length:var(--fs-base)] rounded-lg transition-all duration-150 hover:bg-bg-200 active:scale-95 cursor-pointer min-w-0 overflow-hidden w-full"
-              title={
-                currentAgent
-                  ? `${currentAgent.name}${currentAgent.description ? ': ' + currentAgent.description : ''}`
-                  : selectedAgent || 'build'
-              }
-            >
-              {/* 紧凑信息流隐藏 AgentIcon 节省空间 */}
-              <span
-                className={`text-text-400 shrink-0 ${isCompact ? 'hidden' : ''}`}
-                style={currentAgent?.color ? { color: currentAgent.color } : undefined}
-              >
-                <AgentIcon />
-              </span>
-              <span className="text-[length:var(--fs-sm)] text-text-300 truncate">{currentAgent?.name ?? selectedAgent ?? 'build'}</span>
-              <span className={`text-text-400 shrink-0 ${isCompact ? 'hidden' : ''}`}>
-                <ChevronDownIcon />
-              </span>
-            </button>
-
-            <DropdownMenu
-              triggerRef={agentTriggerRef}
-              isOpen={agentMenuOpen}
-              position="top"
-              align="left"
-              constrainToRef={inputContainerRef}
-            >
-              <div
-                id={agentMenuId}
-                ref={agentMenuRef}
-                role="menu"
-                aria-label="Agent menu"
-                onKeyDown={event =>
-                  handleMenuKeyDown(event, agentMenuRef.current, () => setAgentMenuOpen(false), agentTriggerRef.current)
-                }
-              >
-                {selectableAgents.map(agent => (
-                  <MenuItem
-                    key={agent.id}
-                    label={agent.name}
-                    description={agent.description}
-                    icon={
-                      <span style={agent.color ? { color: agent.color } : undefined}>
-                        <AgentIcon />
-                      </span>
-                    }
-                    selected={selectedAgent === agent.id}
-                    selectionRole="menuitemradio"
-                    onClick={() => {
-                      onAgentChange?.(agent.id)
-                      closeMenuToComposer(() => setAgentMenuOpen(false))
-                    }}
-                  />
-                ))}
-              </div>
-            </DropdownMenu>
-          </div>
-        </AnimatedPresence>
-
-        {/* Variant Selector */}
-        <AnimatedPresence show={variants.length > 0} className={isCompact ? 'shrink-0' : ''}>
-          <div className="relative">
-            <button
-              ref={variantTriggerRef}
-              type="button"
-              onClick={() => {
-                variantMenuFocusRef.current = 'selected'
-                setVariantMenuOpen(!variantMenuOpen)
-              }}
-              onKeyDown={e => {
-                if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-                  e.preventDefault()
-                  variantMenuFocusRef.current = e.key === 'ArrowUp' ? 'last' : 'first'
-                  setVariantMenuOpen(true)
-                }
-              }}
-              disabled={controlsDisabled}
-              aria-haspopup="menu"
-              aria-expanded={variantMenuOpen}
-              aria-controls={variantMenuOpen ? variantMenuId : undefined}
-              className="flex items-center gap-1.5 px-2 py-1.5 text-[length:var(--fs-base)] rounded-lg transition-all duration-150 hover:bg-bg-200 active:scale-95 cursor-pointer min-w-0 overflow-hidden w-full"
-              title={
-                selectedVariant
-                  ? selectedVariant.charAt(0).toUpperCase() + selectedVariant.slice(1)
-                  : t('inputToolbar.default')
-              }
-            >
-              {/* 紧凑信息流隐藏 ThinkingIcon */}
-              <span className={`text-text-400 shrink-0 ${isCompact ? 'hidden' : ''}`}>
-                <ThinkingIcon />
-              </span>
-              <span className="text-[length:var(--fs-sm)] text-text-300 truncate">
-                {selectedVariant
-                  ? selectedVariant.charAt(0).toUpperCase() + selectedVariant.slice(1)
-                  : t('inputToolbar.default')}
-              </span>
-              <span className={`text-text-400 shrink-0 ${isCompact ? 'hidden' : ''}`}>
-                <ChevronDownIcon />
-              </span>
-            </button>
-
-            <DropdownMenu
-              triggerRef={variantTriggerRef}
-              isOpen={variantMenuOpen}
-              position="top"
-              align="left"
-              minWidth="auto"
-              constrainToRef={inputContainerRef}
-            >
-              <div
-                id={variantMenuId}
-                ref={variantMenuRef}
-                role="menu"
-                aria-label="Variant menu"
-                onKeyDown={event =>
-                  handleMenuKeyDown(event, variantMenuRef.current, () => setVariantMenuOpen(false), variantTriggerRef.current)
-                }
-              >
-                <MenuItem
-                  label={t('inputToolbar.default')}
-                  icon={<ThinkingIcon />}
-                  selected={!selectedVariant}
-                  selectionRole="menuitemradio"
+            {/* Agent Selector */}
+            <AnimatedPresence show={selectableAgents.length > 1} className={isCompact ? 'shrink-0' : ''}>
+              <div className="relative">
+                <button
+                  ref={agentTriggerRef}
+                  type="button"
                   onClick={() => {
-                    onVariantChange?.(undefined)
-                    closeMenuToComposer(() => setVariantMenuOpen(false))
+                    agentMenuFocusRef.current = 'selected'
+                    setAgentMenuOpen(!agentMenuOpen)
                   }}
-                />
-                {variants.map(variant => (
-                  <MenuItem
-                    key={variant}
-                    label={variant.charAt(0).toUpperCase() + variant.slice(1)}
-                    icon={<ThinkingIcon />}
-                    selected={selectedVariant === variant}
-                    selectionRole="menuitemradio"
-                    onClick={() => {
-                      onVariantChange?.(variant)
-                      closeMenuToComposer(() => setVariantMenuOpen(false))
-                    }}
-                  />
-                ))}
+                  onKeyDown={e => {
+                    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                      e.preventDefault()
+                      agentMenuFocusRef.current = e.key === 'ArrowUp' ? 'last' : 'first'
+                      setAgentMenuOpen(true)
+                    }
+                  }}
+                  disabled={controlsDisabled}
+                  aria-haspopup="menu"
+                  aria-expanded={agentMenuOpen}
+                  aria-controls={agentMenuOpen ? agentMenuId : undefined}
+                  className="flex items-center gap-1.5 px-2 py-1.5 text-[length:var(--fs-base)] rounded-lg transition-all duration-150 hover:bg-bg-200 active:scale-95 cursor-pointer min-w-0 overflow-hidden w-full"
+                  title={
+                    currentAgent
+                      ? `${currentAgent.name}${currentAgent.description ? ': ' + currentAgent.description : ''}`
+                      : selectedAgent || 'build'
+                  }
+                >
+                  {/* 紧凑信息流隐藏 AgentIcon 节省空间 */}
+                  <span
+                    className={`text-text-400 shrink-0 ${isCompact ? 'hidden' : ''}`}
+                    style={currentAgent?.color ? { color: currentAgent.color } : undefined}
+                  >
+                    <AgentIcon />
+                  </span>
+                  <span className="text-[length:var(--fs-sm)] text-text-300 truncate">
+                    {currentAgent?.name ?? selectedAgent ?? 'build'}
+                  </span>
+                  <span className={`text-text-400 shrink-0 ${isCompact ? 'hidden' : ''}`}>
+                    <ChevronDownIcon />
+                  </span>
+                </button>
+
+                <DropdownMenu
+                  triggerRef={agentTriggerRef}
+                  isOpen={agentMenuOpen}
+                  position="top"
+                  align="left"
+                  constrainToRef={inputContainerRef}
+                >
+                  <div
+                    id={agentMenuId}
+                    ref={agentMenuRef}
+                    role="menu"
+                    aria-label="Agent menu"
+                    onKeyDown={event =>
+                      handleMenuKeyDown(
+                        event,
+                        agentMenuRef.current,
+                        () => setAgentMenuOpen(false),
+                        agentTriggerRef.current,
+                      )
+                    }
+                  >
+                    {selectableAgents.map(agent => (
+                      <MenuItem
+                        key={agent.id}
+                        label={agent.name}
+                        description={agent.description}
+                        icon={
+                          <span style={agent.color ? { color: agent.color } : undefined}>
+                            <AgentIcon />
+                          </span>
+                        }
+                        selected={selectedAgent === agent.id}
+                        selectionRole="menuitemradio"
+                        onClick={() => {
+                          onAgentChange?.(agent.id)
+                          closeMenuToComposer(() => setAgentMenuOpen(false))
+                        }}
+                      />
+                    ))}
+                  </div>
+                </DropdownMenu>
               </div>
-            </DropdownMenu>
-          </div>
-        </AnimatedPresence>
-        </>
+            </AnimatedPresence>
+
+            {/* Variant Selector */}
+            <AnimatedPresence show={variants.length > 0} className={isCompact ? 'shrink-0' : ''}>
+              <div className="relative">
+                <button
+                  ref={variantTriggerRef}
+                  type="button"
+                  onClick={() => {
+                    variantMenuFocusRef.current = 'selected'
+                    setVariantMenuOpen(!variantMenuOpen)
+                  }}
+                  onKeyDown={e => {
+                    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                      e.preventDefault()
+                      variantMenuFocusRef.current = e.key === 'ArrowUp' ? 'last' : 'first'
+                      setVariantMenuOpen(true)
+                    }
+                  }}
+                  disabled={controlsDisabled}
+                  aria-haspopup="menu"
+                  aria-expanded={variantMenuOpen}
+                  aria-controls={variantMenuOpen ? variantMenuId : undefined}
+                  className="flex items-center gap-1.5 px-2 py-1.5 text-[length:var(--fs-base)] rounded-lg transition-all duration-150 hover:bg-bg-200 active:scale-95 cursor-pointer min-w-0 overflow-hidden w-full"
+                  title={
+                    selectedVariant
+                      ? selectedVariant.charAt(0).toUpperCase() + selectedVariant.slice(1)
+                      : t('inputToolbar.default')
+                  }
+                >
+                  {/* 紧凑信息流隐藏 ThinkingIcon */}
+                  <span className={`text-text-400 shrink-0 ${isCompact ? 'hidden' : ''}`}>
+                    <ThinkingIcon />
+                  </span>
+                  <span className="text-[length:var(--fs-sm)] text-text-300 truncate">
+                    {selectedVariant
+                      ? selectedVariant.charAt(0).toUpperCase() + selectedVariant.slice(1)
+                      : t('inputToolbar.default')}
+                  </span>
+                  <span className={`text-text-400 shrink-0 ${isCompact ? 'hidden' : ''}`}>
+                    <ChevronDownIcon />
+                  </span>
+                </button>
+
+                <DropdownMenu
+                  triggerRef={variantTriggerRef}
+                  isOpen={variantMenuOpen}
+                  position="top"
+                  align="left"
+                  minWidth="auto"
+                  constrainToRef={inputContainerRef}
+                >
+                  <div
+                    id={variantMenuId}
+                    ref={variantMenuRef}
+                    role="menu"
+                    aria-label="Variant menu"
+                    onKeyDown={event =>
+                      handleMenuKeyDown(
+                        event,
+                        variantMenuRef.current,
+                        () => setVariantMenuOpen(false),
+                        variantTriggerRef.current,
+                      )
+                    }
+                  >
+                    <MenuItem
+                      label={t('inputToolbar.default')}
+                      icon={<ThinkingIcon />}
+                      selected={!selectedVariant}
+                      selectionRole="menuitemradio"
+                      onClick={() => {
+                        onVariantChange?.(undefined)
+                        closeMenuToComposer(() => setVariantMenuOpen(false))
+                      }}
+                    />
+                    {variants.map(variant => (
+                      <MenuItem
+                        key={variant}
+                        label={variant.charAt(0).toUpperCase() + variant.slice(1)}
+                        icon={<ThinkingIcon />}
+                        selected={selectedVariant === variant}
+                        selectionRole="menuitemradio"
+                        onClick={() => {
+                          onVariantChange?.(variant)
+                          closeMenuToComposer(() => setVariantMenuOpen(false))
+                        }}
+                      />
+                    ))}
+                  </div>
+                </DropdownMenu>
+              </div>
+            </AnimatedPresence>
+          </>
         )}
       </div>
 
       {/* Action Buttons */}
       <div className="flex items-center gap-1 shrink-0">
         {/* busy 投递方式切换（PiUI InputToolbar steer/follow-up chip 同款） */}
-        <AnimatedPresence show={Boolean(isStreaming && onBusyDeliveryChange && deliveryChipVisible)} className="shrink-0">
+        <AnimatedPresence
+          show={Boolean(isStreaming && onBusyDeliveryChange && deliveryChipVisible)}
+          className="shrink-0"
+        >
           <button
             type="button"
             aria-pressed={busyDelivery === 'steer'}

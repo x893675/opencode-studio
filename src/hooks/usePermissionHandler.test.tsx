@@ -2,17 +2,23 @@ import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { usePermissionHandler } from './usePermissionHandler'
 
-const { replyPermissionMock, getPendingPermissionsMock, getPendingFormsMock, replyFormMock, cancelFormMock, activeSessionStoreMock } =
-  vi.hoisted(() => ({
-    replyPermissionMock: vi.fn(() => Promise.resolve(true)),
-    getPendingPermissionsMock: vi.fn(() => Promise.resolve([])),
-    getPendingFormsMock: vi.fn((): Promise<unknown[]> => Promise.resolve([])),
-    replyFormMock: vi.fn((..._args: unknown[]) => Promise.resolve(true)),
-    cancelFormMock: vi.fn((..._args: unknown[]) => Promise.resolve(true)),
-    activeSessionStoreMock: {
-      resolvePendingRequest: vi.fn(),
-    },
-  }))
+const {
+  replyPermissionMock,
+  getPendingPermissionsMock,
+  getPendingFormsMock,
+  replyFormMock,
+  cancelFormMock,
+  activeSessionStoreMock,
+} = vi.hoisted(() => ({
+  replyPermissionMock: vi.fn(() => Promise.resolve(true)),
+  getPendingPermissionsMock: vi.fn(() => Promise.resolve([])),
+  getPendingFormsMock: vi.fn((): Promise<unknown[]> => Promise.resolve([])),
+  replyFormMock: vi.fn((..._args: unknown[]) => Promise.resolve(true)),
+  cancelFormMock: vi.fn((..._args: unknown[]) => Promise.resolve(true)),
+  activeSessionStoreMock: {
+    resolvePendingRequest: vi.fn(),
+  },
+}))
 
 vi.mock('../api', () => ({
   replyPermission: replyPermissionMock,
@@ -145,7 +151,12 @@ describe('usePermissionHandler', () => {
         { id: 'form-1', sessionID: 'session-1', title: 'Pick', fields: [{ key: 'choice', type: 'string' }] },
         { choice: 'A' },
       )
-      await result.current.handleFormCancel({ id: 'form-2', sessionID: 'session-1', title: 'Pick', fields: [{ key: 'choice', type: 'string' }] })
+      await result.current.handleFormCancel({
+        id: 'form-2',
+        sessionID: 'session-1',
+        title: 'Pick',
+        fields: [{ key: 'choice', type: 'string' }],
+      })
     })
 
     expect(replyFormMock).toHaveBeenCalledWith('session-1', 'form-1', { choice: 'A' }, 'wsl:Ubuntu')

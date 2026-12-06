@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { absolutePathToFileUrl, canonicalizePath, resolveEntryPath, fileBaseName, toAbsoluteFilePath } from './pathUtils'
+import {
+  absolutePathToFileUrl,
+  canonicalizePath,
+  resolveEntryPath,
+  fileBaseName,
+  toAbsoluteFilePath,
+} from './pathUtils'
 
 describe('canonicalizePath', () => {
   it('折叠 .. 段（Windows 盘符根）', () => {
@@ -51,7 +57,8 @@ describe('absolutePathToFileUrl', () => {
   })
 })
 
-describe('resolveEntryPath', () => {  // v2 file.list 的条目 path 相对 location 根，浏览到根之外时带 ../
+describe('resolveEntryPath', () => {
+  // v2 file.list 的条目 path 相对 location 根，浏览到根之外时带 ../
   it('根之内的条目直接拼到根上', () => {
     expect(resolveEntryPath('src/components/', 'D:/work/project')).toBe('D:/work/project/src/components')
   })

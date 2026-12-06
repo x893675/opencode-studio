@@ -107,4 +107,3 @@ export function isCompleteSessionInfo(value: unknown): value is Session {
     typeof candidate.time?.updated === 'number'
   )
 }
-

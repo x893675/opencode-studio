@@ -32,7 +32,8 @@ export class BoundedCache<K, V> {
 
   constructor(options: BoundedCacheOptions<V>) {
     this.maxEntries = Math.max(1, Math.floor(options.maxEntries))
-    this.maxCost = options.maxCost != null && Number.isFinite(options.maxCost) ? options.maxCost : Number.POSITIVE_INFINITY
+    this.maxCost =
+      options.maxCost != null && Number.isFinite(options.maxCost) ? options.maxCost : Number.POSITIVE_INFINITY
     this.costOf = options.costOf ?? (() => 1)
   }
 

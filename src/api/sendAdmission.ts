@@ -28,12 +28,20 @@ function track(map: Map<string, Promise<unknown>>, key: string, promise: Promise
  * 按提交顺序准入一次发送（官方 sendAdmission 同款）。
  * 等待同会话上一次发送落定后再执行 `send`；失败不影响后续发送。
  */
-export function sendAdmission<Value>(sessionId: string, send: () => Promise<Value>, gate?: Promise<unknown>): Promise<Value> {
+export function sendAdmission<Value>(
+  sessionId: string,
+  send: () => Promise<Value>,
+  gate?: Promise<unknown>,
+): Promise<Value> {
   const previous = sending.get(sessionId)
   const request = Promise.resolve()
     .then(() => Promise.all([gate, previous]))
     .then(send)
-  track(sending, sessionId, request.catch(() => undefined))
+  track(
+    sending,
+    sessionId,
+    request.catch(() => undefined),
+  )
   return request
 }
 

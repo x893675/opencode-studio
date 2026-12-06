@@ -191,9 +191,7 @@ describe('InputBox attachment handling', () => {
     expect(uploadAttachmentMock.mock.calls[0][1]).toBe('report.zip')
 
     await waitFor(() => {
-      expect(screen.getByTestId('attachment-meta')).toHaveTextContent(
-        'file:///srv/tmp/uploads/u1/report.zip|',
-      )
+      expect(screen.getByTestId('attachment-meta')).toHaveTextContent('file:///srv/tmp/uploads/u1/report.zip|')
     })
     expect(notifyPushMock).not.toHaveBeenCalled()
   })
@@ -236,9 +234,7 @@ describe('InputBox attachment handling', () => {
     fireEvent.click(screen.getByRole('button', { name: 'retry upload' }))
 
     await waitFor(() => {
-      expect(screen.getByTestId('attachment-meta')).toHaveTextContent(
-        'file:///srv/tmp/uploads/u2/report.zip|',
-      )
+      expect(screen.getByTestId('attachment-meta')).toHaveTextContent('file:///srv/tmp/uploads/u2/report.zip|')
     })
     expect(uploadAttachmentMock).toHaveBeenCalledTimes(2)
   })

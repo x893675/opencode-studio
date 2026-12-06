@@ -150,7 +150,12 @@ describe('sessionIndexStore', () => {
     listSessionsPageMock.mockResolvedValueOnce(page([session('ses_2')], null))
     await sessionIndexStore.loadMore(SERVER)
 
-    expect(sessionIndexStore.getSnapshot(SERVER).sessions.map(item => item.id).sort()).toEqual(['ses_1', 'ses_2'])
+    expect(
+      sessionIndexStore
+        .getSnapshot(SERVER)
+        .sessions.map(item => item.id)
+        .sort(),
+    ).toEqual(['ses_1', 'ses_2'])
   })
 
   it('首屏失败按退避重试，最终成功不落 error', async () => {
@@ -335,10 +340,12 @@ describe('sessionIndexStore', () => {
       { directory: '/workspace/demo', parentID: null, order: 'desc', limit: 5_000 },
       SERVER,
     )
-    expect(sessionIndexStore.getSnapshot(SERVER).sessions.map(item => item.id).sort()).toEqual([
-      'ses_old',
-      'ses_recent',
-    ])
+    expect(
+      sessionIndexStore
+        .getSnapshot(SERVER)
+        .sessions.map(item => item.id)
+        .sort(),
+    ).toEqual(['ses_old', 'ses_recent'])
 
     // TTL 内再挂载一次（切目录来回）不再请求
     await sessionIndexStore.ensureDirectory(SERVER, '/workspace/demo')
@@ -363,9 +370,11 @@ describe('sessionIndexStore', () => {
 
     // 首屏一页 + 目录一页（同一个目录的并发调用合并）
     expect(listSessionsPageMock).toHaveBeenCalledTimes(2)
-    expect(sessionIndexStore.getSnapshot(SERVER).sessions.map(item => item.id).sort()).toEqual([
-      'ses_old',
-      'ses_recent',
-    ])
+    expect(
+      sessionIndexStore
+        .getSnapshot(SERVER)
+        .sessions.map(item => item.id)
+        .sort(),
+    ).toEqual(['ses_old', 'ses_recent'])
   })
 })

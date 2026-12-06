@@ -21,10 +21,9 @@ interface UseAndroidImeSafeTextareaOptions {
  * 因此检测到“全选后清空”时，用 key 强制重建 textarea，并接回焦点。
  * 正常输入、逐字退格不会触发。
  */
-export function useAndroidImeSafeTextarea({
-  textareaRef,
-  onCleared,
-}: UseAndroidImeSafeTextareaOptions): { imeResetKey: number } {
+export function useAndroidImeSafeTextarea({ textareaRef, onCleared }: UseAndroidImeSafeTextareaOptions): {
+  imeResetKey: number
+} {
   const selectAllRef = useRef(false)
   const rebuildingRef = useRef(false)
   const [imeResetKey, setImeResetKey] = useState(0)
@@ -46,9 +45,7 @@ export function useAndroidImeSafeTextarea({
 
     const rememberSelectAll = () => {
       selectAllRef.current =
-        textarea.value.length > 0 &&
-        textarea.selectionStart === 0 &&
-        textarea.selectionEnd === textarea.value.length
+        textarea.value.length > 0 && textarea.selectionStart === 0 && textarea.selectionEnd === textarea.value.length
     }
     const onSelectionChange = () => {
       if (document.activeElement === textarea) rememberSelectAll()

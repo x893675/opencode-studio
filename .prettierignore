@@ -7,3 +7,6 @@ coverage
 # Preserve historical snapshots without repository-wide formatting churn.
 docs/archive
 docs/api/openapi*.json
+
+# pnpm 自行维护锁文件格式
+pnpm-lock.yaml

@@ -1,11 +1,7 @@
 /// <reference lib="webworker" />
 
 import { ShikiStreamTokenizer } from 'shiki-stream'
-import {
-  createHighlighterCore,
-  type HighlighterCore,
-  type ThemedToken,
-} from 'shiki/core'
+import { createHighlighterCore, type HighlighterCore, type ThemedToken } from 'shiki/core'
 import { createOnigurumaEngine } from 'shiki/engine/oniguruma'
 import onigWasmUrl from 'shiki/onig.wasm?url'
 import { bundledLanguagesAlias, bundledLanguagesBase } from 'shiki/langs'
@@ -159,7 +155,8 @@ async function highlight(request: Extract<WorkerRequest, { type: 'highlight' }>)
     await ensureTheme(instance, request.theme)
 
     const requestedLanguage = request.language.toLowerCase()
-    const language = plainLanguages.has(requestedLanguage) || findLangLoader(requestedLanguage) ? requestedLanguage : 'text'
+    const language =
+      plainLanguages.has(requestedLanguage) || findLangLoader(requestedLanguage) ? requestedLanguage : 'text'
     const isPlainText = plainLanguages.has(language)
     const loaded = isPlainText ? true : await ensureLang(instance, language)
     if (!loaded) throw new Error(`Unsupported Shiki language: ${request.language}`)
@@ -274,7 +271,12 @@ async function highlight(request: Extract<WorkerRequest, { type: 'highlight' }>)
   } catch (error) {
     // 出错时流状态可能已经半推进，直接丢掉；客户端下一次会带全量文本重开
     streams.delete(request.key)
-    post({ type: 'error', id: request.id, key: request.key, message: error instanceof Error ? error.message : String(error) })
+    post({
+      type: 'error',
+      id: request.id,
+      key: request.key,
+      message: error instanceof Error ? error.message : String(error),
+    })
   }
 }
 

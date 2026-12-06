@@ -95,7 +95,6 @@ export interface UseFileExplorerResult {
   loadChildren: (parentPath: string) => Promise<void>
 }
 
-
 /** 把后端原文（如 `Directory not found: .`）翻成用户能看懂、能行动的提示 */
 export function describeDirectoryError(
   error: unknown,
@@ -238,7 +237,8 @@ export function useFileExplorer(options: UseFileExplorerOptions = {}): UseFileEx
       const loadId = (childLoadIdsRef.current.get(loadKey) ?? 0) + 1
       childLoadIdsRef.current.set(loadKey, loadId)
 
-      const isCurrentLoad = () => directoryRef.current === effectiveDirectory && childLoadIdsRef.current.get(loadKey) === loadId
+      const isCurrentLoad = () =>
+        directoryRef.current === effectiveDirectory && childLoadIdsRef.current.get(loadKey) === loadId
 
       // 更新树，标记为加载中
       setTree(prev =>
@@ -327,13 +327,16 @@ export function useFileExplorer(options: UseFileExplorerOptions = {}): UseFileEx
     [tree, loadChildren, updateExpandedPaths],
   )
 
-  const collapsePath = useCallback((path: string) => {
-    updateExpandedPaths(prev => {
-      const next = new Set(prev)
-      next.delete(path)
-      return next
-    })
-  }, [updateExpandedPaths])
+  const collapsePath = useCallback(
+    (path: string) => {
+      updateExpandedPaths(prev => {
+        const next = new Set(prev)
+        next.delete(path)
+        return next
+      })
+    },
+    [updateExpandedPaths],
+  )
 
   /**
    * 保存编辑中的文件（需求三：保存事务）。
@@ -345,18 +348,24 @@ export function useFileExplorer(options: UseFileExplorerOptions = {}): UseFileEx
    * 写回时按原文保真（行尾 / BOM）；混合行尾原文直接拒绝（写出去必然整文件 diff）。
    */
   const savePreview = useCallback(
-    async (path: string, text: string, baselineHash?: string, force = false, unifyEol = false): Promise<FileContent> => {
+    async (
+      path: string,
+      text: string,
+      baselineHash?: string,
+      force = false,
+      unifyEol = false,
+    ): Promise<FileContent> => {
       if (!effectiveDirectory) throw new Error('No workspace is available')
 
       // ⓪ 写入安全边界（§4.7）：只允许写工作区内的路径。
       //    fs.write 本身不受 location 限制，所以必须自己拦一道。
       const absTarget = canonicalizePath(toAbsoluteFilePath(path, effectiveDirectory))
-      const absRoot = canonicalizePath(effectiveDirectory).replace(/[/\\]+$/, "")
+      const absRoot = canonicalizePath(effectiveDirectory).replace(/[/\\]+$/, '')
       const withinRoot =
         absTarget === absRoot || absTarget.startsWith(`${absRoot}/`) || absTarget.startsWith(`${absRoot}\\`)
       if (!withinRoot) {
-        const outside = new Error(t("fileExplorer.writeOutsideWorkspace")) as Error & { code?: string }
-        outside.code = "OUTSIDE_WORKSPACE"
+        const outside = new Error(t('fileExplorer.writeOutsideWorkspace')) as Error & { code?: string }
+        outside.code = 'OUTSIDE_WORKSPACE'
         throw outside
       }
       const cacheKey = `${serverId ?? ''}::${effectiveDirectory}::${path}`
@@ -364,8 +373,8 @@ export function useFileExplorer(options: UseFileExplorerOptions = {}): UseFileEx
 
       // ① 条件校验：同时保证"只改已存在的文件"——文件没了就地报错，不会凭空创建
       const disk = await getFileContent(path, effectiveDirectory, serverId).catch(() => {
-        const missing = new Error(t("fileExplorer.fileMissing")) as Error & { code?: string }
-        missing.code = "FILE_MISSING"
+        const missing = new Error(t('fileExplorer.fileMissing')) as Error & { code?: string }
+        missing.code = 'FILE_MISSING'
         throw missing
       })
       if (!force && baselineHash && hashBytes(disk.bytes) !== baselineHash) {
@@ -378,13 +387,11 @@ export function useFileExplorer(options: UseFileExplorerOptions = {}): UseFileEx
       let encoded: Uint8Array
       try {
         const original = baseline?.bytes ?? disk.bytes
-        encoded = unifyEol
-          ? encodeTextUnifyingLineEndings(original, text)
-          : encodeTextPreservingFormat(original, text)
+        encoded = unifyEol ? encodeTextUnifyingLineEndings(original, text) : encodeTextPreservingFormat(original, text)
       } catch (error) {
         if (error instanceof MixedLineEndingsError) {
-          const mixed = new Error(t("fileExplorer.mixedLineEndings")) as Error & { code?: string }
-          mixed.code = "MIXED_EOL"
+          const mixed = new Error(t('fileExplorer.mixedLineEndings')) as Error & { code?: string }
+          mixed.code = 'MIXED_EOL'
           throw mixed
         }
         throw error
@@ -394,10 +401,10 @@ export function useFileExplorer(options: UseFileExplorerOptions = {}): UseFileEx
       //    备份失败不阻断保存（用户要的是存下来）。
       try {
         const tmp = await getServerTmpDirectory(serverId)
-        const backupTarget = `${tmp.replace(/[/\\]+$/, "")}/backups/${createUploadId()}/${fileBaseName(path)}`
+        const backupTarget = `${tmp.replace(/[/\\]+$/, '')}/backups/${createUploadId()}/${fileBaseName(path)}`
         await writeFileBytes(backupTarget, disk.bytes, effectiveDirectory, serverId)
       } catch (backupError) {
-        console.warn("[useFileExplorer] 备份失败（保存继续）:", backupError)
+        console.warn('[useFileExplorer] 备份失败（保存继续）:', backupError)
       }
 
       // ④ 写入
@@ -409,8 +416,8 @@ export function useFileExplorer(options: UseFileExplorerOptions = {}): UseFileEx
       // ⑥ 写后校验：磁盘上真的是我们刚写的那些字节吗？
       //    不一致说明保存被打断，或写完立刻又被并发改了 —— 保留 dirty 让用户重试。
       if (hashBytes(saved.bytes) !== hashBytes(encoded)) {
-        const verifyError = new Error(t("fileExplorer.saveVerifyFailed")) as Error & { code?: string }
-        verifyError.code = "VERIFY_FAILED"
+        const verifyError = new Error(t('fileExplorer.saveVerifyFailed')) as Error & { code?: string }
+        verifyError.code = 'VERIFY_FAILED'
         throw verifyError
       }
       previewCacheRef.current.set(cacheKey, saved)
@@ -454,7 +461,7 @@ export function useFileExplorer(options: UseFileExplorerOptions = {}): UseFileEx
       // 内容其实没变（touch / 权限变更等）：无需提示
       if (current.bytes && hashBytes(current.bytes) === freshHash) return
 
-      const cacheKey = `${serverId ?? ""}::${effectiveDirectory}::${current.path}`
+      const cacheKey = `${serverId ?? ''}::${effectiveDirectory}::${current.path}`
       previewCacheRef.current.set(cacheKey, fresh)
       setPreviewContent(fresh)
       setExternalChange({ path: current.path })
@@ -508,7 +515,6 @@ export function useFileExplorer(options: UseFileExplorerOptions = {}): UseFileEx
     setPreviewError(null)
     setPreviewLoading(false)
   }, [])
-
 
   // 刷新
   const refresh = useCallback(async () => {
@@ -636,9 +642,7 @@ function toTreeNode(entry: FileNode, parentPath: string, directory?: string): Fi
   const entryPath = normalizePath(entry.path)
   const parent = normalizePath(parentPath)
   const path =
-    parent && entryPath !== parent && !entryPath.startsWith(`${parent}/`)
-      ? `${parent}/${entryPath}`
-      : entryPath
+    parent && entryPath !== parent && !entryPath.startsWith(`${parent}/`) ? `${parent}/${entryPath}` : entryPath
 
   return {
     path,

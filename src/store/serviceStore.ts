@@ -14,7 +14,10 @@ import { splitServeArgLine } from '../utils/shellArgs'
  */
 export function normalizeServeArgsRows(rows: string[]): string[] {
   if (rows.length > 1 && rows.every(row => !/[\s"']/.test(row.trim()))) {
-    const merged = rows.map(row => row.trim()).filter(Boolean).join(' ')
+    const merged = rows
+      .map(row => row.trim())
+      .filter(Boolean)
+      .join(' ')
     return merged ? [merged] : []
   }
   return rows

@@ -55,7 +55,12 @@ describe('BashRenderer 运行中流式输出（官方 followShellOutput 同款�
   })
 
   it('running + metadata.shellID → 游标轮询实时输出并显示', async () => {
-    getShellOutputMock.mockResolvedValue({ output: 'vite dev ready\nlistening on 5173\n', cursor: 34, size: 34, truncated: false })
+    getShellOutputMock.mockResolvedValue({
+      output: 'vite dev ready\nlistening on 5173\n',
+      cursor: 34,
+      size: 34,
+      truncated: false,
+    })
     renderBash(runningPart({ shellID: 'sh-1' }), { input: 'npm run dev' })
 
     // 实时输出直接出现在输出区（不等工具结束）

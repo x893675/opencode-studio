@@ -35,16 +35,10 @@ import i18n from '../i18n'
  */
 function describePtyConnectFailure(error: unknown): { message: string; hint?: string } {
   const tagged =
-    typeof error === 'object' && error !== null
-      ? (error as { _tag?: unknown; message?: unknown })
-      : undefined
+    typeof error === 'object' && error !== null ? (error as { _tag?: unknown; message?: unknown }) : undefined
   const tag = typeof tagged?._tag === 'string' ? tagged._tag : ''
   const message =
-    typeof tagged?.message === 'string'
-      ? tagged.message
-      : error instanceof Error
-        ? error.message
-        : String(error)
+    typeof tagged?.message === 'string' ? tagged.message : error instanceof Error ? error.message : String(error)
   if (tag === 'ForbiddenError' || /403|forbidden/i.test(`${tag} ${message}`)) {
     return {
       message,
@@ -245,7 +239,12 @@ function isNativePasteShortcut(event: KeyboardEvent) {
 function canReadClipboardText() {
   // Ctrl/Cmd+V uses ClipboardEvent.clipboardData, but smart right-click paste must actively call
   // navigator.clipboard.readText(), which browsers only expose in secure contexts.
-  return typeof window !== 'undefined' && window.isSecureContext && typeof navigator !== 'undefined' && !!navigator.clipboard?.readText
+  return (
+    typeof window !== 'undefined' &&
+    window.isSecureContext &&
+    typeof navigator !== 'undefined' &&
+    !!navigator.clipboard?.readText
+  )
 }
 
 function applyStickyModifiers(data: string, sticky: StickyModifiers): string {
@@ -280,19 +279,22 @@ function useRepeatablePress() {
     }
   }, [clear])
 
-  return useCallback((action: () => void, repeat: boolean) => {
-    clear()
-    action()
-    hapticTap()
-    if (!repeat) return
-    const schedule = (delay: number) => {
-      timerRef.current = window.setTimeout(() => {
-        action()
-        schedule(REPEAT_INTERVAL)
-      }, delay)
-    }
-    schedule(REPEAT_DELAY)
-  }, [clear])
+  return useCallback(
+    (action: () => void, repeat: boolean) => {
+      clear()
+      action()
+      hapticTap()
+      if (!repeat) return
+      const schedule = (delay: number) => {
+        timerRef.current = window.setTimeout(() => {
+          action()
+          schedule(REPEAT_INTERVAL)
+        }, delay)
+      }
+      schedule(REPEAT_DELAY)
+    },
+    [clear],
+  )
 }
 
 interface MobileExtraKeysProps {
@@ -463,9 +465,7 @@ export const Terminal = memo(function Terminal({ ptyId, directory, serverId, isA
     // the render closure. This breaks the infinite cycle:
     //   old terminal cleanup → updateTerminalSnapshot → notify →
     //   re-render → effect deps changed → cleanup → notify → ...
-    const freshTab = layoutStore.getState().panelTabs.find(
-      t => t.id === ptyId && t.type === 'terminal',
-    )
+    const freshTab = layoutStore.getState().panelTabs.find(t => t.id === ptyId && t.type === 'terminal')
     const effectBuffer = typeof freshTab?.buffer === 'string' ? freshTab.buffer : ''
     const effectScrollY = typeof freshTab?.scrollY === 'number' ? freshTab.scrollY : undefined
     const effectCursor =
@@ -774,7 +774,11 @@ export const Terminal = memo(function Terminal({ ptyId, directory, serverId, isA
         void getPtyConnectUrl(ptyId, terminalDirectory, { cursor }, serverId)
           .then(wsUrl => {
             if (!mountedRef.current) return
-            logger.log('[Terminal] Connecting to:', wsUrl, reconnectAttempt > 0 ? `(reconnect #${reconnectAttempt})` : '')
+            logger.log(
+              '[Terminal] Connecting to:',
+              wsUrl,
+              reconnectAttempt > 0 ? `(reconnect #${reconnectAttempt})` : '',
+            )
             ws = new WebSocket(wsUrl)
             ws.binaryType = 'arraybuffer'
             transportSendRef.current = data => {

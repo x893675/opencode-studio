@@ -111,7 +111,13 @@ export function ShellOutputDialog({ shell, directory, onClose, serverId }: Shell
   }, [live, output, t])
 
   return (
-    <Dialog isOpen onClose={onClose} title={t('commands:sessions.shell.outputTitle')} width={640} ariaLabel={t('commands:sessions.shell.outputTitle')}>
+    <Dialog
+      isOpen
+      onClose={onClose}
+      title={t('commands:sessions.shell.outputTitle')}
+      width={640}
+      ariaLabel={t('commands:sessions.shell.outputTitle')}
+    >
       <div className="flex flex-col gap-3">
         {/* 信息流沉浸模式同款 shell 工具卡：头行（名称+命令+耗时）+ 输出体 */}
         <ToolPartView
@@ -133,7 +139,13 @@ export function ShellOutputDialog({ shell, directory, onClose, serverId }: Shell
             {live.cwd}
           </span>
           {running && (
-            <Button variant="danger" size="sm" isLoading={stopping} onClick={() => void handleStop()} className="shrink-0">
+            <Button
+              variant="danger"
+              size="sm"
+              isLoading={stopping}
+              onClick={() => void handleStop()}
+              className="shrink-0"
+            >
               {t('commands:sessions.shell.stop')}
             </Button>
           )}

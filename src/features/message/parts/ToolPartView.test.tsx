@@ -169,12 +169,19 @@ describe('ToolPartView title fallback from input', () => {
   }
 
   it('read/edit/write 显示文件名', () => {
-    render(<ToolPartView part={completedTool('edit', { path: 'src/features/chat/InputBox.tsx' })} context={MESSAGE_CONTEXT} />)
+    render(
+      <ToolPartView
+        part={completedTool('edit', { path: 'src/features/chat/InputBox.tsx' })}
+        context={MESSAGE_CONTEXT}
+      />,
+    )
     expect(screen.getByText('InputBox.tsx')).toBeInTheDocument()
   })
 
   it('read 兼容反斜杠路径', () => {
-    render(<ToolPartView part={completedTool('read', { path: 'src\\store\\messageStore.ts' })} context={MESSAGE_CONTEXT} />)
+    render(
+      <ToolPartView part={completedTool('read', { path: 'src\\store\\messageStore.ts' })} context={MESSAGE_CONTEXT} />,
+    )
     expect(screen.getByText('messageStore.ts')).toBeInTheDocument()
   })
 
@@ -189,7 +196,9 @@ describe('ToolPartView title fallback from input', () => {
   })
 
   it('webfetch 显示 url', () => {
-    render(<ToolPartView part={completedTool('webfetch', { url: 'https://example.com/doc' })} context={MESSAGE_CONTEXT} />)
+    render(
+      <ToolPartView part={completedTool('webfetch', { url: 'https://example.com/doc' })} context={MESSAGE_CONTEXT} />,
+    )
     expect(screen.getByText('https://example.com/doc')).toBeInTheDocument()
   })
 })

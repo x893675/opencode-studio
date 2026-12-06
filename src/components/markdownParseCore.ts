@@ -137,7 +137,9 @@ const INLINE_MATH_PATTERNS = MARKED_INLINE_MATH_DELIMITERS.map(delimiter => ({
   // `\(` / `\[` 需要明显的公式内容（避免转义括号被误判）；
   // `$` 由边界规则兜底（货币、简写不误判）。
   gate: delimiter.left.startsWith('\\'),
-  pattern: new RegExp(`^${escapeRegex(delimiter.left)}${delimiter.left === '$' ? '(?!\\$)' : ''}(${delimiter.display ? '[\\s\\S]*?' : '[^\\n]*?'})${escapeRegex(delimiter.right)}`),
+  pattern: new RegExp(
+    `^${escapeRegex(delimiter.left)}${delimiter.left === '$' ? '(?!\\$)' : ''}(${delimiter.display ? '[\\s\\S]*?' : '[^\\n]*?'})${escapeRegex(delimiter.right)}`,
+  ),
 }))
 
 // ─── CJK 强调闭合 ────────────────────────────────────────────────
@@ -399,9 +401,7 @@ function createMarkdownHtmlRenderer(isReasoning: boolean, renderHtml: boolean) {
       return `<${tag}${align}>${content}</${tag}>`
     }
     const head = header.map(cell => renderCell(cell, 'th')).join('')
-    const body = rows
-      .map(row => `<tr>${row.map(cell => renderCell(cell, 'td')).join('')}</tr>`)
-      .join('')
+    const body = rows.map(row => `<tr>${row.map(cell => renderCell(cell, 'td')).join('')}</tr>`).join('')
     return `<div class="markdown-html-table-scroll"><table class="markdown-html-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`
   }
 
@@ -596,7 +596,11 @@ export function extractFootnoteDefinitions(src: string): { body: string; definit
   return { body: body.join('\n'), definitions }
 }
 
-function renderFootnoteSectionHtml(definitions: FootnoteDefinition[], isReasoning: boolean, renderHtml: boolean): string {
+function renderFootnoteSectionHtml(
+  definitions: FootnoteDefinition[],
+  isReasoning: boolean,
+  renderHtml: boolean,
+): string {
   const renderer = getRenderer(isReasoning, renderHtml)
   const items = definitions.map(({ label, content }) => {
     const id = getFootnoteId(label)

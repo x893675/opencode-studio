@@ -9,10 +9,7 @@ import { autoApproveStore, subscribeFullAutoMode, type FullAutoMode } from '../.
 // ============================================
 
 function useFullAutoMode(paneId: string): FullAutoMode {
-  return useSyncExternalStore(
-    subscribeFullAutoMode,
-    () => autoApproveStore.getPaneFullAutoMode(paneId),
-  )
+  return useSyncExternalStore(subscribeFullAutoMode, () => autoApproveStore.getPaneFullAutoMode(paneId))
 }
 
 // ============================================

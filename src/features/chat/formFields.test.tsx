@@ -102,7 +102,9 @@ describe('formFields custom（自由输入）', () => {
 
     fireEvent.click(screen.getByText('选项 A'))
     fireEvent.click(screen.getByText(/输入你的回答|Type your own answer/i))
-    fireEvent.change(screen.getByPlaceholderText(/输入你的回答|Type your own answer/i), { target: { value: '额外答案' } })
+    fireEvent.change(screen.getByPlaceholderText(/输入你的回答|Type your own answer/i), {
+      target: { value: '额外答案' },
+    })
 
     expect(getState().buildAnswer()).toEqual({ q0: ['A', '额外答案'] })
   })

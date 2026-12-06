@@ -15,7 +15,15 @@ const DEFAULT_RULE: JsonRecord = { action: '*', resource: '*', effect: 'ask' }
  * `shell`/`subagent`/`webfetch`…，`*` 表示全部），`resource` 是它作用的资源
  * （如 `git push *`、`anthropic/*`），`effect` 是 `allow`/`deny`/`ask`。
  */
-export function PermissionEditor({ value, onChange, lang }: { value: unknown; onChange: (value: unknown) => void; lang: Lang }) {
+export function PermissionEditor({
+  value,
+  onChange,
+  lang,
+}: {
+  value: unknown
+  onChange: (value: unknown) => void
+  lang: Lang
+}) {
   const rules = Array.isArray(value) ? value : []
   const setRule = (index: number, next: JsonRecord) => onChange(rules.map((rule, i) => (i === index ? next : rule)))
   const removeRule = (index: number) => onChange(rules.filter((_, i) => i !== index))
@@ -31,7 +39,11 @@ export function PermissionEditor({ value, onChange, lang }: { value: unknown; on
     <div data-config-field="permissions" className="space-y-3">
       {rules.length === 0 ? (
         <p className="text-[length:var(--fs-sm)] text-text-400">
-          {tx('No rules yet. Rules are matched top to bottom; the first match wins.', '还没有规则。规则从上到下匹配，第一条命中的生效。', lang)}
+          {tx(
+            'No rules yet. Rules are matched top to bottom; the first match wins.',
+            '还没有规则。规则从上到下匹配，第一条命中的生效。',
+            lang,
+          )}
         </p>
       ) : (
         <div className="divide-y divide-border-200/35">
@@ -39,7 +51,9 @@ export function PermissionEditor({ value, onChange, lang }: { value: unknown; on
             const rule = isRecord(ruleValue) ? ruleValue : {}
             return (
               <div key={index} className="grid min-w-0 grid-cols-1 gap-2 py-3 sm:grid-cols-[28px_minmax(0,1fr)_140px]">
-                <div className="hidden pt-2 text-[length:var(--fs-xs)] tabular-nums text-text-400 sm:block">{index + 1}</div>
+                <div className="hidden pt-2 text-[length:var(--fs-xs)] tabular-nums text-text-400 sm:block">
+                  {index + 1}
+                </div>
                 <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
                   <label className="min-w-0 space-y-1">
                     <span className="text-[length:var(--fs-xs)] text-text-400">action</span>
@@ -64,7 +78,11 @@ export function PermissionEditor({ value, onChange, lang }: { value: unknown; on
                 <div className="flex min-w-0 items-end gap-1.5">
                   <label className="min-w-0 flex-1 space-y-1">
                     <span className="text-[length:var(--fs-xs)] text-text-400">effect</span>
-                    <Select value={rule.effect} options={enumChoices(PERMISSION_EFFECTS)} onChange={next => setRule(index, { ...rule, effect: next })} />
+                    <Select
+                      value={rule.effect}
+                      options={enumChoices(PERMISSION_EFFECTS)}
+                      onChange={next => setRule(index, { ...rule, effect: next })}
+                    />
                   </label>
                   <button
                     type="button"

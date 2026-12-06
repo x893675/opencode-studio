@@ -28,7 +28,12 @@ function imageReadPart(): ToolViewPart {
       metadata: {},
       content: [
         { type: 'text', text: 'Image read successfully' },
-        { type: 'file', uri: 'data:image/png;base64,iVBORw0KGgo=', mime: 'image/png', name: 'C:/Users/lehhair/pixel.png' },
+        {
+          type: 'file',
+          uri: 'data:image/png;base64,iVBORw0KGgo=',
+          mime: 'image/png',
+          name: 'C:/Users/lehhair/pixel.png',
+        },
       ],
     },
     time: { created: 1_000 },

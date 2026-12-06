@@ -284,8 +284,5 @@ export function projectQueueEchoes(
   const visible = messages.filter(message => !queued.has(message.id))
   if (steers.size === 0) return visible
   // 插队条目投递前不占位 assistant 工作：挪到可见消息末尾
-  return [
-    ...visible.filter(message => !steers.has(message.id)),
-    ...visible.filter(message => steers.has(message.id)),
-  ]
+  return [...visible.filter(message => !steers.has(message.id)), ...visible.filter(message => steers.has(message.id))]
 }

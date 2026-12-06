@@ -6,7 +6,17 @@
  * compact viewport wrapper.
  */
 
-import { memo, useRef, useEffect, useState, useCallback, useMemo, useDeferredValue, useSyncExternalStore, type CSSProperties } from 'react'
+import {
+  memo,
+  useRef,
+  useEffect,
+  useState,
+  useCallback,
+  useMemo,
+  useDeferredValue,
+  useSyncExternalStore,
+  type CSSProperties,
+} from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
 import { ChatArea, Header, InputBox, PermissionDialog, QuestionDialog, type ChatAreaHandle } from '.'
@@ -29,7 +39,11 @@ import { useServerStore } from '../../hooks/useServerStore'
 import { useCancelHint } from '../../hooks/useCancelHint'
 import { makeSessionKey, sessionKeyToServerId, splitSessionKey } from '../../utils/sessionKey'
 import { serverStore, subscribeServerStore } from '../../store/serverStore'
-import { InlineToolRequestContext, partitionUnclaimedRequests, type InlineToolRequestContextValue } from './InlineToolRequestContext'
+import {
+  InlineToolRequestContext,
+  partitionUnclaimedRequests,
+  type InlineToolRequestContextValue,
+} from './InlineToolRequestContext'
 import { ChatViewportProvider, canUseSplitPane, useChatViewportMaybe, type ChatViewportValue } from './chatViewport'
 import { useChatPageViewModel } from './useChatPageViewModel'
 import { findBlockingBackgroundTasks, mergeRunningShells, useRunningShells } from './backgroundTasks'
@@ -417,8 +431,7 @@ export const ChatPane = memo(function ChatPane({
     if (merged.length === 0) return EMPTY_BACKGROUND_TASKS
     if (movedBackgroundKeys.size === 0) return merged
     const filtered = merged.filter(
-      task =>
-        !movedBackgroundKeys.has(`${task.type}:${task.id}`) && !movedBackgroundKeys.has(`label:${task.label}`),
+      task => !movedBackgroundKeys.has(`${task.type}:${task.id}`) && !movedBackgroundKeys.has(`label:${task.label}`),
     )
     return filtered.length === 0 ? EMPTY_BACKGROUND_TASKS : filtered
   }, [isStreaming, routeSessionId, messages, runningShells, currentTurnStartedAt, movedBackgroundKeys])
@@ -986,25 +999,22 @@ export const ChatPane = memo(function ChatPane({
     () => (pendingWebsearchRequest ? [...pendingQuestionRequests, pendingWebsearchRequest] : pendingQuestionRequests),
     [pendingQuestionRequests, pendingWebsearchRequest],
   )
-  const unclaimed = useMemo(
-    () => {
-      // childSessionVersion 是绑定表版本号：卡片↔子会话绑定变化不改任何入参引用，
-      // 但认领判定会变——引用它让依赖数组语义完整（也让 memo 正确失效）
-      void childSessionVersion
-      return inlineToolRequests && routeSessionId
-        ? partitionUnclaimedRequests(messages, pendingPermissionRequests, allPendingForms, paneServerId, routeSessionId)
-        : { permissions: [], questions: [] }
-    },
-    [
-      inlineToolRequests,
-      routeSessionId,
-      messages,
-      pendingPermissionRequests,
-      allPendingForms,
-      paneServerId,
-      childSessionVersion,
-    ],
-  )
+  const unclaimed = useMemo(() => {
+    // childSessionVersion 是绑定表版本号：卡片↔子会话绑定变化不改任何入参引用，
+    // 但认领判定会变——引用它让依赖数组语义完整（也让 memo 正确失效）
+    void childSessionVersion
+    return inlineToolRequests && routeSessionId
+      ? partitionUnclaimedRequests(messages, pendingPermissionRequests, allPendingForms, paneServerId, routeSessionId)
+      : { permissions: [], questions: [] }
+  }, [
+    inlineToolRequests,
+    routeSessionId,
+    messages,
+    pendingPermissionRequests,
+    allPendingForms,
+    paneServerId,
+    childSessionVersion,
+  ])
   const isWebsearchForm = (form: (typeof allPendingForms)[number]) =>
     (form.metadata as Record<string, unknown> | undefined)?.kind === 'websearch.provider'
   // inline 模式底部只渲染未认领的；非 inline 模式维持原样（全量会话级弹窗）。
@@ -1197,7 +1207,9 @@ export const ChatPane = memo(function ChatPane({
                 queueEditingId={queueEditing?.item.id}
                 queueMutation={queueMutation}
                 onQueueSteer={handleSteerQueuedPrompt}
-                onQueueEdit={item => (queueEditing?.item.id === item.id ? handleCancelQueueEdit() : handleEditQueuedPrompt(item))}
+                onQueueEdit={item =>
+                  queueEditing?.item.id === item.id ? handleCancelQueueEdit() : handleEditQueuedPrompt(item)
+                }
                 onQueueRemove={item => handleCancelQueuedPrompt(item.id)}
                 onQueueReorder={handleReorderQueuedPrompts}
                 bottomPadding={inputBoxHeight}
@@ -1349,7 +1361,6 @@ export const ChatPane = memo(function ChatPane({
           onCollapsedChange={setWebsearchCollapsed}
         />
       )}
-
     </div>
   )
 

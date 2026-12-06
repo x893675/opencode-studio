@@ -44,7 +44,16 @@ export interface ChatWidthHandleProps {
   style?: React.CSSProperties
 }
 
-export function ChatWidthHandle({ rootRef, width, maxWidth, onCommit, cssVar, title, className, style }: ChatWidthHandleProps) {
+export function ChatWidthHandle({
+  rootRef,
+  width,
+  maxWidth,
+  onCommit,
+  cssVar,
+  title,
+  className,
+  style,
+}: ChatWidthHandleProps) {
   const [dragging, setDragging] = useState(false)
   const stripRef = useRef<HTMLDivElement>(null)
   const cleanupRef = useRef<(() => void) | null>(null)

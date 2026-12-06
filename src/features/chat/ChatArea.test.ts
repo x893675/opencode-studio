@@ -803,7 +803,12 @@ describe('buildProcessTimeline', () => {
   it('renders a compaction message as its own timeline row', () => {
     // 回归：compaction 既不是 assistant 也不是 notice，早先被 timeline 构建直接跳过，
     // 导致服务端明明压缩了、UI 刷新也看不到任何压缩记录。
-    const before = createAssistantMessage('assistant-before', [createToolPart('tool-1', 'assistant-before')], 1001, 1002)
+    const before = createAssistantMessage(
+      'assistant-before',
+      [createToolPart('tool-1', 'assistant-before')],
+      1001,
+      1002,
+    )
     const compaction = {
       id: 'compaction-1',
       type: 'compaction',
@@ -1249,12 +1254,7 @@ describe('buildFlatTimeline', () => {
     const first = createAssistantMessage('assistant-1', [{ type: 'text', text: 'done' }], 1001, 1002)
     first.snapshot = { files: ['src/a.ts'] }
     const second = createAssistantMessage('assistant-2', [{ type: 'text', text: 'working' }], 2001)
-    const messages = [
-      createUserMessage('user-1', 1000),
-      first,
-      createUserMessage('user-2', 2000),
-      second,
-    ]
+    const messages = [createUserMessage('user-1', 1000), first, createUserMessage('user-2', 2000), second]
 
     const timeline = buildFlatTimeline(messages, true, true)
     expect(timeline.filter(item => item.kind === 'message')).toHaveLength(4)
@@ -1272,9 +1272,7 @@ describe('buildFlatTimeline', () => {
     assistant.snapshot = { files: ['src/a.ts'] }
     const messages = [createUserMessage('user-1', 1000), assistant]
 
-    expect(
-      buildFlatTimeline(messages, true, true).every(item => item.kind !== 'message' || !item.turnDiff),
-    ).toBe(true)
+    expect(buildFlatTimeline(messages, true, true).every(item => item.kind !== 'message' || !item.turnDiff)).toBe(true)
     expect(buildFlatTimeline(messages, false, true)[1]).toMatchObject({
       turnDiff: { from: 'user-1', files: ['src/a.ts'] },
     })
