@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
+import type { Extension } from '@codemirror/state'
 import { CodeMirrorReadonly } from './CodeMirrorReadonly'
 import { codeLineHeight, type TargetLineRange } from './codeMirrorReadonlyExtensions'
 import { useSyntaxHighlightRef } from '../hooks/useSyntaxHighlight'
@@ -23,6 +24,9 @@ interface CodePreviewProps {
   onChange?: (value: string) => void
   ariaLabel?: string
   placeholder?: string
+  /** 额外扩展（格式页的折叠等），必须保持引用稳定，否则会重建编辑器 */
+  extraExtensions?: Extension[]
+  reveal?: { from: number; to: number; key: string | number } | null
 }
 
 export function CodePreview({
@@ -40,6 +44,8 @@ export function CodePreview({
   onChange,
   ariaLabel,
   placeholder,
+  extraExtensions,
+  reveal,
 }: CodePreviewProps) {
   const { codeWordWrap, codeFontScale } = useSyncExternalStore(themeStore.subscribe, themeStore.getSnapshot)
   const resolvedWordWrap = wordWrap ?? codeWordWrap
@@ -75,6 +81,8 @@ export function CodePreview({
       onChange={onChange}
       ariaLabel={ariaLabel}
       placeholder={placeholder}
+      extraExtensions={extraExtensions}
+      reveal={reveal}
     />
   )
 }

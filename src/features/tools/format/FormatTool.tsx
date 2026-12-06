@@ -8,14 +8,19 @@ import { saveData } from '../../../utils/downloadUtils'
 import { CopyAction, Segmented, Toggle } from '../shared/ToolControls'
 import { ToolFill } from '../shared/ToolLayout'
 import { readToolDraft, writeToolDraft } from '../toolPageStore'
+import { FieldJumpMenu } from './FieldJumpMenu'
 import { DATA_FORMATS, detectFormat, type DataFormat } from './lib/detect'
 import { convertData, DataFormatError, parseData, type ConvertOptions } from './lib/convert'
+import { jsonFolding } from './lib/folding'
 import { escapeJsonString, unescapeJsonString } from './lib/stringEscape'
 
 const MAX_INPUT_BYTES = 2 * 1024 * 1024
 /** 结果区截断：CM 能撑住，但复制/下载已经是完整内容，没必要把几 MB 全画出来 */
 const MAX_RENDER_CHARS = 200 * 1024
 const VALIDATE_DEBOUNCE_MS = 400
+
+/** 折叠扩展引用必须稳定：变了 CodeMirrorReadonly 会重建编辑器 */
+const FOLD_EXTENSIONS = jsonFolding()
 
 /** 示例带注释：JSONC 是现在最常见的配置文件形态，顺手把注释保留路径演示出来 */
 const SAMPLE = `{
@@ -90,15 +95,21 @@ export function FormatTool() {
   const [outputNotes, setOutputNotes] = useState<string[]>([])
   /** 点「定位」时把错误行交给编辑器，key 变化才会重新闪一次 */
   const [locate, setLocate] = useState<{ line: number; key: number } | null>(null)
+  /** 字段跳转：把选区移到键上，key 变化才会重新执行 */
+  const [reveal, setReveal] = useState<{ from: number; to: number; key: number } | null>(null)
 
   const detected = useMemo(() => detectFormat(draft.input), [draft.input])
   const sourceFormat = draft.source === 'auto' ? detected : draft.source
   const tooLarge = draft.input.length > MAX_INPUT_BYTES
   const highlightOff = draft.input.length > MAX_HIGHLIGHT_CHARS
+  const fieldFormat = sourceFormat === 'json' || sourceFormat === 'jsonc' ? sourceFormat : null
 
   const patch = useCallback((next: Partial<FormatDraft>) => {
-    // 输入变了，上一次的错误定位就过期了
-    if (next.input !== undefined) setLocate(null)
+    // 输入变了，上一次的错误定位与字段跳转就过期了
+    if (next.input !== undefined) {
+      setLocate(null)
+      setReveal(null)
+    }
     setDraft(previous => {
       const merged = { ...previous, ...next }
       writeToolDraft('format:draft', merged)
@@ -295,6 +306,11 @@ export function FormatTool() {
                 .filter(Boolean)
                 .join(' · ')}
             </span>
+            <FieldJumpMenu
+              text={draft.input}
+              format={fieldFormat}
+              onJump={entry => setReveal({ from: entry.from, to: entry.to, key: Date.now() })}
+            />
           </div>
           <div className="min-h-0 flex-1">
             <CodePreview
@@ -304,6 +320,8 @@ export function FormatTool() {
               wordWrap
               ariaLabel={t('format.input')}
               placeholder={t('format.inputPlaceholder')}
+              extraExtensions={FOLD_EXTENSIONS}
+              reveal={reveal}
               targetLine={locate?.line ?? null}
               targetKey={locate ? String(locate.key) : 'none'}
               onChange={next => patch({ input: next })}
@@ -354,6 +372,7 @@ export function FormatTool() {
               wordWrap
               ariaLabel={t('format.output')}
               placeholder={t('format.outputPlaceholder')}
+              extraExtensions={FOLD_EXTENSIONS}
             />
           </div>
         </section>

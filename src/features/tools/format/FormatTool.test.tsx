@@ -137,6 +137,48 @@ describe('FormatTool', () => {
     await waitFor(() => expect(editorLines('结果')).toBe('"a\\nb"'))
   })
 
+  it('folds a block from the gutter', async () => {
+    seed({ input: '{\n  "a": 1,\n  "b": {\n    "c": 2\n  }\n}' })
+    const { container } = render(<FormatTool />)
+
+    const inputEditor = container.querySelectorAll('.cm-editor')[0] as HTMLElement
+    const linesBefore = editorLines('输入').split('\n').length
+    const marker = inputEditor.querySelector('.cm-foldGutter .cm-gutterElement')
+    expect(marker).not.toBeNull()
+
+    fireEvent.click(marker as HTMLElement)
+
+    await waitFor(() => expect(editorLines('输入').split('\n').length).toBeLessThan(linesBefore))
+    expect(inputEditor.querySelector('.cm-foldPlaceholder')).not.toBeNull()
+  })
+
+  it('lists field paths and closes after jumping', async () => {
+    seed({ input: '{\n  "service": "demo",\n  "limits": { "maxTabs": 24 }\n}' })
+    render(<FormatTool />)
+
+    fireEvent.click(document.querySelector('[data-field-trigger]') as HTMLElement)
+    await waitFor(() => expect(document.querySelectorAll('[data-field-option]').length).toBe(3))
+
+    const paths = Array.from(document.querySelectorAll('[data-field-option]')).map(node =>
+      node.getAttribute('data-field-option'),
+    )
+    expect(paths).toEqual(['service', 'limits', 'limits.maxTabs'])
+
+    fireEvent.click(document.querySelectorAll('[data-field-option]')[2] as HTMLElement)
+    await waitFor(() => expect(document.querySelector('[role="listbox"]')).toBeNull())
+  })
+
+  it('greys out the field menu when the source is not json', () => {
+    seed({ input: 'a: 1\nb: 2' })
+    render(<FormatTool />)
+
+    expect(document.querySelector('[data-field-trigger]')).toBeDisabled()
+
+    // 手动把源格式切成 JSON 之后就该可用（内容本身不是 JSON 也无所谓，列表会是空的）
+    fireEvent.click(within(groups().source).getByRole('radio', { name: 'JSON' }))
+    expect(document.querySelector('[data-field-trigger]')).toBeEnabled()
+  })
+
   it('unescapes an escaped document back to plain text', async () => {
     seed({ input: '{\\"a\\":1}' })
     render(<FormatTool />)

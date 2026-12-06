@@ -35,6 +35,8 @@ interface CodeMirrorReadonlyProps {
   ariaLabel?: string
   /** 空文档时的占位文案（CodeMirror 没有 textarea 的 placeholder 属性） */
   placeholder?: string
+  /** 把选区移到指定区间并滚到可视区；key 变化才会重新执行 */
+  reveal?: { from: number; to: number; key: string | number } | null
 }
 
 const EMPTY_TARGET_RANGES: readonly TargetLineRange[] = []
@@ -71,6 +73,7 @@ export function CodeMirrorReadonly({
   onChange,
   ariaLabel,
   placeholder,
+  reveal,
 }: CodeMirrorReadonlyProps) {
   const hostRef = useRef<HTMLDivElement>(null)
   const viewRef = useRef<EditorView | null>(null)
@@ -167,6 +170,17 @@ export function CodeMirrorReadonly({
       annotations: externalCodeUpdate.of(true),
     })
   }, [code])
+
+  // 把选区移到目标区间（字段跳转）：选区落进折叠区间时，CM 的折叠状态会自动展开
+  useEffect(() => {
+    const view = viewRef.current
+    if (!view || !reveal) return
+    const limit = view.state.doc.length
+    const from = Math.max(0, Math.min(reveal.from, limit))
+    const to = Math.max(from, Math.min(reveal.to, limit))
+    view.dispatch({ selection: { anchor: from, head: to }, scrollIntoView: true })
+    view.focus()
+  }, [reveal])
 
   useEffect(() => {
     const view = viewRef.current
