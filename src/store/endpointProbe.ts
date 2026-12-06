@@ -242,12 +242,7 @@ async function probeServerOnceInner(serverId: string, now: number): Promise<void
     states.set(url, applyProbeResult(states.get(url), latency !== null, latency ?? undefined, now))
   }
 
-  const decision = decideEndpointSwitch(
-    server.endpoints,
-    runtime.activeUrl,
-    states,
-    now - runtime.lastSwitchAt,
-  )
+  const decision = decideEndpointSwitch(server.endpoints, runtime.activeUrl, states, now - runtime.lastSwitchAt)
   if (!decision) return
 
   const switched = serverStore.setActiveEndpoint(serverId, decision.url)
@@ -287,9 +282,7 @@ function handleTransportFailure(serverId: string): void {
     // 第一轮：确认当前地址是否真死了
     void probeServerOnce(serverId).then(() => {
       const runtime = serverStore.getEndpointRuntime(serverId)
-      const activeStillFailing = probeStates
-        .get(serverId)
-        ?.get(runtime.activeUrl ?? server.endpoints![0].url)
+      const activeStillFailing = probeStates.get(serverId)?.get(runtime.activeUrl ?? server.endpoints![0].url)
       if (!activeStillFailing || activeStillFailing.reachable) return
       // 第二轮：当前地址确实不可达 → 再探一次凑够降级阈值，尽快切走
       entry.confirmTimer = setTimeout(() => {

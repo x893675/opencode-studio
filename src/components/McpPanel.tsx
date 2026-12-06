@@ -20,13 +20,7 @@ import {
   ChevronDownIcon,
   FileIcon,
 } from './Icons'
-import {
-  getMcpStatus,
-  getMcpResources,
-  connectMcpServer,
-  disconnectMcpServer,
-  addMcpServer,
-} from '../api/mcp'
+import { getMcpStatus, getMcpResources, connectMcpServer, disconnectMcpServer, addMcpServer } from '../api/mcp'
 import { getIntegration, connectIntegrationOauth } from '../api/integration'
 import { subscribeToEvents } from '../api/events'
 import { openExternalUrl } from '../utils/externalUrl'
@@ -76,9 +70,7 @@ export const McpPanel = memo(function McpPanel({ isResizing: _isResizing }: McpP
       try {
         const resourceResponse = await getMcpResources(currentDirectory)
         // v2 的 catalog 按 server 归组，展开成资源数组后统一分组
-        resourcesByClient = groupResourcesByClient(
-          Object.values(resourceResponse).flatMap(group => group.resources),
-        )
+        resourcesByClient = groupResourcesByClient(Object.values(resourceResponse).flatMap(group => group.resources))
         setResourceError(null)
       } catch (err) {
         apiErrorHandler('load MCP resources', err)
@@ -177,7 +169,7 @@ export const McpPanel = memo(function McpPanel({ isResizing: _isResizing }: McpP
           await connectMcpServer(name, currentDirectory)
         } else {
           const integration = await getIntegration(integrationID, currentDirectory)
-          const method = integration?.methods.find(item => item.type === 'oauth' && !(item.form?.length))
+          const method = integration?.methods.find(item => item.type === 'oauth' && !item.form?.length)
           if (!method || method.type !== 'oauth') {
             throw new Error(t('mcpPanel.authInteractiveForm', { name }))
           }
@@ -224,7 +216,11 @@ export const McpPanel = memo(function McpPanel({ isResizing: _isResizing }: McpP
       <div className="relative flex h-10 items-center justify-between px-3">
         <div className="flex h-6 min-w-0 items-center gap-1.5 text-text-100 text-[length:var(--fs-xs)] font-medium">
           <span>{t('mcpPanel.title')}</span>
-          {!loading && <span className="inline-flex h-4 items-center text-[length:var(--fs-xs)] leading-none text-text-400">({servers.length})</span>}
+          {!loading && (
+            <span className="inline-flex h-4 items-center text-[length:var(--fs-xs)] leading-none text-text-400">
+              ({servers.length})
+            </span>
+          )}
         </div>
         <div className="flex items-center gap-1">
           <button
@@ -677,7 +673,9 @@ const ServerItem = memo(function ServerItem({ server, isLoading, onConnect, onDi
                     {resource.description}
                   </div>
                 )}
-                <div className="mt-0.5 truncate font-mono text-[length:var(--fs-xxs)] text-text-500">{resource.uri}</div>
+                <div className="mt-0.5 truncate font-mono text-[length:var(--fs-xxs)] text-text-500">
+                  {resource.uri}
+                </div>
               </div>
             ))}
           </div>

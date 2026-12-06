@@ -76,8 +76,7 @@ export const DiffView = memo(function DiffView({
 
   // 大 diff 不走逐行视图：`useDiffViewerData` 会把整份文件摊成行对象，
   // 权限确认弹窗里打开一个几 MB 的编辑照样会卡死。
-  const contentTooLarge =
-    !!content && content.before.length + content.after.length > MAX_DIFF_DETAIL_CHARS
+  const contentTooLarge = !!content && content.before.length + content.after.length > MAX_DIFF_DETAIL_CHARS
   const previewText = content ? (content.after.trim() ? content.after : content.before) : ''
   const croppedPreview = useMemo(
     () => (contentTooLarge ? cropContent(previewText) : null),
@@ -154,7 +153,9 @@ export const DiffView = memo(function DiffView({
   if (bare) {
     if (!content) {
       return diff ? (
-        <pre className="overflow-auto whitespace-pre p-3 font-mono text-[length:var(--fs-sm)] text-text-200">{diff}</pre>
+        <pre className="overflow-auto whitespace-pre p-3 font-mono text-[length:var(--fs-sm)] text-text-200">
+          {diff}
+        </pre>
       ) : null
     }
     return (

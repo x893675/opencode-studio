@@ -131,10 +131,12 @@ function enhanceSafeHtml(template: HTMLTemplateElement) {
   template.content.querySelectorAll<HTMLMediaElement>('audio, video').forEach(media => {
     media.removeAttribute('autoplay')
   })
-  template.content.querySelectorAll<HTMLMediaElement | HTMLSourceElement>('audio[src], video[src], source[src]').forEach(media => {
-    const src = media.getAttribute('src')?.trim() ?? ''
-    if (src && !/^(?:https?:|\/)/i.test(src)) media.removeAttribute('src')
-  })
+  template.content
+    .querySelectorAll<HTMLMediaElement | HTMLSourceElement>('audio[src], video[src], source[src]')
+    .forEach(media => {
+      const src = media.getAttribute('src')?.trim() ?? ''
+      if (src && !/^(?:https?:|\/)/i.test(src)) media.removeAttribute('src')
+    })
 }
 
 export function sanitizeHtml(html: string): string {

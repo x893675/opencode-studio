@@ -37,15 +37,15 @@ describe('buildHighlightRequest', () => {
   })
 
   it('强制重开、一次性完整排版、html 模式都发全量', () => {
-    expect(buildHighlightRequest({ ...baseParams, forceReset: true }, { confirmedText: 'const a', inFlight: 0 }).text).toBe(
-      baseParams.text,
-    )
-    expect(buildHighlightRequest({ ...baseParams, complete: true }, { confirmedText: 'const a', inFlight: 0 }).text).toBe(
-      baseParams.text,
-    )
     expect(
-      buildHighlightRequest({ ...baseParams, mode: 'html' }, { confirmedText: 'const a', inFlight: 0 }).text,
+      buildHighlightRequest({ ...baseParams, forceReset: true }, { confirmedText: 'const a', inFlight: 0 }).text,
     ).toBe(baseParams.text)
+    expect(
+      buildHighlightRequest({ ...baseParams, complete: true }, { confirmedText: 'const a', inFlight: 0 }).text,
+    ).toBe(baseParams.text)
+    expect(buildHighlightRequest({ ...baseParams, mode: 'html' }, { confirmedText: 'const a', inFlight: 0 }).text).toBe(
+      baseParams.text,
+    )
   })
 
   it('还没有确认过前缀时发全量', () => {

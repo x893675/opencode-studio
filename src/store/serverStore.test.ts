@@ -569,9 +569,7 @@ describe('serverStore health check', () => {
     const staleResponse = createDeferred<Response>()
     vi.mocked(fetch)
       .mockImplementationOnce(() => staleResponse.promise)
-      .mockResolvedValueOnce(
-        jsonResponse({ version: '2.0.14', pid: 1234, urls: [], paths: { tmp: '/tmp' } }),
-      )
+      .mockResolvedValueOnce(jsonResponse({ version: '2.0.14', pid: 1234, urls: [], paths: { tmp: '/tmp' } }))
 
     const { serverStore } = await import('./serverStore')
 
@@ -730,10 +728,7 @@ describe('serverStore SSE 连接与健康状态收敛', () => {
 
   it('SSE 连上后把启动期失败的离线状态提升为在线', async () => {
     // 启动早于服务就绪：健康探测失败
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockRejectedValue(new TypeError('fetch failed')),
-    )
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('fetch failed')))
     const { serverStore } = await import('./serverStore')
 
     const health = await serverStore.checkHealth('local')
@@ -746,10 +741,7 @@ describe('serverStore SSE 连接与健康状态收敛', () => {
   })
 
   it('SSE 连着时，失败的探测不能把状态降级成灰色', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockRejectedValue(new TypeError('fetch failed')),
-    )
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('fetch failed')))
     const { serverStore } = await import('./serverStore')
 
     // 对话正常（SSE 连着），但 HTTP 探测瞬时失败 / 走了旧地址
@@ -763,10 +755,7 @@ describe('serverStore SSE 连接与健康状态收敛', () => {
   })
 
   it('SSE 断开后才允许健康探测把状态判为离线', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockRejectedValue(new TypeError('fetch failed')),
-    )
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('fetch failed')))
     const { serverStore } = await import('./serverStore')
 
     serverStore.noteServerConnected('local')
@@ -779,9 +768,7 @@ describe('serverStore SSE 连接与健康状态收敛', () => {
   it('已经在线时不再重复通知订阅方', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue(
-        jsonResponse({ version: '2.0.14', pid: 1234, urls: [], paths: { tmp: '/tmp' } }),
-      ),
+      vi.fn().mockResolvedValue(jsonResponse({ version: '2.0.14', pid: 1234, urls: [], paths: { tmp: '/tmp' } })),
     )
     const { serverStore } = await import('./serverStore')
 

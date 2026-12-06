@@ -95,7 +95,12 @@ export function SessionShellsSlot({ parentSession, serverId }: SessionShellsSlot
       )}
 
       {openShell && (
-        <ShellOutputDialog shell={openShell} directory={directory} onClose={() => setOpenShell(null)} serverId={serverId} />
+        <ShellOutputDialog
+          shell={openShell}
+          directory={directory}
+          onClose={() => setOpenShell(null)}
+          serverId={serverId}
+        />
       )}
     </>
   )

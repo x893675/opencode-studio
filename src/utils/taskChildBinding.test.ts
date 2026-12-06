@@ -105,7 +105,13 @@ describe('collectUnlinkedTaskParts', () => {
         agent: 'build',
         model: { id: 'model-1', providerID: 'provider-1' },
         content: [
-          { type: 'tool', id: 'call_bash', name: 'bash', time: { created: 1 }, state: { status: 'running', input: {}, metadata: {} } },
+          {
+            type: 'tool',
+            id: 'call_bash',
+            name: 'bash',
+            time: { created: 1 },
+            state: { status: 'running', input: {}, metadata: {} },
+          },
         ],
         time: { created: 1 },
       } as SessionMessageInfo,
@@ -169,7 +175,12 @@ describe('sweepTaskChildBindings（同步、无网络、只绑无歧义）', () 
 
   it('已被其它卡片指认（metadata）的子 session 不会被抢绑', () => {
     loadMessages(
-      taskMessage('m1', 'call_linked', { description: '任务', prompt: 'p1' }, { metadata: { sessionID: 'ses_child_1' } }),
+      taskMessage(
+        'm1',
+        'call_linked',
+        { description: '任务', prompt: 'p1' },
+        { metadata: { sessionID: 'ses_child_1' } },
+      ),
       taskMessage('m2', 'call_a', { description: '任务2', prompt: 'p2' }, { ran: T0 }),
     )
     registerChild('ses_child_1', { title: '任务', createdAt: T0 + 100 })
@@ -211,8 +222,7 @@ describe('isPromptMatch', () => {
 
 describe('verifyTaskChildBindings（prompt 精确校验，有界扫描）', () => {
   const fetcher =
-    (texts: Record<string, string | undefined>, onFetch?: (key: string) => void) =>
-    async (childKey: string) => {
+    (texts: Record<string, string | undefined>, onFetch?: (key: string) => void) => async (childKey: string) => {
       onFetch?.(childKey)
       return texts[childKey]
     }
@@ -220,7 +230,12 @@ describe('verifyTaskChildBindings（prompt 精确校验，有界扫描）', () =
   it('prompt 逐字相等才绑：并行同 agent、同 description 也能各归各位（用服务端真实前缀形态）', async () => {
     loadMessages(
       taskMessage('m1', 'call_a', { agent: 'explore', description: '并行', prompt: '审查 auth 模块' }, { ran: T0 }),
-      taskMessage('m2', 'call_b', { agent: 'explore', description: '并行', prompt: '给 store 补测试' }, { ran: T0 + 10 }),
+      taskMessage(
+        'm2',
+        'call_b',
+        { agent: 'explore', description: '并行', prompt: '给 store 补测试' },
+        { ran: T0 + 10 },
+      ),
     )
     registerChild('ses_child_a', { title: '并行', agent: 'explore', createdAt: T0 + 500 })
     registerChild('ses_child_b', { title: '并行', agent: 'explore', createdAt: T0 + 600 })
@@ -315,7 +330,11 @@ describe('verifyTaskChildBindings（prompt 精确校验，有界扫描）', () =
       // 模拟拉取期间 progress 事件把权威 id 写进了卡片
       const state = messageStore.getSessionState(PARENT_KEY)!
       const tool = (state.messages[0] as Extract<SessionMessageInfo, { type: 'assistant' }>).content[0] as AssistantTool
-      tool.state = { status: 'running', input: {}, metadata: { sessionID: 'ses_authoritative' } } as AssistantTool['state']
+      tool.state = {
+        status: 'running',
+        input: {},
+        metadata: { sessionID: 'ses_authoritative' },
+      } as AssistantTool['state']
       return key.endsWith('ses_child_1') ? '目标 prompt' : '不是这个'
     })
 

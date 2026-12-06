@@ -527,9 +527,7 @@ export function useGlobalEvents(directories?: string[]) {
     }
 
     const refreshServerHealth = (serverId: string, silent = false) => {
-      const request = silent
-        ? serverStore.checkHealth(serverId, { silent: true })
-        : serverStore.checkHealth(serverId)
+      const request = silent ? serverStore.checkHealth(serverId, { silent: true }) : serverStore.checkHealth(serverId)
       void request.catch(() => {})
     }
 
@@ -1259,7 +1257,14 @@ export function useGlobalEvents(directories?: string[]) {
               }
               return
             }
-            notificationStore.push('permission', `${sessionLabel} — Permission`, desc, scopedId, meta?.directory, facts?.id)
+            notificationStore.push(
+              'permission',
+              `${sessionLabel} — Permission`,
+              desc,
+              scopedId,
+              meta?.directory,
+              facts?.id,
+            )
           })
         },
 

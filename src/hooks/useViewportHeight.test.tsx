@@ -10,7 +10,15 @@ type VisualViewportMock = EventTarget & {
 const originalInnerHeight = Object.getOwnPropertyDescriptor(window, 'innerHeight')
 const originalVisualViewport = Object.getOwnPropertyDescriptor(window, 'visualViewport')
 
-function installVisualViewportMock({ innerHeight, viewportHeight, offsetTop = 0 }: { innerHeight: number; viewportHeight: number; offsetTop?: number }) {
+function installVisualViewportMock({
+  innerHeight,
+  viewportHeight,
+  offsetTop = 0,
+}: {
+  innerHeight: number
+  viewportHeight: number
+  offsetTop?: number
+}) {
   const viewport = new EventTarget() as VisualViewportMock
 
   Object.defineProperty(window, 'innerHeight', {
@@ -51,7 +59,8 @@ function mockIosDevice() {
 function mockAndroidDevice() {
   Object.defineProperty(window.navigator, 'userAgent', {
     configurable: true,
-    value: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36',
+    value:
+      'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36',
   })
 }
 

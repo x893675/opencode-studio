@@ -172,7 +172,7 @@ export function extractUserMessageContent(message: UserMessage): RevertedMessage
   // applyAttachmentReferences 依据附件重新生成，不会丢也不会重复。
   const metadata = message.metadata as Record<string, unknown> | undefined
   const displayText = metadata?.['displayText']
-  const text = typeof displayText === 'string' ? displayText : message.text ?? ''
+  const text = typeof displayText === 'string' ? displayText : (message.text ?? '')
 
   return { text, attachments }
 }
@@ -351,10 +351,7 @@ export function attachmentReferencePath(attachment: Attachment): string | undefi
 }
 
 /** 收集路径引用（去重、保序） */
-export function buildAttachmentReferences(
-  attachments: Attachment[],
-  text?: string,
-): PromptAttachmentReference[] {
+export function buildAttachmentReferences(attachments: Attachment[], text?: string): PromptAttachmentReference[] {
   const references: PromptAttachmentReference[] = []
 
   for (const attachment of attachments) {
@@ -373,9 +370,7 @@ export function buildAttachmentReferences(
 }
 
 /** 按归一化路径去重（保序、保留首次出现的 name/mime） */
-export function dedupeAttachmentReferences(
-  references: PromptAttachmentReference[],
-): PromptAttachmentReference[] {
+export function dedupeAttachmentReferences(references: PromptAttachmentReference[]): PromptAttachmentReference[] {
   const result: PromptAttachmentReference[] = []
   const seen = new Set<string>()
 

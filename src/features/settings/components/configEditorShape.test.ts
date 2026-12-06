@@ -82,9 +82,18 @@ function buildFixture(): Config {
   config = setNested(config, [...model, 'limit', 'context'], 128000)
   config = setNested(config, [...model, 'limit', 'input'], 120000)
   config = setNested(config, [...model, 'limit', 'output'], 8000)
-  config = setNested(config, [...model, 'variants'], [
-    { id: 'high', settings: { compaction: { type: 'summary' } }, headers: { 'x-variant': '1' }, body: { variantField: 3 } },
-  ])
+  config = setNested(
+    config,
+    [...model, 'variants'],
+    [
+      {
+        id: 'high',
+        settings: { compaction: { type: 'summary' } },
+        headers: { 'x-variant': '1' },
+        body: { variantField: 3 },
+      },
+    ],
+  )
 
   // agents
   const agent = ['agents', 'build'] as const
@@ -168,9 +177,11 @@ function buildFixture(): Config {
   // experimental
   config = setNested(config, ['experimental', 'portable_shell_scanner'], true)
   config = setNested(config, ['experimental', 'subagent_depth'], 2)
-  config = setNested(config, ['experimental', 'policies'], [
-    { action: 'provider.use', resource: 'anthropic/*', effect: 'allow' },
-  ])
+  config = setNested(
+    config,
+    ['experimental', 'policies'],
+    [{ action: 'provider.use', resource: 'anthropic/*', effect: 'allow' }],
+  )
 
   return config
 }

@@ -1,13 +1,14 @@
 import { useState, useEffect, useMemo, useRef, useId, useSyncExternalStore, useCallback } from 'react'
 import type { ShikiThemeInput } from '../lib/shikiTheme'
 import { getShikiTheme, useIsDarkMode } from '../lib/shikiTheme'
-import { disposeShikiWorkerKey, highlightHtmlInWorker, highlightTokensInWorker, splitTokensIntoLines } from '../lib/shikiWorkerClient'
-import type { HighlightTokens } from '../lib/highlightTypes'
 import {
-  applyHighlightChunk,
-  createHighlightAccumulator,
-  type HighlightAccumulator,
-} from '../lib/highlightAccumulator'
+  disposeShikiWorkerKey,
+  highlightHtmlInWorker,
+  highlightTokensInWorker,
+  splitTokensIntoLines,
+} from '../lib/shikiWorkerClient'
+import type { HighlightTokens } from '../lib/highlightTypes'
+import { applyHighlightChunk, createHighlightAccumulator, type HighlightAccumulator } from '../lib/highlightAccumulator'
 import { normalizeLanguage } from '../utils/languageUtils'
 import { BoundedCache } from '../utils/boundedCache'
 import { finishPerf, startPerf } from '../utils/perfTrace'

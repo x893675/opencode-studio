@@ -152,7 +152,12 @@ describe('applyProbeResult', () => {
   it('可达累加 ok、清零 fail', async () => {
     const { applyProbeResult } = await import('./endpointProbe')
 
-    const first = applyProbeResult({ reachable: false, consecutiveOk: 0, consecutiveFail: 3, lastChecked: 0 }, true, 42, 100)
+    const first = applyProbeResult(
+      { reachable: false, consecutiveOk: 0, consecutiveFail: 3, lastChecked: 0 },
+      true,
+      42,
+      100,
+    )
     expect(first).toEqual({ reachable: true, latency: 42, consecutiveOk: 1, consecutiveFail: 0, lastChecked: 100 })
 
     const second = applyProbeResult(first, true, 50, 200)
@@ -162,8 +167,19 @@ describe('applyProbeResult', () => {
   it('不可达累加 fail、清零 ok、丢弃延迟', async () => {
     const { applyProbeResult } = await import('./endpointProbe')
 
-    const next = applyProbeResult({ reachable: true, latency: 30, consecutiveOk: 5, consecutiveFail: 0, lastChecked: 0 }, false, undefined, 100)
-    expect(next).toEqual({ reachable: false, latency: undefined, consecutiveOk: 0, consecutiveFail: 1, lastChecked: 100 })
+    const next = applyProbeResult(
+      { reachable: true, latency: 30, consecutiveOk: 5, consecutiveFail: 0, lastChecked: 0 },
+      false,
+      undefined,
+      100,
+    )
+    expect(next).toEqual({
+      reachable: false,
+      latency: undefined,
+      consecutiveOk: 0,
+      consecutiveFail: 1,
+      lastChecked: 100,
+    })
   })
 
   it('首次探测（无前值）也能正确计数', async () => {
@@ -195,9 +211,7 @@ describe('probeServerOnce（集成）', () => {
     })
 
     // 内网不可达、公网可达
-    const probeSpy = vi.spyOn(serverStore, 'probeEndpoint').mockImplementation(async url =>
-      url === LAN ? null : 12,
-    )
+    const probeSpy = vi.spyOn(serverStore, 'probeEndpoint').mockImplementation(async url => (url === LAN ? null : 12))
 
     // 第一轮：启动时默认地址不可达 → 立刻换
     await probeServerOnce(server.id)
@@ -272,7 +286,8 @@ describe('probeServerOnce（集成）', () => {
     probeSpy.mockRestore()
   })
 
-  it('单地址服务器不发探测', async () => {    const { serverStore } = await import('./serverStore')
+  it('单地址服务器不发探测', async () => {
+    const { serverStore } = await import('./serverStore')
     const { probeServerOnce, resetAllProbeStates } = await import('./endpointProbe')
     resetAllProbeStates()
 
@@ -298,9 +313,7 @@ describe('probeServerOnce（集成）', () => {
       ],
     })
 
-    const probeSpy = vi.spyOn(serverStore, 'probeEndpoint').mockImplementation(async url =>
-      url === LAN ? 5 : 20,
-    )
+    const probeSpy = vi.spyOn(serverStore, 'probeEndpoint').mockImplementation(async url => (url === LAN ? 5 : 20))
 
     // 现在在公网（模拟此前已降级）
     serverStore.setActiveEndpoint(server.id, WAN)
@@ -350,9 +363,7 @@ describe('传输层报错 → 快速探测', () => {
       },
     )
 
-    const probeSpy = vi.spyOn(serverStore, 'probeEndpoint').mockImplementation(async url =>
-      url === LAN ? null : 20,
-    )
+    const probeSpy = vi.spyOn(serverStore, 'probeEndpoint').mockImplementation(async url => (url === LAN ? null : 20))
 
     vi.useFakeTimers()
     try {

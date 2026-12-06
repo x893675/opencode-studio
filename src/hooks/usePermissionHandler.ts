@@ -267,61 +267,63 @@ export function usePermissionHandler(serverId: string): UsePermissionHandlerResu
 
   // 主动轮询获取 pending 请求（用于 SSE 可能丢失事件的情况）
   // 一次拉取全量数据，用 sessionFamily 过滤后直接替换本地状态
-  const refreshPendingRequests = useCallback(async (sessionIds?: string | string[], directory?: string) => {
-    try {
-      // 规范化为 Set 用于过滤（family 是复合 key；API 返回的 sessionID 是原始 id）
-      const familySet = new Set(sessionIds ? (Array.isArray(sessionIds) ? sessionIds : [sessionIds]) : [])
-      // 原始 id → 复合 key（按当前 pane 的服务器），两种形式都匹配
-      const matchesFamily = (rawSessionId: string) => {
-        if (familySet.size === 0) return true
-        if (familySet.has(rawSessionId)) return true
-        return familySet.has(makeSessionKey(serverId, rawSessionId))
-      }
-
-      // 只请求一次全量数据（不按 sessionId 分别请求）
-      const [allPermissions, allQuestions] = await Promise.all([
-        getPendingPermissions(undefined, directory, serverId).catch(() => []),
-        getPendingForms(undefined, directory, serverId).catch(() => []),
-      ])
-
-      // 已解决 / 正在回复的条目一律不合并：快照可能比 reply 慢一拍。
-      // tombstone 只在 reset（切会话）时清空——不能因为某次快照暂时没返回就
-      // 提前删掉，否则更早发出、更晚落地的旧快照仍会把它复活。
-      const eligiblePermission = (id: string) =>
-        !resolvedIdsRef.current.has(id) && !replyingIdsRef.current.has(id)
-
-      const nextPermissions =
-        familySet.size > 0
-          ? allPermissions.filter(p => matchesFamily(p.sessionID) && eligiblePermission(p.id))
-          : allPermissions.filter(p => eligiblePermission(p.id))
-
-      // OMO background subagents can emit permission.asked over SSE before /permission
-      // exposes the request for the routed instance. Refresh 时序下子 session 关系可能
-      // 尚未注册，因此 SSE 已知请求无条件保留（family 过滤只作用于新拉取的数据）
-      setPendingPermissionRequests(prev => {
-        const merged = new Map(nextPermissions.map(p => [p.id, p]))
-        for (const request of prev) {
-          if (!eligiblePermission(request.id)) continue
-          if (!merged.has(request.id)) merged.set(request.id, request)
+  const refreshPendingRequests = useCallback(
+    async (sessionIds?: string | string[], directory?: string) => {
+      try {
+        // 规范化为 Set 用于过滤（family 是复合 key；API 返回的 sessionID 是原始 id）
+        const familySet = new Set(sessionIds ? (Array.isArray(sessionIds) ? sessionIds : [sessionIds]) : [])
+        // 原始 id → 复合 key（按当前 pane 的服务器），两种形式都匹配
+        const matchesFamily = (rawSessionId: string) => {
+          if (familySet.size === 0) return true
+          if (familySet.has(rawSessionId)) return true
+          return familySet.has(makeSessionKey(serverId, rawSessionId))
         }
-        return Array.from(merged.values())
-      })
-      setPendingQuestionRequests(prev => {
-        const nextQuestions =
+
+        // 只请求一次全量数据（不按 sessionId 分别请求）
+        const [allPermissions, allQuestions] = await Promise.all([
+          getPendingPermissions(undefined, directory, serverId).catch(() => []),
+          getPendingForms(undefined, directory, serverId).catch(() => []),
+        ])
+
+        // 已解决 / 正在回复的条目一律不合并：快照可能比 reply 慢一拍。
+        // tombstone 只在 reset（切会话）时清空——不能因为某次快照暂时没返回就
+        // 提前删掉，否则更早发出、更晚落地的旧快照仍会把它复活。
+        const eligiblePermission = (id: string) => !resolvedIdsRef.current.has(id) && !replyingIdsRef.current.has(id)
+
+        const nextPermissions =
           familySet.size > 0
-            ? allQuestions.filter(q => matchesFamily(q.sessionID) && !replyingIdsRef.current.has(q.id))
-            : allQuestions.filter(q => !replyingIdsRef.current.has(q.id))
-        const merged = new Map(nextQuestions.map(q => [q.id, q]))
-        for (const q of prev) {
-          if (replyingIdsRef.current.has(q.id)) continue
-          if (!merged.has(q.id)) merged.set(q.id, q)
-        }
-        return Array.from(merged.values())
-      })
-    } catch (error) {
-      permissionErrorHandler('refresh pending requests', error)
-    }
-  }, [serverId])
+            ? allPermissions.filter(p => matchesFamily(p.sessionID) && eligiblePermission(p.id))
+            : allPermissions.filter(p => eligiblePermission(p.id))
+
+        // OMO background subagents can emit permission.asked over SSE before /permission
+        // exposes the request for the routed instance. Refresh 时序下子 session 关系可能
+        // 尚未注册，因此 SSE 已知请求无条件保留（family 过滤只作用于新拉取的数据）
+        setPendingPermissionRequests(prev => {
+          const merged = new Map(nextPermissions.map(p => [p.id, p]))
+          for (const request of prev) {
+            if (!eligiblePermission(request.id)) continue
+            if (!merged.has(request.id)) merged.set(request.id, request)
+          }
+          return Array.from(merged.values())
+        })
+        setPendingQuestionRequests(prev => {
+          const nextQuestions =
+            familySet.size > 0
+              ? allQuestions.filter(q => matchesFamily(q.sessionID) && !replyingIdsRef.current.has(q.id))
+              : allQuestions.filter(q => !replyingIdsRef.current.has(q.id))
+          const merged = new Map(nextQuestions.map(q => [q.id, q]))
+          for (const q of prev) {
+            if (replyingIdsRef.current.has(q.id)) continue
+            if (!merged.has(q.id)) merged.set(q.id, q)
+          }
+          return Array.from(merged.values())
+        })
+      } catch (error) {
+        permissionErrorHandler('refresh pending requests', error)
+      }
+    },
+    [serverId],
+  )
 
   const resetPendingRequests = useCallback(() => {
     setPendingPermissionRequests([])

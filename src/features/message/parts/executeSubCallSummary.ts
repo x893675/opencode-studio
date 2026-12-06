@@ -71,9 +71,7 @@ interface SubCallSegment {
 
 function formatSegments(segments: SubCallSegment[]): string | undefined {
   if (segments.length === 0) return undefined
-  return segments
-    .map(seg => `${seg.tool}${seg.count > 1 ? ` ×${seg.count}` : ''}${seg.failed ? ' ✗' : ''}`)
-    .join(' → ')
+  return segments.map(seg => `${seg.tool}${seg.count > 1 ? ` ×${seg.count}` : ''}${seg.failed ? ' ✗' : ''}`).join(' → ')
 }
 
 function pushSegment(segments: SubCallSegment[], tool: string, failed: boolean) {

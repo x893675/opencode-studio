@@ -50,10 +50,7 @@ export const TurnDiffPartView = memo(function TurnDiffPartView({
 }: TurnDiffPartViewProps) {
   const { t } = useTranslation('message')
   const cacheKey = sessionId ? `${sessionId}:${from}` : ''
-  const [expanded, setExpanded] = useUiDisclosureState(
-    stateKey ?? `turn-diff:${cacheKey}`,
-    defaultExpanded ?? false,
-  )
+  const [expanded, setExpanded] = useUiDisclosureState(stateKey ?? `turn-diff:${cacheKey}`, defaultExpanded ?? false)
   const [fetched, setFetched] = useState<{ key: string; diffs: FileDiff[] } | null>(null)
   const [showAll, setShowAll] = useState(false)
   const shouldRenderBody = useMessageExpandRender(expanded)

@@ -69,7 +69,12 @@ describe('Config editor drill path', () => {
 
   it('keeps a validation target path after the target is consumed', () => {
     const view = render(
-      <Drill rootTitle="Providers" rootKey="providers" targetKey="issue-1" targetStack={[{ id: 'provider:openai', title: 'openai' }]}>
+      <Drill
+        rootTitle="Providers"
+        rootKey="providers"
+        targetKey="issue-1"
+        targetStack={[{ id: 'provider:openai', title: 'openai' }]}
+      >
         <DrillHarness />
       </Drill>,
     )
@@ -237,14 +242,19 @@ describe('Config editor draft controls', () => {
 
 describe('Config editor object updates', () => {
   it('creates a deep merge patch with changed fields only', () => {
-    expect(createMergePatch(
-      { server: { port: 4096, hostname: 'localhost' }, share: 'manual' },
-      { server: { port: 5000, hostname: 'localhost' }, share: 'manual' },
-    )).toEqual({ server: { port: 5000 } })
+    expect(
+      createMergePatch(
+        { server: { port: 4096, hostname: 'localhost' }, share: 'manual' },
+        { server: { port: 5000, hostname: 'localhost' }, share: 'manual' },
+      ),
+    ).toEqual({ server: { port: 5000 } })
   })
 
   it('writes __proto__ as an own config id without changing prototypes', () => {
-    const next = setNested({} as Config, ['agents', '__proto__'], { description: 'safe' }) as unknown as Record<string, unknown>
+    const next = setNested({} as Config, ['agents', '__proto__'], { description: 'safe' }) as unknown as Record<
+      string,
+      unknown
+    >
     const agents = next.agents as Record<string, unknown>
 
     expect(Object.prototype.hasOwnProperty.call(agents, '__proto__')).toBe(true)

@@ -52,7 +52,12 @@ interface UseInputHistoryReturn {
   resetHistoryIndex: () => void
 }
 
-export function useInputHistory({ textareaRef, mode, recallDraft, sessionEntries }: UseInputHistoryOptions): UseInputHistoryReturn {
+export function useInputHistory({
+  textareaRef,
+  mode,
+  recallDraft,
+  sessionEntries,
+}: UseInputHistoryOptions): UseInputHistoryReturn {
   // store 条目最新在前；导航时下标 0 = 最新一条
   const storeEntries = usePromptHistory(mode)
   // 会话内历史优先（该会话发过的输入）；没有时回退全局「最近输入」

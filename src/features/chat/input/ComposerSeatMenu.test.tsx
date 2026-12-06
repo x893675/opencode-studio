@@ -4,8 +4,24 @@ import type { ApiAgent } from '../../../api/client'
 import { ComposerSeatMenu } from './ComposerSeatMenu'
 
 const agents: ApiAgent[] = [
-  { id: 'build', name: 'Build', description: 'Build things', mode: 'primary', permissions: [], request: { settings: {}, headers: {}, body: {} }, hidden: false },
-  { id: 'plan', name: 'Plan', description: 'Plan work', mode: 'primary', permissions: [], request: { settings: {}, headers: {}, body: {} }, hidden: false },
+  {
+    id: 'build',
+    name: 'Build',
+    description: 'Build things',
+    mode: 'primary',
+    permissions: [],
+    request: { settings: {}, headers: {}, body: {} },
+    hidden: false,
+  },
+  {
+    id: 'plan',
+    name: 'Plan',
+    description: 'Plan work',
+    mode: 'primary',
+    permissions: [],
+    request: { settings: {}, headers: {}, body: {} },
+    hidden: false,
+  },
 ]
 
 function renderMenu(overrides: Partial<Parameters<typeof ComposerSeatMenu>[0]> = {}) {
@@ -53,7 +69,8 @@ describe('ComposerSeatMenu', () => {
     expect(shortLabels.every(span => span.className.includes('shrink-0'))).toBe(true)
   })
 
-  it('opens root pane with model / effort / agent rows', () => {    renderMenu()
+  it('opens root pane with model / effort / agent rows', () => {
+    renderMenu()
     fireEvent.click(screen.getByRole('button', { name: 'Model / effort / agent menu' }))
     expect(screen.getByRole('menuitem', { name: /Model/ })).toBeInTheDocument()
     expect(screen.getByRole('menuitem', { name: /Reasoning effort/ })).toBeInTheDocument()

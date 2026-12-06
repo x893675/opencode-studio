@@ -208,7 +208,10 @@ export function useSessionManager({
 
             messageStore.updateSessionMetadata(sid, {
               ...(messagesResult.ok && messagesResult.page
-                ? { hasMoreHistory: messagesResult.page.nextCursor !== null, historyCursor: messagesResult.page.nextCursor }
+                ? {
+                    hasMoreHistory: messagesResult.page.nextCursor !== null,
+                    historyCursor: messagesResult.page.nextCursor,
+                  }
                 : {}),
               directory: sessionInfo?.location?.directory ?? dir ?? '',
               title: sessionInfo?.title,
@@ -259,7 +262,9 @@ export function useSessionManager({
         const revertState = sessionInfoResult?.fresh
           ? (sessionInfo?.revert ?? null)
           : localState
-            ? (localState.revertState ? { messageID: localState.revertState.messageId } : null)
+            ? localState.revertState
+              ? { messageID: localState.revertState.messageId }
+              : null
             : (sessionInfo?.revert ?? null)
 
         const apiMessages = firstPage.messages

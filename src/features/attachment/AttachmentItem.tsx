@@ -1,6 +1,14 @@
 import { useState, useCallback, useRef, useEffect, memo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CloseIcon, ChevronDownIcon, CopyIcon, CheckIcon, DownloadIcon, ExpandIcon, RetryIcon } from '../../components/Icons'
+import {
+  CloseIcon,
+  ChevronDownIcon,
+  CopyIcon,
+  CheckIcon,
+  DownloadIcon,
+  ExpandIcon,
+  RetryIcon,
+} from '../../components/Icons'
 import { getAttachmentIcon, hasExpandableContent } from './utils'
 import { formatFileSize } from '../../utils/formatUtils'
 import { getMaterialIconUrl } from '../../utils/materialIcons'
@@ -85,83 +93,83 @@ function AttachmentItemComponent({
           />
         )}
         <div className="relative flex items-center gap-1.5 w-full min-w-0">
-        {materialIconUrl ? (
-          <img
-            src={materialIconUrl}
-            alt=""
-            width={14}
-            height={14}
-            className="shrink-0"
-            loading="lazy"
-            decoding="async"
-            onError={e => {
-              e.currentTarget.style.visibility = 'hidden'
-            }}
-          />
-        ) : (
-          <span
-            className={`${colorClass} flex items-center justify-center w-4 h-4 shrink-0 [&>svg]:w-3.5 [&>svg]:h-3.5`}
-          >
-            <Icon />
-          </span>
-        )}
-        <span className="text-text-200 flex-1 min-w-0 truncate text-left" title={attachment.displayName}>
-          {attachment.displayName}
-        </span>
-        {attachment.uploadStatus === 'uploading' && progress !== undefined ? (
-          // 有真实进度：百分比（填充层本身已经在胶囊上）
-          <span
-            className="shrink-0 text-text-300 text-[length:var(--fs-xs)] font-mono tabular-nums"
-            aria-label={`${t('attachment.uploading')} ${Math.round(progress * 100)}%`}
-          >
-            {Math.round(progress * 100)}%
-          </span>
-        ) : (
-          attachment.size !== undefined &&
-          attachment.size > 0 && (
-            <span className="shrink-0 text-text-400 text-[length:var(--fs-xs)] font-mono">
-              {formatFileSize(attachment.size)}
+          {materialIconUrl ? (
+            <img
+              src={materialIconUrl}
+              alt=""
+              width={14}
+              height={14}
+              className="shrink-0"
+              loading="lazy"
+              decoding="async"
+              onError={e => {
+                e.currentTarget.style.visibility = 'hidden'
+              }}
+            />
+          ) : (
+            <span
+              className={`${colorClass} flex items-center justify-center w-4 h-4 shrink-0 [&>svg]:w-3.5 [&>svg]:h-3.5`}
+            >
+              <Icon />
             </span>
-          )
-        )}
-        {attachment.uploadStatus === 'uploading' && progress === undefined && (
-          <span
-            data-testid="attachment-progress-spinner"
-            className="shrink-0 w-3 h-3 rounded-full border-2 border-text-400/40 border-t-text-200 animate-spin"
-            aria-label={t('attachment.uploading')}
-            title={t('attachment.uploading')}
-          />
-        )}
-        {attachment.uploadStatus === 'failed' && onRetry && (
-          <button
-            onClick={e => {
-              e.stopPropagation()
-              onRetry(attachment.id)
-            }}
-            className="shrink-0 text-danger-100 hover:text-danger-100/80 transition-colors"
-            aria-label={t('attachment.retryUpload')}
-            title={t('attachment.retryUpload')}
-          >
-            <RetryIcon size={12} />
-          </button>
-        )}
-        {canExpand && (
-          <span className={`text-text-400 transition-transform duration-300 ${isExpanded ? '' : '-rotate-90'}`}>
-            <ChevronDownIcon size={10} />
+          )}
+          <span className="text-text-200 flex-1 min-w-0 truncate text-left" title={attachment.displayName}>
+            {attachment.displayName}
           </span>
-        )}
-        {onRemove && (
-          <button
-            onClick={e => {
-              e.stopPropagation()
-              onRemove(attachment.id)
-            }}
-            className="ml-1 text-text-400 hover:text-text-100 transition-colors"
-            aria-label={t('attachment.removeAttachment')}
-          >
-            <CloseIcon />
-          </button>
-        )}
+          {attachment.uploadStatus === 'uploading' && progress !== undefined ? (
+            // 有真实进度：百分比（填充层本身已经在胶囊上）
+            <span
+              className="shrink-0 text-text-300 text-[length:var(--fs-xs)] font-mono tabular-nums"
+              aria-label={`${t('attachment.uploading')} ${Math.round(progress * 100)}%`}
+            >
+              {Math.round(progress * 100)}%
+            </span>
+          ) : (
+            attachment.size !== undefined &&
+            attachment.size > 0 && (
+              <span className="shrink-0 text-text-400 text-[length:var(--fs-xs)] font-mono">
+                {formatFileSize(attachment.size)}
+              </span>
+            )
+          )}
+          {attachment.uploadStatus === 'uploading' && progress === undefined && (
+            <span
+              data-testid="attachment-progress-spinner"
+              className="shrink-0 w-3 h-3 rounded-full border-2 border-text-400/40 border-t-text-200 animate-spin"
+              aria-label={t('attachment.uploading')}
+              title={t('attachment.uploading')}
+            />
+          )}
+          {attachment.uploadStatus === 'failed' && onRetry && (
+            <button
+              onClick={e => {
+                e.stopPropagation()
+                onRetry(attachment.id)
+              }}
+              className="shrink-0 text-danger-100 hover:text-danger-100/80 transition-colors"
+              aria-label={t('attachment.retryUpload')}
+              title={t('attachment.retryUpload')}
+            >
+              <RetryIcon size={12} />
+            </button>
+          )}
+          {canExpand && (
+            <span className={`text-text-400 transition-transform duration-300 ${isExpanded ? '' : '-rotate-90'}`}>
+              <ChevronDownIcon size={10} />
+            </span>
+          )}
+          {onRemove && (
+            <button
+              onClick={e => {
+                e.stopPropagation()
+                onRemove(attachment.id)
+              }}
+              className="ml-1 text-text-400 hover:text-text-100 transition-colors"
+              aria-label={t('attachment.removeAttachment')}
+            >
+              <CloseIcon />
+            </button>
+          )}
         </div>
       </div>
 
@@ -409,7 +417,8 @@ function ActionBar({ attachment, hasContent, hasDownloadable, onOpenDetail, show
 
   if (!hasContent && !hasDownloadable) return null
 
-  const btnBase = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[length:var(--fs-xxs)] transition-colors duration-150'
+  const btnBase =
+    'inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[length:var(--fs-xxs)] transition-colors duration-150'
 
   return (
     <div

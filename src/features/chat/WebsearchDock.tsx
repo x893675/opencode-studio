@@ -355,9 +355,7 @@ export function WebsearchDock({
                     </button>
                   </span>
                 )}
-                {!loading && !failed && !loadFailed && options.length === 0 && (
-                  <span>{t('chat:websearch.empty')}</span>
-                )}
+                {!loading && !failed && !loadFailed && options.length === 0 && <span>{t('chat:websearch.empty')}</span>}
               </div>
             </div>
 

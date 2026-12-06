@@ -1437,149 +1437,149 @@ function App() {
           靠文档顺序决定谁在上，图要垫在整层染色底下 */}
       <LiveBackdrop />
       <div className="app-shell relative flex h-full flex-col bg-bg-100 overflow-hidden">
-      <DesktopTitlebar />
-      <InternalDragLayer />
-      <ChatViewportProvider value={chatViewport}>
-        <div className="relative flex min-h-0 flex-1 overflow-hidden">
-          {isMobilePanelLayout ? (
-            <>
-              <div
-                ref={mobilePagerRef}
-                className="mobile-chat-pager absolute inset-x-0 top-0 -bottom-4 flex overflow-x-auto overflow-y-hidden bg-bg-100 pb-4"
-                style={{
-                  scrollSnapType: 'x mandatory',
-                  overscrollBehaviorX: 'contain',
-                  scrollbarWidth: 'none',
-                  WebkitOverflowScrolling: 'touch',
-                  perspective: '1200px',
-                  perspectiveOrigin: '50% 50%',
-                }}
-                onScroll={handleMobilePagerScroll}
-                onTouchStart={handleMobilePagerInteractionStart}
-                onTouchEnd={handleMobilePagerInteractionEnd}
-                onTouchCancel={handleMobilePagerInteractionEnd}
-              >
-                <section
-                  className="h-full shrink-0 overflow-hidden bg-bg-100"
-                  aria-hidden={mobileActivePage !== 'left'}
-                  inert={mobileActivePage !== 'left'}
+        <DesktopTitlebar />
+        <InternalDragLayer />
+        <ChatViewportProvider value={chatViewport}>
+          <div className="relative flex min-h-0 flex-1 overflow-hidden">
+            {isMobilePanelLayout ? (
+              <>
+                <div
+                  ref={mobilePagerRef}
+                  className="mobile-chat-pager absolute inset-x-0 top-0 -bottom-4 flex overflow-x-auto overflow-y-hidden bg-bg-100 pb-4"
                   style={{
-                    width: `${mobileLeftPanelWidth}px`,
-                    flexBasis: `${mobileLeftPanelWidth}px`,
-                    scrollSnapAlign: 'start',
-                    scrollSnapStop: 'always',
+                    scrollSnapType: 'x mandatory',
+                    overscrollBehaviorX: 'contain',
+                    scrollbarWidth: 'none',
+                    WebkitOverflowScrolling: 'touch',
+                    perspective: '1200px',
+                    perspectiveOrigin: '50% 50%',
                   }}
+                  onScroll={handleMobilePagerScroll}
+                  onTouchStart={handleMobilePagerInteractionStart}
+                  onTouchEnd={handleMobilePagerInteractionEnd}
+                  onTouchCancel={handleMobilePagerInteractionEnd}
                 >
-                  <Sidebar
-                    isOpen={sidebarExpanded}
-                    selectedSessionId={paneLayout.focusedSessionId}
-                    onSelectSession={handleSelectSession}
-                    onNewSession={handleNewSession}
-                    onOpen={handleOpenSidebar}
-                    onClose={handleCloseSidebar}
-                    onOpenSettings={openSettings}
-                    onGoHome={handleGoHome}
-                    projectDialogOpen={projectDialogOpen}
-                    onProjectDialogClose={closeProjectDialog}
-                    mobileInline
-                  />
-                </section>
-
-                <section
-                  ref={surfaceRef}
-                  className="relative h-full shrink-0 overflow-visible bg-bg-100"
-                  style={{
-                    width: `${mobilePageWidth}px`,
-                    flexBasis: `${mobilePageWidth}px`,
-                    scrollSnapAlign: 'start',
-                    scrollSnapStop: 'always',
-                  }}
-                >
-                  <div
-                    className="absolute inset-y-0 -left-4 -right-4 z-10 flex flex-col overflow-hidden bg-bg-100 rounded-xl shadow-[0_0_24px_hsl(var(--always-black)/0.15)] [contain:layout_paint]"
-                    aria-hidden={mobileActivePage !== 'chat'}
-                    inert={mobileActivePage !== 'chat'}
-                    style={
-                      pagerTransformActive
-                        ? {
-                            transform:
-                              'translate3d(var(--mobile-chat-offset-x, 0px), 0, 0) rotateY(var(--mobile-chat-rotate-y, 0deg)) scale(var(--mobile-chat-scale, 1))',
-                            transformOrigin: 'var(--mobile-chat-transform-origin, 50% 50%)',
-                            transformStyle: 'preserve-3d',
-                            backfaceVisibility: 'hidden',
-                            willChange: 'transform',
-                          }
-                        : undefined
-                    }
+                  <section
+                    className="h-full shrink-0 overflow-hidden bg-bg-100"
+                    aria-hidden={mobileActivePage !== 'left'}
+                    inert={mobileActivePage !== 'left'}
+                    style={{
+                      width: `${mobileLeftPanelWidth}px`,
+                      flexBasis: `${mobileLeftPanelWidth}px`,
+                      scrollSnapAlign: 'start',
+                      scrollSnapStop: 'always',
+                    }}
                   >
+                    <Sidebar
+                      isOpen={sidebarExpanded}
+                      selectedSessionId={paneLayout.focusedSessionId}
+                      onSelectSession={handleSelectSession}
+                      onNewSession={handleNewSession}
+                      onOpen={handleOpenSidebar}
+                      onClose={handleCloseSidebar}
+                      onOpenSettings={openSettings}
+                      onGoHome={handleGoHome}
+                      projectDialogOpen={projectDialogOpen}
+                      onProjectDialogClose={closeProjectDialog}
+                      mobileInline
+                    />
+                  </section>
+
+                  <section
+                    ref={surfaceRef}
+                    className="relative h-full shrink-0 overflow-visible bg-bg-100"
+                    style={{
+                      width: `${mobilePageWidth}px`,
+                      flexBasis: `${mobilePageWidth}px`,
+                      scrollSnapAlign: 'start',
+                      scrollSnapStop: 'always',
+                    }}
+                  >
+                    <div
+                      className="absolute inset-y-0 -left-4 -right-4 z-10 flex flex-col overflow-hidden bg-bg-100 rounded-xl shadow-[0_0_24px_hsl(var(--always-black)/0.15)] [contain:layout_paint]"
+                      aria-hidden={mobileActivePage !== 'chat'}
+                      inert={mobileActivePage !== 'chat'}
+                      style={
+                        pagerTransformActive
+                          ? {
+                              transform:
+                                'translate3d(var(--mobile-chat-offset-x, 0px), 0, 0) rotateY(var(--mobile-chat-rotate-y, 0deg)) scale(var(--mobile-chat-scale, 1))',
+                              transformOrigin: 'var(--mobile-chat-transform-origin, 50% 50%)',
+                              transformStyle: 'preserve-3d',
+                              backfaceVisibility: 'hidden',
+                              willChange: 'transform',
+                            }
+                          : undefined
+                      }
+                    >
                       <div
                         className={`flex-1 min-h-0 px-4 ${paneLayout.isSplit && !paneLayout.fullscreenPaneId ? 'py-2' : ''}`}
                       >
-                      {chatSurface}
+                        {chatSurface}
+                      </div>
+
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 z-[80] rounded-xl border-x border-border-200/50"
+                      />
                     </div>
 
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 z-[80] rounded-xl border-x border-border-200/50"
+                    {sidebarExpanded && (
+                      <button
+                        type="button"
+                        aria-label={t('chat:sidebar.collapseSidebar')}
+                        className="absolute inset-0 z-[70] cursor-default bg-transparent [touch-action:pan-x]"
+                        onClick={handleCloseSidebar}
+                      />
+                    )}
+                  </section>
+
+                  <section
+                    className="h-full shrink-0 overflow-hidden bg-bg-100"
+                    aria-hidden={mobileActivePage !== 'right'}
+                    inert={mobileActivePage !== 'right'}
+                    style={{
+                      width: `${mobilePageWidth}px`,
+                      flexBasis: `${mobilePageWidth}px`,
+                      scrollSnapAlign: 'start',
+                      scrollSnapStop: 'always',
+                    }}
+                  >
+                    <RightPanel
+                      directory={focusedDirectory}
+                      sessionId={paneLayout.focusedSessionId}
+                      serverId={focusedServerId}
+                      inline
+                      renderPanelContent={rightPanelOpen || shouldRenderMobileRightPanel}
                     />
-                  </div>
+                  </section>
+                </div>
 
-                  {sidebarExpanded && (
-                    <button
-                      type="button"
-                      aria-label={t('chat:sidebar.collapseSidebar')}
-                      className="absolute inset-0 z-[70] cursor-default bg-transparent [touch-action:pan-x]"
-                      onClick={handleCloseSidebar}
-                    />
-                  )}
-                </section>
+                <BottomPanel directory={focusedDirectory} serverId={focusedServerId} />
+              </>
+            ) : (
+              <>
+                <Sidebar
+                  isOpen={sidebarExpanded}
+                  selectedSessionId={paneLayout.focusedSessionId}
+                  onSelectSession={handleSelectSession}
+                  onNewSession={handleNewSession}
+                  onOpen={handleOpenSidebar}
+                  onClose={handleCloseSidebar}
+                  onOpenSettings={openSettings}
+                  onGoHome={handleGoHome}
+                  projectDialogOpen={projectDialogOpen}
+                  onProjectDialogClose={closeProjectDialog}
+                  activeToolId={isChatTab(activeTab) || !activeTab ? null : activeTab.toolId}
+                  onOpenTool={handleOpenTool}
+                />
 
-                <section
-                  className="h-full shrink-0 overflow-hidden bg-bg-100"
-                  aria-hidden={mobileActivePage !== 'right'}
-                  inert={mobileActivePage !== 'right'}
-                  style={{
-                    width: `${mobilePageWidth}px`,
-                    flexBasis: `${mobilePageWidth}px`,
-                    scrollSnapAlign: 'start',
-                    scrollSnapStop: 'always',
-                  }}
-                >
-                  <RightPanel
-                    directory={focusedDirectory}
-                    sessionId={paneLayout.focusedSessionId}
-                    serverId={focusedServerId}
-                    inline
-                    renderPanelContent={rightPanelOpen || shouldRenderMobileRightPanel}
-                  />
-                </section>
-              </div>
-
-              <BottomPanel directory={focusedDirectory} serverId={focusedServerId} />
-            </>
-          ) : (
-            <>
-              <Sidebar
-                isOpen={sidebarExpanded}
-                selectedSessionId={paneLayout.focusedSessionId}
-                onSelectSession={handleSelectSession}
-                onNewSession={handleNewSession}
-                onOpen={handleOpenSidebar}
-                onClose={handleCloseSidebar}
-                onOpenSettings={openSettings}
-                onGoHome={handleGoHome}
-                projectDialogOpen={projectDialogOpen}
-                onProjectDialogClose={closeProjectDialog}
-                activeToolId={isChatTab(activeTab) || !activeTab ? null : activeTab.toolId}
-                onOpenTool={handleOpenTool}
-              />
-
-              <div className="flex-1 flex min-w-0 h-full overflow-hidden">
-                <div
-                  ref={surfaceRef}
-                  className="flex-1 flex flex-col min-w-0 overflow-hidden"
-                  style={{ minWidth: `${CHAT_SURFACE_MIN_WIDTH}px` }}
-                >
+                <div className="flex-1 flex min-w-0 h-full overflow-hidden">
+                  <div
+                    ref={surfaceRef}
+                    className="flex-1 flex flex-col min-w-0 overflow-hidden"
+                    style={{ minWidth: `${CHAT_SURFACE_MIN_WIDTH}px` }}
+                  >
                     <SessionTabsBar
                       tabs={sessionTabs}
                       activeTabId={activeTabId}
@@ -1599,46 +1599,46 @@ function App() {
                         paneLayout.isSplit && !paneLayout.fullscreenPaneId ? 'flex-1 min-h-0 p-2' : 'flex-1 min-h-0'
                       }
                     >
-                    {chatSurface}
+                      {chatSurface}
+                    </div>
+
+                    <BottomPanel directory={focusedDirectory} serverId={focusedServerId} />
                   </div>
 
-                  <BottomPanel directory={focusedDirectory} serverId={focusedServerId} />
+                  <RightPanel
+                    directory={focusedDirectory}
+                    sessionId={paneLayout.focusedSessionId}
+                    serverId={focusedServerId}
+                  />
                 </div>
+              </>
+            )}
+            <ToastContainer onOpenAbout={openAboutSettings} />
+            <UsageExceededDialog />
+          </div>
 
-                <RightPanel
-                  directory={focusedDirectory}
-                  sessionId={paneLayout.focusedSessionId}
-                  serverId={focusedServerId}
-                />
-              </div>
-            </>
-          )}
-          <ToastContainer onOpenAbout={openAboutSettings} />
-          <UsageExceededDialog />
-        </div>
+          <Suspense fallback={null}>
+            <SettingsDialog isOpen={settingsDialogOpen} onClose={closeSettings} initialTab={settingsInitialTab} />
+            <CommandPalette
+              isOpen={commandPaletteOpen}
+              onClose={() => setCommandPaletteOpen(false)}
+              commands={commands}
+              directory={focusedDirectory || currentDirectory || undefined}
+              sessions={paletteSessions}
+              onOpenSession={handlePaletteOpenSession}
+              onOpenFile={handlePaletteOpenFile}
+            />
+          </Suspense>
 
-        <Suspense fallback={null}>
-          <SettingsDialog isOpen={settingsDialogOpen} onClose={closeSettings} initialTab={settingsInitialTab} />
-          <CommandPalette
-            isOpen={commandPaletteOpen}
-            onClose={() => setCommandPaletteOpen(false)}
-            commands={commands}
-            directory={focusedDirectory || currentDirectory || undefined}
-            sessions={paletteSessions}
-            onOpenSession={handlePaletteOpenSession}
-            onOpenFile={handlePaletteOpenFile}
-          />
-        </Suspense>
-
-        <Suspense fallback={null}>
-          <CloseServiceDialog
-            isOpen={showCloseDialog}
-            onConfirm={handleCloseDialogConfirm}
-            onCancel={handleCloseDialogCancel}
-            hasUnsavedChanges={hasUnsavedChanges}
-          />
-        </Suspense>
-      </ChatViewportProvider>
+          <Suspense fallback={null}>
+            <CloseServiceDialog
+              isOpen={showCloseDialog}
+              onConfirm={handleCloseDialogConfirm}
+              onCancel={handleCloseDialogCancel}
+              hasUnsavedChanges={hasUnsavedChanges}
+            />
+          </Suspense>
+        </ChatViewportProvider>
       </div>
     </>
   )

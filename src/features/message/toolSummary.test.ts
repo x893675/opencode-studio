@@ -81,12 +81,7 @@ describe('toolSummary', () => {
 
   it('超过三类已完成的工具折叠成 moreActions', () => {
     const summary = buildDescriptiveToolStepsSummary(
-      [
-        tool('read', completed()),
-        tool('bash', completed()),
-        tool('edit', completed()),
-        tool('write', completed()),
-      ],
+      [tool('read', completed()), tool('bash', completed()), tool('edit', completed()), tool('write', completed())],
       t,
     )
 

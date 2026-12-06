@@ -46,8 +46,30 @@ describe('parseOpenCodeTheme（官方 desktop-theme JSON → ThemePreset）', ()
     // 非法 hex
     expect(
       parseOpenCodeTheme({
-        light: { palette: { neutral: 'red', ink: '#000', primary: '#00f', accent: '#0f0', success: '#0a0', warning: '#fa0', error: '#f00', info: '#0af' } },
-        dark: { palette: { neutral: '#000', ink: '#fff', primary: '#00f', accent: '#0f0', success: '#0a0', warning: '#fa0', error: '#f00', info: '#0af' } },
+        light: {
+          palette: {
+            neutral: 'red',
+            ink: '#000',
+            primary: '#00f',
+            accent: '#0f0',
+            success: '#0a0',
+            warning: '#fa0',
+            error: '#f00',
+            info: '#0af',
+          },
+        },
+        dark: {
+          palette: {
+            neutral: '#000',
+            ink: '#fff',
+            primary: '#00f',
+            accent: '#0f0',
+            success: '#0a0',
+            warning: '#fa0',
+            error: '#f00',
+            info: '#0af',
+          },
+        },
       }),
     ).toBeNull()
   })

@@ -10,7 +10,9 @@ function tool(name: string, state: Record<string, unknown>): ToolViewPart {
 
 describe('SkillRenderer（官方 session-ui:2172 同款）', () => {
   it('completed：一行「Loaded skill <name>」', () => {
-    render(<SkillRenderer part={tool('skill', { status: 'completed', input: { name: 'commit' }, content: [] })} data={{}} />)
+    render(
+      <SkillRenderer part={tool('skill', { status: 'completed', input: { name: 'commit' }, content: [] })} data={{}} />,
+    )
     expect(screen.getByText('Loaded skill')).toBeInTheDocument()
     expect(screen.getByText('commit')).toBeInTheDocument()
   })

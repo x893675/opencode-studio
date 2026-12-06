@@ -69,7 +69,9 @@ export interface ProviderConnectionController {
   completeCode: (code: string) => Promise<string | undefined>
 }
 
-export function useProviderConnectionController(options: ProviderConnectionControllerOptions): ProviderConnectionController {
+export function useProviderConnectionController(
+  options: ProviderConnectionControllerOptions,
+): ProviderConnectionController {
   const { t } = useTranslation(['settings', 'common'])
   const [integration, setIntegration] = useState<IntegrationInfo | undefined>(undefined)
   const [loading, setLoading] = useState(true)
@@ -130,9 +132,12 @@ export function useProviderConnectionController(options: ProviderConnectionContr
     const attempt = pollingRef.current.attempt
     pollingRef.current.attempt = undefined
     if (!attempt) return
-    void cancelIntegrationOauth(providerRef.current, attempt.attemptID, directoryRef.current, serverIdRef.current).catch(
-      () => undefined,
-    )
+    void cancelIntegrationOauth(
+      providerRef.current,
+      attempt.attemptID,
+      directoryRef.current,
+      serverIdRef.current,
+    ).catch(() => undefined)
   }, [])
 
   const cancelPolling = useCallback(() => {
@@ -187,10 +192,7 @@ export function useProviderConnectionController(options: ProviderConnectionContr
         setError(t('settings:providerConnect.oauth.expired'))
         return
       }
-      pollingRef.current.timer = setTimeout(
-        () => void poll(authorization, generation),
-        options.pollInterval ?? 1_000,
-      )
+      pollingRef.current.timer = setTimeout(() => void poll(authorization, generation), options.pollInterval ?? 1_000)
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [finish, t, options.pollInterval],
@@ -343,9 +345,12 @@ export function useProviderConnectionController(options: ProviderConnectionContr
       const attempt = polling.attempt
       polling.attempt = undefined
       if (attempt) {
-        void cancelIntegrationOauth(providerRef.current, attempt.attemptID, directoryRef.current, serverIdRef.current).catch(
-          () => undefined,
-        )
+        void cancelIntegrationOauth(
+          providerRef.current,
+          attempt.attemptID,
+          directoryRef.current,
+          serverIdRef.current,
+        ).catch(() => undefined)
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

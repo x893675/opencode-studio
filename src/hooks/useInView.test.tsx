@@ -114,7 +114,10 @@ describe('useNearViewport', () => {
     const target = screen.getByTestId('target')
 
     act(() => {
-      observer.callback([{ isIntersecting: true, target } as unknown as IntersectionObserverEntry], {} as IntersectionObserver)
+      observer.callback(
+        [{ isIntersecting: true, target } as unknown as IntersectionObserverEntry],
+        {} as IntersectionObserver,
+      )
     })
     expect(screen.getByTestId('state')).toHaveTextContent('true')
 

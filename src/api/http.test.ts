@@ -20,9 +20,7 @@ describe('toAbsoluteBaseUrl', () => {
 
   it('leaves absolute URLs unchanged', () => {
     expect(toAbsoluteBaseUrl('http://127.0.0.1:4096')).toBe('http://127.0.0.1:4096')
-    expect(toAbsoluteBaseUrl('https://opencode.example.com:51133/api')).toBe(
-      'https://opencode.example.com:51133/api',
-    )
+    expect(toAbsoluteBaseUrl('https://opencode.example.com:51133/api')).toBe('https://opencode.example.com:51133/api')
   })
 
   it('returns an empty value unchanged', () => {

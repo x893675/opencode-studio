@@ -8,16 +8,19 @@
  * - CSS 变量注入
  */
 
-import { getThemePreset, themeColorsToCSSVars, builtinThemes, DEFAULT_THEME_ID, registerCustomTheme, unregisterCustomTheme, listCustomThemes } from '../themes'
+import {
+  getThemePreset,
+  themeColorsToCSSVars,
+  builtinThemes,
+  DEFAULT_THEME_ID,
+  registerCustomTheme,
+  unregisterCustomTheme,
+  listCustomThemes,
+} from '../themes'
 import type { ThemePreset, ThemeColors } from '../themes'
 import { buildGlassTokens, GLASS_TOKEN_KEYS } from '../utils/glassTokens'
 import { getDesktopPlatform, isTauri } from '../utils/tauri'
-import {
-  compressWallpaperImage,
-  wallpaperIdbDelete,
-  wallpaperIdbGet,
-  wallpaperIdbPut,
-} from '../utils/wallpaperStorage'
+import { compressWallpaperImage, wallpaperIdbDelete, wallpaperIdbGet, wallpaperIdbPut } from '../utils/wallpaperStorage'
 
 const STORAGE_KEY_CUSTOM_THEMES = 'opencode:custom-themes'
 
@@ -506,8 +509,9 @@ class ThemeStore {
     const markdownCodeFoldEnabled =
       savedMarkdownCodeFold === null ? DEFAULT_MARKDOWN_CODE_FOLD_ENABLED : savedMarkdownCodeFold === 'true'
     const savedReasoningDisplay = localStorage.getItem(STORAGE_KEY_REASONING_DISPLAY_MODE)
-    const reasoningDisplayMode: ReasoningDisplayMode =
-      isReasoningDisplayMode(savedReasoningDisplay) ? savedReasoningDisplay : DEFAULT_REASONING_DISPLAY_MODE
+    const reasoningDisplayMode: ReasoningDisplayMode = isReasoningDisplayMode(savedReasoningDisplay)
+      ? savedReasoningDisplay
+      : DEFAULT_REASONING_DISPLAY_MODE
 
     let stepFinishDisplay = DEFAULT_STEP_FINISH_DISPLAY
     try {
@@ -526,8 +530,7 @@ class ThemeStore {
     const savedChatContentWidth =
       Number.isFinite(rawChatContentWidth) && rawChatContentWidth > 0 ? rawChatContentWidth : null
     const rawChatInputWidth = Number(localStorage.getItem(STORAGE_KEY_CHAT_INPUT_WIDTH))
-    const savedChatInputWidth =
-      Number.isFinite(rawChatInputWidth) && rawChatInputWidth > 0 ? rawChatInputWidth : null
+    const savedChatInputWidth = Number.isFinite(rawChatInputWidth) && rawChatInputWidth > 0 ? rawChatInputWidth : null
     const savedDiffStyle = localStorage.getItem(STORAGE_KEY_DIFF_STYLE) as DiffStyle | null
     const diffStyle: DiffStyle = savedDiffStyle === 'changeBars' ? 'changeBars' : DEFAULT_DIFF_STYLE
 
@@ -636,9 +639,7 @@ class ThemeStore {
 
     const savedProcessCollapseEnabled = localStorage.getItem(STORAGE_KEY_PROCESS_COLLAPSE_ENABLED)
     const processCollapseEnabled =
-      savedProcessCollapseEnabled === null
-        ? DEFAULT_PROCESS_COLLAPSE_ENABLED
-        : savedProcessCollapseEnabled === 'true'
+      savedProcessCollapseEnabled === null ? DEFAULT_PROCESS_COLLAPSE_ENABLED : savedProcessCollapseEnabled === 'true'
 
     const savedShowTimelineNotices = localStorage.getItem(STORAGE_KEY_SHOW_TIMELINE_NOTICES)
     const showTimelineNotices =
@@ -1665,8 +1666,7 @@ class ThemeStore {
     // 其它平台留给系统材质，页面只负责染色。
     const wantsDesktop = isDark && !hasWallpaper && isTauri()
     // Windows 上只走自绘：系统材质档对应用内面板没有帮助，还和录屏互斥
-    const liveBackdrop =
-      wantsDesktop && (getDesktopPlatform() === 'windows' || this.state.desktopBackdrop === 'live')
+    const liveBackdrop = wantsDesktop && (getDesktopPlatform() === 'windows' || this.state.desktopBackdrop === 'live')
     const nativeBackdrop = wantsDesktop && !liveBackdrop
 
     if (liveBackdrop) root.setAttribute('data-live-backdrop', '')
@@ -1689,10 +1689,7 @@ class ThemeStore {
     root.style.setProperty('--glass-alpha', String(alpha))
     root.style.setProperty('--glass-blur', `${this.state.backdropBlur}px`)
 
-    this.syncWindowBackdrop(
-      liveBackdrop ? 'page' : nativeBackdrop ? 'native' : 'none',
-      isDark ? '#101014' : '#f5f5f6',
-    )
+    this.syncWindowBackdrop(liveBackdrop ? 'page' : nativeBackdrop ? 'native' : 'none', isDark ? '#101014' : '#f5f5f6')
   }
 
   /**
@@ -1806,15 +1803,12 @@ function normalizeThemeBackup(raw: unknown): ThemeBackup {
         ? { ...DEFAULT_STEP_FINISH_DISPLAY, ...(parsed.stepFinishDisplay as Partial<StepFinishDisplay>) }
         : DEFAULT_STEP_FINISH_DISPLAY,
     completedAtFormat: parsed?.completedAtFormat === 'dateTime' ? 'dateTime' : DEFAULT_COMPLETED_AT_FORMAT,
-    reasoningDisplayMode:
-      isReasoningDisplayMode(parsed?.reasoningDisplayMode)
-        ? parsed.reasoningDisplayMode
-        : DEFAULT_REASONING_DISPLAY_MODE,
+    reasoningDisplayMode: isReasoningDisplayMode(parsed?.reasoningDisplayMode)
+      ? parsed.reasoningDisplayMode
+      : DEFAULT_REASONING_DISPLAY_MODE,
     wideMode: parsed?.wideMode === true,
     chatContentWidth:
-      typeof parsed?.chatContentWidth === 'number' && parsed.chatContentWidth > 0
-        ? parsed.chatContentWidth
-        : null,
+      typeof parsed?.chatContentWidth === 'number' && parsed.chatContentWidth > 0 ? parsed.chatContentWidth : null,
     chatInputWidth:
       typeof parsed?.chatInputWidth === 'number' && parsed.chatInputWidth > 0 ? parsed.chatInputWidth : null,
     diffStyle: parsed?.diffStyle === 'changeBars' ? 'changeBars' : DEFAULT_DIFF_STYLE,
@@ -1850,8 +1844,7 @@ function normalizeThemeBackup(raw: unknown): ThemeBackup {
     wallpaperEnabled:
       typeof parsed?.wallpaperEnabled === 'boolean' ? parsed.wallpaperEnabled : DEFAULT_WALLPAPER_ENABLED,
     wallpaperFit: parsed?.wallpaperFit === 'contain' ? 'contain' : DEFAULT_WALLPAPER_FIT,
-    wallpaperInChat:
-      typeof parsed?.wallpaperInChat === 'boolean' ? parsed.wallpaperInChat : DEFAULT_WALLPAPER_IN_CHAT,
+    wallpaperInChat: typeof parsed?.wallpaperInChat === 'boolean' ? parsed.wallpaperInChat : DEFAULT_WALLPAPER_IN_CHAT,
     wallpaperFileName: typeof parsed?.wallpaperFileName === 'string' ? parsed.wallpaperFileName : null,
     wallpaperUrl: null,
     liveBackdrop: false,
@@ -1865,9 +1858,7 @@ function normalizeThemeBackup(raw: unknown): ThemeBackup {
         ? parsed.queueDeliveryChipVisible
         : DEFAULT_QUEUE_DELIVERY_CHIP_VISIBLE,
     manualTerminalTitles:
-      typeof parsed?.manualTerminalTitles === 'boolean'
-        ? parsed.manualTerminalTitles
-        : DEFAULT_MANUAL_TERMINAL_TITLES,
+      typeof parsed?.manualTerminalTitles === 'boolean' ? parsed.manualTerminalTitles : DEFAULT_MANUAL_TERMINAL_TITLES,
     externalFileDropMode: parsed?.externalFileDropMode === 'mention' ? 'mention' : DEFAULT_EXTERNAL_FILE_DROP_MODE,
     outlineCurrentHighlight:
       typeof parsed?.outlineCurrentHighlight === 'boolean'
@@ -1886,14 +1877,10 @@ function normalizeThemeBackup(raw: unknown): ThemeBackup {
         ? parsed.processCollapseEnabled
         : DEFAULT_PROCESS_COLLAPSE_ENABLED,
     showTimelineNotices:
-      typeof parsed?.showTimelineNotices === 'boolean'
-        ? parsed.showTimelineNotices
-        : DEFAULT_SHOW_TIMELINE_NOTICES,
+      typeof parsed?.showTimelineNotices === 'boolean' ? parsed.showTimelineNotices : DEFAULT_SHOW_TIMELINE_NOTICES,
     showTurnDiff: typeof parsed?.showTurnDiff === 'boolean' ? parsed.showTurnDiff : DEFAULT_SHOW_TURN_DIFF,
     showQueuedCompaction:
-      typeof parsed?.showQueuedCompaction === 'boolean'
-        ? parsed.showQueuedCompaction
-        : DEFAULT_SHOW_QUEUED_COMPACTION,
+      typeof parsed?.showQueuedCompaction === 'boolean' ? parsed.showQueuedCompaction : DEFAULT_SHOW_QUEUED_COMPACTION,
     composerSelectorStyle:
       parsed?.composerSelectorStyle === 'seat' || parsed?.composerSelectorStyle === 'icons'
         ? parsed.composerSelectorStyle
@@ -1970,10 +1957,7 @@ export function importThemeBackup(raw: unknown): void {
   localStorage.setItem(STORAGE_KEY_MANUAL_TERMINAL_TITLES, String(backup.manualTerminalTitles))
   localStorage.setItem(STORAGE_KEY_EXTERNAL_FILE_DROP_MODE, backup.externalFileDropMode)
   localStorage.setItem(STORAGE_KEY_OUTLINE_CURRENT_HIGHLIGHT, String(backup.outlineCurrentHighlight))
-  localStorage.setItem(
-    STORAGE_KEY_ACTIONS_ON_LATEST_ASSISTANT_ONLY,
-    String(backup.actionsOnLatestAssistantOnly),
-  )
+  localStorage.setItem(STORAGE_KEY_ACTIONS_ON_LATEST_ASSISTANT_ONLY, String(backup.actionsOnLatestAssistantOnly))
   localStorage.setItem(STORAGE_KEY_DESKTOP_COLLAPSED_INPUT_DOCK, String(backup.desktopCollapsedInputDock))
   localStorage.setItem(STORAGE_KEY_PROCESS_COLLAPSE_ENABLED, String(backup.processCollapseEnabled))
   localStorage.setItem(STORAGE_KEY_SHOW_TIMELINE_NOTICES, String(backup.showTimelineNotices))

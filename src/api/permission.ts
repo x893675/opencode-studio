@@ -119,11 +119,7 @@ export async function removeSavedPermission(id: string, serverId?: string): Prom
  * 与权限一致：给了 sessionId 用按会话接口（裸数组），
  * 否则用全局 `form.list`（{ location, data }）。
  */
-export async function getPendingForms(
-  sessionId?: string,
-  directory?: string,
-  serverId?: string,
-): Promise<FormInfo[]> {
+export async function getPendingForms(sessionId?: string, directory?: string, serverId?: string): Promise<FormInfo[]> {
   const sdk = getSDKClient(serverId)
 
   if (sessionId) {
@@ -138,11 +134,7 @@ export async function getPendingForms(
 /**
  * 获取表单详情（含 state）。
  */
-export async function getFormDetail(
-  sessionId: string,
-  formId: string,
-  serverId?: string,
-): Promise<FormDetail> {
+export async function getFormDetail(sessionId: string, formId: string, serverId?: string): Promise<FormDetail> {
   const target = resolveSessionTarget(sessionId, serverId)
   const sdk = getSDKClient(target.serverId)
   return await sdk.session.form.get({ sessionID: target.sessionId, formID: formId })

@@ -22,7 +22,10 @@ const reasoning = (value: string): Extract<AssistantContent, { type: 'reasoning'
   text: value,
 })
 
-function tool(name: string, state: ToolState = { status: 'completed', input: {}, content: [{ type: 'text', text: 'ok' }] }) {
+function tool(
+  name: string,
+  state: ToolState = { status: 'completed', input: {}, content: [{ type: 'text', text: 'ok' }] },
+) {
   sequence += 1
   return { type: 'tool', id: `tool-${sequence}`, name, state, time: { created: sequence } } as AssistantContent
 }

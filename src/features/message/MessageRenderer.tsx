@@ -328,7 +328,11 @@ export const MessageRenderer = memo(function MessageRenderer({
 // 这里做同样的投影，交给我们既有的 bash/shell 工具管线。
 // ============================================
 
-const ShellMessageView = memo(function ShellMessageView({ message }: { message: SessionMessageInfo & { type: 'shell' } }) {
+const ShellMessageView = memo(function ShellMessageView({
+  message,
+}: {
+  message: SessionMessageInfo & { type: 'shell' }
+}) {
   const { t } = useTranslation('chat')
   const { serverId } = useInlineToolRequests()
   const { currentDirectory } = useDirectory()
@@ -386,7 +390,17 @@ const ShellMessageView = memo(function ShellMessageView({ message }: { message: 
       state,
       time: { created: message.time.created, completed: message.time.completed },
     }
-  }, [message.id, message.shellID, message.command, message.status, exit, outputText, message.time.created, message.time.completed, t])
+  }, [
+    message.id,
+    message.shellID,
+    message.command,
+    message.status,
+    exit,
+    outputText,
+    message.time.created,
+    message.time.completed,
+    t,
+  ])
 
   return (
     <div className="flex flex-col w-full">
@@ -715,11 +729,7 @@ const AssistantMessageView = memo(function AssistantMessageView({
             switch (content.type) {
               case 'text':
                 return (
-                  <TextPartView
-                    key={item.id}
-                    part={content}
-                    isStreaming={isStreaming && !endedBlockIds.has(item.id)}
-                  />
+                  <TextPartView key={item.id} part={content} isStreaming={isStreaming && !endedBlockIds.has(item.id)} />
                 )
               case 'reasoning': {
                 const reasoningDone = endedBlockIds.has(item.id)
@@ -818,249 +828,254 @@ function isReadableTool(toolName: string): boolean {
 /** 工具数超过这个值：组内 body 按视口挂载，且不做 grid-rows 过渡 */
 const LARGE_TOOL_GROUP_SIZE = 20
 
-const ToolGroup = memo(function ToolGroup({ tools, messageContext, isStreaming }: ToolGroupProps) {
-  const { t } = useTranslation('message')
-  // 组初次挂载时的工具数：这批由组级入场带出来，之后新增的卡自己播
-  const initialToolCountRef = useRef(tools.length)
-  const { descriptiveToolSteps, inlineToolRequests, immersiveMode, processCollapseEnabled } = useTheme()
-  const { serverId, pendingPermissions, pendingQuestions } = useInlineToolRequests()
-  const hasPendingInteraction =
-    inlineToolRequests &&
-    tools.some(tool => {
-      const childSession = getTaskChildSessionRef(tool.content, serverId)
-      return (
-        findPermissionRequestForTool(pendingPermissions, tool.content.id, childSession) ||
-        findQuestionRequestForTool(pendingQuestions, tool.content.id, childSession)
-      )
-    })
+const ToolGroup = memo(
+  function ToolGroup({ tools, messageContext, isStreaming }: ToolGroupProps) {
+    const { t } = useTranslation('message')
+    // 组初次挂载时的工具数：这批由组级入场带出来，之后新增的卡自己播
+    const initialToolCountRef = useRef(tools.length)
+    const { descriptiveToolSteps, inlineToolRequests, immersiveMode, processCollapseEnabled } = useTheme()
+    const { serverId, pendingPermissions, pendingQuestions } = useInlineToolRequests()
+    const hasPendingInteraction =
+      inlineToolRequests &&
+      tools.some(tool => {
+        const childSession = getTaskChildSessionRef(tool.content, serverId)
+        return (
+          findPermissionRequestForTool(pendingPermissions, tool.content.id, childSession) ||
+          findQuestionRequestForTool(pendingQuestions, tool.content.id, childSession)
+        )
+      })
 
-  const doneCount = tools.filter(tool => !isToolPartActive(tool.content) && !currentToolFailed(tool.content)).length
-  const totalCount = tools.length
-  /** 工具数超过这个值：组内 body 按视口挂载，且不做展开动画 */
-  const isLargeGroup = totalCount > LARGE_TOOL_GROUP_SIZE
-  const isAllDone = !tools.some(tool => isToolPartActive(tool.content))
-  const hasActiveTools = tools.some(tool => isToolPartActive(tool.content))
-  const stepsSummary = useMemo(
-    () => (descriptiveToolSteps ? buildDescriptiveToolStepsSummary(tools, t) : undefined),
-    [descriptiveToolSteps, tools, t],
-  )
+    const doneCount = tools.filter(tool => !isToolPartActive(tool.content) && !currentToolFailed(tool.content)).length
+    const totalCount = tools.length
+    /** 工具数超过这个值：组内 body 按视口挂载，且不做展开动画 */
+    const isLargeGroup = totalCount > LARGE_TOOL_GROUP_SIZE
+    const isAllDone = !tools.some(tool => isToolPartActive(tool.content))
+    const hasActiveTools = tools.some(tool => isToolPartActive(tool.content))
+    const stepsSummary = useMemo(
+      () => (descriptiveToolSteps ? buildDescriptiveToolStepsSummary(tools, t) : undefined),
+      [descriptiveToolSteps, tools, t],
+    )
 
-  // 汇总所有成功完成的工具的 diff stats（失败的不算）
-  const totalDiffStats = useMemo(() => {
-    if (!descriptiveToolSteps) return undefined
-    let additions = 0,
-      deletions = 0
-    for (const tool of tools) {
-      if (currentToolFailed(tool.content)) continue
-      const data = extractToolData(toToolRenderPart(tool.content, messageContext.messageID))
-      const stats = data.diffStats || computePartDiffStats(data)
-      if (stats) {
-        additions += stats.additions
-        deletions += stats.deletions
+    // 汇总所有成功完成的工具的 diff stats（失败的不算）
+    const totalDiffStats = useMemo(() => {
+      if (!descriptiveToolSteps) return undefined
+      let additions = 0,
+        deletions = 0
+      for (const tool of tools) {
+        if (currentToolFailed(tool.content)) continue
+        const data = extractToolData(toToolRenderPart(tool.content, messageContext.messageID))
+        const stats = data.diffStats || computePartDiffStats(data)
+        if (stats) {
+          additions += stats.additions
+          deletions += stats.deletions
+        }
       }
-    }
-    return additions || deletions ? { additions, deletions } : undefined
-  }, [descriptiveToolSteps, tools, messageContext.messageID])
+      return additions || deletions ? { additions, deletions } : undefined
+    }, [descriptiveToolSteps, tools, messageContext.messageID])
 
-  // 沉浸模式下：判断工具组是否包含需要用户阅读的工具
-  const hasReadableTools = immersiveMode && tools.some(tool => isReadableTool(tool.content.name))
-  // 是否因「有工具在跑」自动展开 body。
-  // 描述型 steps 下摘要行本身就在表达进行中（「正在读取文件」带流光），
-  // 再按 active 开关 body 会让 read/grep 每跑一个就把整块撑开又收回——
-  // 沉浸模式里只留给需要阅读的工具（bash / edit / write / 提问）。
-  const expandOnActivity = descriptiveToolSteps && immersiveMode ? hasReadableTools : hasActiveTools
-  // 过程折叠：steps 默认收起，只有权限/提问才自动展开
-  // 其它模式：活跃/流式/可读工具时展开
-  const shouldStartExpanded = processCollapseEnabled
-    ? !!hasPendingInteraction
-    : !descriptiveToolSteps ||
-      expandOnActivity ||
-      hasPendingInteraction ||
-      (immersiveMode && !!isStreaming && hasReadableTools)
+    // 沉浸模式下：判断工具组是否包含需要用户阅读的工具
+    const hasReadableTools = immersiveMode && tools.some(tool => isReadableTool(tool.content.name))
+    // 是否因「有工具在跑」自动展开 body。
+    // 描述型 steps 下摘要行本身就在表达进行中（「正在读取文件」带流光），
+    // 再按 active 开关 body 会让 read/grep 每跑一个就把整块撑开又收回——
+    // 沉浸模式里只留给需要阅读的工具（bash / edit / write / 提问）。
+    const expandOnActivity = descriptiveToolSteps && immersiveMode ? hasReadableTools : hasActiveTools
+    // 过程折叠：steps 默认收起，只有权限/提问才自动展开
+    // 其它模式：活跃/流式/可读工具时展开
+    const shouldStartExpanded = processCollapseEnabled
+      ? !!hasPendingInteraction
+      : !descriptiveToolSteps ||
+        expandOnActivity ||
+        hasPendingInteraction ||
+        (immersiveMode && !!isStreaming && hasReadableTools)
 
-  const groupStateKey = `message:${messageContext.messageID}:tool-group:${tools[0]?.id || 'empty'}`
-  const [expanded, setExpanded] = useUiDisclosureState(groupStateKey, shouldStartExpanded)
-  const {
-    rootRef: stepsRootRef,
-    headerRef: stepsHeaderRef,
-    withScrollLock: withStepsScrollLock,
-  } = useDisclosureScrollLock()
+    const groupStateKey = `message:${messageContext.messageID}:tool-group:${tools[0]?.id || 'empty'}`
+    const [expanded, setExpanded] = useUiDisclosureState(groupStateKey, shouldStartExpanded)
+    const {
+      rootRef: stepsRootRef,
+      headerRef: stepsHeaderRef,
+      withScrollLock: withStepsScrollLock,
+    } = useDisclosureScrollLock()
 
-  useEffect(() => {
-    if (!descriptiveToolSteps) return
+    useEffect(() => {
+      if (!descriptiveToolSteps) return
 
-    // 权限/提问：必须展开让用户操作
-    if (hasPendingInteraction) {
-      setExpanded(true, { touched: false, respectUser: true })
-      return
-    }
+      // 权限/提问：必须展开让用户操作
+      if (hasPendingInteraction) {
+        setExpanded(true, { touched: false, respectUser: true })
+        return
+      }
 
-    // 过程折叠：不因 active/streaming 自动展开 steps
-    if (processCollapseEnabled) return
+      // 过程折叠：不因 active/streaming 自动展开 steps
+      if (processCollapseEnabled) return
 
-    // 沉浸模式下没有可读工具：始终收起（描述型摘要行已经表达了进行中）
-    if (immersiveMode && !hasReadableTools) {
-      setExpanded(false, { touched: false, respectUser: true })
-      return
-    }
-    if (expandOnActivity) {
-      setExpanded(true, { touched: false, respectUser: true })
-    }
-  }, [
-    descriptiveToolSteps,
-    processCollapseEnabled,
-    expandOnActivity,
-    hasPendingInteraction,
-    immersiveMode,
-    hasReadableTools,
-    setExpanded,
-  ])
+      // 沉浸模式下没有可读工具：始终收起（描述型摘要行已经表达了进行中）
+      if (immersiveMode && !hasReadableTools) {
+        setExpanded(false, { touched: false, respectUser: true })
+        return
+      }
+      if (expandOnActivity) {
+        setExpanded(true, { touched: false, respectUser: true })
+      }
+    }, [
+      descriptiveToolSteps,
+      processCollapseEnabled,
+      expandOnActivity,
+      hasPendingInteraction,
+      immersiveMode,
+      hasReadableTools,
+      setExpanded,
+    ])
 
-  const effectiveExpanded = expanded || hasPendingInteraction
-  // Android expand: instant layout + max-height fake; collapse: original grid-rows.
-  // Only animate at the steps shell level so nested ToolPartView does not double-animate.
-  const {
-    contentRef: stepsExpandContentRef,
-    layoutOpen: stepsLayoutOpen,
-    keepMounted: stepsKeepMounted,
-    panelClassName: stepsPanelClassName,
-  } = useCompositorExpand(effectiveExpanded, !isLargeGroup)
-  // 展开即挂工具行：默认展开时 header 与 body 同帧
-  const shouldRenderBody = useMessageExpandRender(stepsKeepMounted)
+    const effectiveExpanded = expanded || hasPendingInteraction
+    // Android expand: instant layout + max-height fake; collapse: original grid-rows.
+    // Only animate at the steps shell level so nested ToolPartView does not double-animate.
+    const {
+      contentRef: stepsExpandContentRef,
+      layoutOpen: stepsLayoutOpen,
+      keepMounted: stepsKeepMounted,
+      panelClassName: stepsPanelClassName,
+    } = useCompositorExpand(effectiveExpanded, !isLargeGroup)
+    // 展开即挂工具行：默认展开时 header 与 body 同帧
+    const shouldRenderBody = useMessageExpandRender(stepsKeepMounted)
 
-  // compact: 单工具时用紧凑布局（图标内联，无 timeline 连接线）
-  // 不区分 streaming 状态 — 单工具始终 compact，第二个工具到来时再自然过渡到 timeline
-  const isSingleCompact = totalCount === 1 && !descriptiveToolSteps
-  // steps header: 多工具始终显示；描述型 steps 模式下，单工具也显示
-  const showStepsHeader = totalCount > 1 || descriptiveToolSteps
+    // compact: 单工具时用紧凑布局（图标内联，无 timeline 连接线）
+    // 不区分 streaming 状态 — 单工具始终 compact，第二个工具到来时再自然过渡到 timeline
+    const isSingleCompact = totalCount === 1 && !descriptiveToolSteps
+    // steps header: 多工具始终显示；描述型 steps 模式下，单工具也显示
+    const showStepsHeader = totalCount > 1 || descriptiveToolSteps
 
-  // 组级入场：header 和第一张卡一起长出来，避免 header 先蹦、卡片再长。
-  // 之后新加进来的卡自己播入场（idx >= 初始数量）。
-  const groupEnter = useCardEnter({
-    id: `group:${tools[0]?.id ?? 'empty'}`,
-    created: tools[0]?.content.time.created ?? 0,
-    enabled: !!isStreaming && showStepsHeader,
-  })
-  const setGroupRootRef = useCallback(
-    (node: HTMLDivElement | null) => {
-      groupEnter.ref(node)
-      stepsRootRef(node)
-    },
-    [groupEnter.ref, stepsRootRef],
-  )
-  const initialToolCount = initialToolCountRef.current
+    // 组级入场：header 和第一张卡一起长出来，避免 header 先蹦、卡片再长。
+    // 之后新加进来的卡自己播入场（idx >= 初始数量）。
+    const groupEnter = useCardEnter({
+      id: `group:${tools[0]?.id ?? 'empty'}`,
+      created: tools[0]?.content.time.created ?? 0,
+      enabled: !!isStreaming && showStepsHeader,
+    })
+    const setGroupRootRef = useCallback(
+      (node: HTMLDivElement | null) => {
+        groupEnter.ref(node)
+        stepsRootRef(node)
+      },
+      [groupEnter.ref, stepsRootRef],
+    )
+    const initialToolCount = initialToolCountRef.current
 
-  // 只 map 一次：有 header 时受 expand mount 控制，无 header 时始终挂载
-  const toolParts =
-    !showStepsHeader || shouldRenderBody
-      ? tools.map((tool, idx) => (
-          <ToolPartView
-            key={tool.id}
-            part={toToolRenderPart(tool.content, messageContext.messageID)}
-            context={messageContext}
-            isFirst={idx === 0}
-            isLast={idx === tools.length - 1}
-            compact={isSingleCompact}
-            descriptive={descriptiveToolSteps}
-            isStreaming={isStreaming}
-            lazyBody={isLargeGroup}
-            skipEnter={groupEnter.willAnimate && idx < initialToolCount}
-          />
-        ))
-      : null
+    // 只 map 一次：有 header 时受 expand mount 控制，无 header 时始终挂载
+    const toolParts =
+      !showStepsHeader || shouldRenderBody
+        ? tools.map((tool, idx) => (
+            <ToolPartView
+              key={tool.id}
+              part={toToolRenderPart(tool.content, messageContext.messageID)}
+              context={messageContext}
+              isFirst={idx === 0}
+              isLast={idx === tools.length - 1}
+              compact={isSingleCompact}
+              descriptive={descriptiveToolSteps}
+              isStreaming={isStreaming}
+              lazyBody={isLargeGroup}
+              skipEnter={groupEnter.willAnimate && idx < initialToolCount}
+            />
+          ))
+        : null
 
-  // 统一容器结构 — ToolPartView 始终在同一 React 树位置，
-  // streaming→idle / 1→N 工具切换时不 remount，expanded 状态不丢失
-  return (
-    <div ref={setGroupRootRef} className="flex flex-col">
-      {showStepsHeader &&
-        (descriptiveToolSteps ? (
-          <button
-            type="button"
-            ref={stepsHeaderRef}
-            onClick={() => withStepsScrollLock(() => setExpanded(!expanded))}
-            className={`flex w-full items-baseline rounded-md ${MSG_SPACING.header} text-left hover:bg-bg-200/30 transition-colors`}
-          >
-            <span className="text-[length:var(--fs-sm)] leading-5">
-              {stepsSummary?.map((seg, i) => (
-                <span
-                  key={i}
-                  className={
-                    seg.type === 'error'
-                      ? 'text-danger-100'
-                      : seg.type === 'active'
-                        ? 'reasoning-shimmer-text'
-                        : 'text-text-300'
-                  }
-                >
-                  {seg.text}
+    // 统一容器结构 — ToolPartView 始终在同一 React 树位置，
+    // streaming→idle / 1→N 工具切换时不 remount，expanded 状态不丢失
+    return (
+      <div ref={setGroupRootRef} className="flex flex-col">
+        {showStepsHeader &&
+          (descriptiveToolSteps ? (
+            <button
+              type="button"
+              ref={stepsHeaderRef}
+              onClick={() => withStepsScrollLock(() => setExpanded(!expanded))}
+              className={`flex w-full items-baseline rounded-md ${MSG_SPACING.header} text-left hover:bg-bg-200/30 transition-colors`}
+            >
+              <span className="text-[length:var(--fs-sm)] leading-5">
+                {stepsSummary?.map((seg, i) => (
+                  <span
+                    key={i}
+                    className={
+                      seg.type === 'error'
+                        ? 'text-danger-100'
+                        : seg.type === 'active'
+                          ? 'reasoning-shimmer-text'
+                          : 'text-text-300'
+                    }
+                  >
+                    {seg.text}
+                  </span>
+                ))}
+              </span>
+              {totalDiffStats && !hasActiveTools && (
+                <span className="ml-1.5 inline-flex items-center gap-1 text-[length:var(--fs-xxs)] font-mono font-medium tabular-nums">
+                  {totalDiffStats.additions > 0 && (
+                    <span className="text-success-100">+{totalDiffStats.additions}</span>
+                  )}
+                  {totalDiffStats.deletions > 0 && <span className="text-danger-100">-{totalDiffStats.deletions}</span>}
                 </span>
-              ))}
-            </span>
-            {totalDiffStats && !hasActiveTools && (
-              <span className="ml-1.5 inline-flex items-center gap-1 text-[length:var(--fs-xxs)] font-mono font-medium tabular-nums">
-                {totalDiffStats.additions > 0 && <span className="text-success-100">+{totalDiffStats.additions}</span>}
-                {totalDiffStats.deletions > 0 && <span className="text-danger-100">-{totalDiffStats.deletions}</span>}
+              )}
+            </button>
+          ) : (
+            <button
+              type="button"
+              ref={stepsHeaderRef}
+              onClick={() => withStepsScrollLock(() => setExpanded(!expanded))}
+              className={`flex items-center gap-1.5 ${MSG_SPACING.header} text-text-400 text-[length:var(--fs-base)] hover:text-text-200 hover:bg-bg-200/30 rounded-md transition-colors`}
+            >
+              <span className="inline-flex w-[14px] items-center justify-center shrink-0">
+                {effectiveExpanded ? <ChevronDownIcon size={14} /> : <ChevronRightIcon size={14} />}
               </span>
-            )}
-          </button>
-        ) : (
-          <button
-            type="button"
-            ref={stepsHeaderRef}
-            onClick={() => withStepsScrollLock(() => setExpanded(!expanded))}
-            className={`flex items-center gap-1.5 ${MSG_SPACING.header} text-text-400 text-[length:var(--fs-base)] hover:text-text-200 hover:bg-bg-200/30 rounded-md transition-colors`}
-          >
-            <span className="inline-flex w-[14px] items-center justify-center shrink-0">
-              {effectiveExpanded ? <ChevronDownIcon size={14} /> : <ChevronRightIcon size={14} />}
-            </span>
-            <span className="inline-flex items-baseline gap-2 whitespace-nowrap">
-              <span className="text-[length:var(--fs-md)] font-medium leading-tight">
-                {isAllDone
-                  ? t('stepsCount', { done: totalCount, total: totalCount })
-                  : t('stepsCount', { done: doneCount, total: totalCount })}
+              <span className="inline-flex items-baseline gap-2 whitespace-nowrap">
+                <span className="text-[length:var(--fs-md)] font-medium leading-tight">
+                  {isAllDone
+                    ? t('stepsCount', { done: totalCount, total: totalCount })
+                    : t('stepsCount', { done: doneCount, total: totalCount })}
+                </span>
               </span>
-            </span>
-          </button>
-        ))}
+            </button>
+          ))}
 
-      {showStepsHeader ? (
-        <MessageExpandPanel
-          open={stepsLayoutOpen}
-          panelClassName={stepsPanelClassName}
-          contentRef={stepsExpandContentRef}
-          clip
-          // 工具很多的组不做 grid-rows 过渡：每一帧都要重排整棵子树，
-          // 几十条命令的展开会直接卡死主线程
-          animate={!isLargeGroup}
-          innerClassName="flex flex-col min-h-0 min-w-0 overflow-hidden"
-        >
-          {toolParts}
-        </MessageExpandPanel>
-      ) : (
-        <div className="flex flex-col">{toolParts}</div>
-      )}
-    </div>
-  )
-}, (prev, next) => {
-  if (prev.isStreaming !== next.isStreaming) return false
-  const previousContext = prev.messageContext
-  const nextContext = next.messageContext
-  if (
-    previousContext.messageID !== nextContext.messageID ||
-    previousContext.created !== nextContext.created ||
-    previousContext.completed !== nextContext.completed
-  ) {
-    return false
-  }
-  if (prev.tools.length !== next.tools.length) return false
-  for (let index = 0; index < prev.tools.length; index += 1) {
-    const left = prev.tools[index]
-    const right = next.tools[index]
-    if (left.id !== right.id || left.content !== right.content) return false
-  }
-  return true
-})
+        {showStepsHeader ? (
+          <MessageExpandPanel
+            open={stepsLayoutOpen}
+            panelClassName={stepsPanelClassName}
+            contentRef={stepsExpandContentRef}
+            clip
+            // 工具很多的组不做 grid-rows 过渡：每一帧都要重排整棵子树，
+            // 几十条命令的展开会直接卡死主线程
+            animate={!isLargeGroup}
+            innerClassName="flex flex-col min-h-0 min-w-0 overflow-hidden"
+          >
+            {toolParts}
+          </MessageExpandPanel>
+        ) : (
+          <div className="flex flex-col">{toolParts}</div>
+        )}
+      </div>
+    )
+  },
+  (prev, next) => {
+    if (prev.isStreaming !== next.isStreaming) return false
+    const previousContext = prev.messageContext
+    const nextContext = next.messageContext
+    if (
+      previousContext.messageID !== nextContext.messageID ||
+      previousContext.created !== nextContext.created ||
+      previousContext.completed !== nextContext.completed
+    ) {
+      return false
+    }
+    if (prev.tools.length !== next.tools.length) return false
+    for (let index = 0; index < prev.tools.length; index += 1) {
+      const left = prev.tools[index]
+      const right = next.tools[index]
+      if (left.id !== right.id || left.content !== right.content) return false
+    }
+    return true
+  },
+)
 
 // ============================================
 // Helpers

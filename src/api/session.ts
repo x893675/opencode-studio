@@ -121,10 +121,7 @@ export interface SessionListPage {
  * 翻页（loadMore）走这里：cursor 分页只取新增的一页，不必把整张表
  * 重新拉一遍（旧实现靠 limit 递增重拉，越翻越慢）。
  */
-export async function listSessionsPage(
-  params: SessionListParams = {},
-  serverId?: string,
-): Promise<SessionListPage> {
+export async function listSessionsPage(params: SessionListParams = {}, serverId?: string): Promise<SessionListPage> {
   const sdk = getSDKClient(serverId)
   const { directory, parentID, search, limit, order, cursor, project, subpath } = params
   const result = await sdk.session.list({
@@ -436,10 +433,7 @@ export async function generateSessionAnswer(
 ): Promise<string> {
   const target = resolveSessionTarget(sessionId, serverId)
   const sdk = getSDKClient(target.serverId)
-  const result = await sdk.session.generate(
-    { sessionID: target.sessionId, prompt },
-    signal ? { signal } : undefined,
-  )
+  const result = await sdk.session.generate({ sessionID: target.sessionId, prompt }, signal ? { signal } : undefined)
   return result.text ?? ''
 }
 

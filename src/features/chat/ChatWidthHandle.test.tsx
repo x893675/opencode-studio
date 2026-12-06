@@ -1,12 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { useRef } from 'react'
-import {
-  ChatWidthHandle,
-  CHAT_COLUMN_WIDTH_VAR,
-  CHAT_INPUT_WIDTH_VAR,
-  MIN_CHAT_CONTENT_WIDTH,
-} from './ChatWidthHandle'
+import { ChatWidthHandle, CHAT_COLUMN_WIDTH_VAR, CHAT_INPUT_WIDTH_VAR, MIN_CHAT_CONTENT_WIDTH } from './ChatWidthHandle'
 
 function Harness({
   onCommit,

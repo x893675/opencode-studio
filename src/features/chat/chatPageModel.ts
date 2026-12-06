@@ -1,5 +1,11 @@
 import type { AssistantMessage, SessionMessageInfo, ToolState, UserMessage } from '../../types/api/message'
-import { contentEntries, isAssistantMessage, isFailedIdleMessage, isUserMessage, userMessageText } from '../../types/api/message'
+import {
+  contentEntries,
+  isAssistantMessage,
+  isFailedIdleMessage,
+  isUserMessage,
+  userMessageText,
+} from '../../types/api/message'
 import { isInterruptedError } from '../../utils/errorMessage'
 import { isNoticeMessage } from './chatAreaVisibility'
 
@@ -920,7 +926,8 @@ function assistantHasLiveWork(message: AssistantMessage): boolean {
     message.time.completed == null
       ? true
       : message.content.some(
-          content => content.type === 'tool' && (content.state.status === 'running' || content.state.status === 'streaming'),
+          content =>
+            content.type === 'tool' && (content.state.status === 'running' || content.state.status === 'streaming'),
         )
   assistantLiveWorkCache.set(message, live)
   return live
@@ -1237,8 +1244,7 @@ export function buildProcessTimeline(
       const durationMs = segmentIsActive ? undefined : resolveTurnDurationMs(assistants, startedAt, turnDurationMap)
       const finalOutside = !segmentIsActive && messageHasFinal(finalAssistant) ? finalAssistant : undefined
       const owner = turn.continuationOf
-      const segmentTurnDiff =
-        owner && lastContinuationByTurn.get(owner) === turn ? groupTurnDiff.get(owner) : undefined
+      const segmentTurnDiff = owner && lastContinuationByTurn.get(owner) === turn ? groupTurnDiff.get(owner) : undefined
 
       emitNotices(turn, true)
       items.push({

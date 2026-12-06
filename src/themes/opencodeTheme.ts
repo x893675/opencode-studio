@@ -177,7 +177,8 @@ export function parseOpenCodeTheme(raw: unknown): ThemePreset | null {
   const light = deriveVariant(json.light.palette, false)
   const dark = deriveVariant(json.dark.palette, true)
   if (!light || !dark) return null
-  const id = typeof json.id === 'string' && json.id.trim() ? `oc-${json.id.trim()}` : `oc-${crypto.randomUUID().slice(0, 8)}`
+  const id =
+    typeof json.id === 'string' && json.id.trim() ? `oc-${json.id.trim()}` : `oc-${crypto.randomUUID().slice(0, 8)}`
   const name = typeof json.name === 'string' && json.name.trim() ? json.name.trim() : id
   return {
     id,

@@ -301,7 +301,10 @@ function InputBoxComponent({
       },
     [fileCapabilitiesProp, supportsImages],
   )
-  const { externalFileDropMode, queueDeliveryChipVisible } = useSyncExternalStore(themeStore.subscribe, themeStore.getSnapshot)
+  const { externalFileDropMode, queueDeliveryChipVisible } = useSyncExternalStore(
+    themeStore.subscribe,
+    themeStore.getSnapshot,
+  )
 
   // 注意：这里**不再**有「模型无原生文件能力就丢弃文件」的闸门（旧 supportsAnyFile）。
   // 白名单外的文件现在会走服务端上传（Issue #182），能不能内联只影响形态，不影响能否添加。
@@ -547,8 +550,7 @@ function InputBoxComponent({
   const focusedSessionId = useCurrentSessionId()
   const sessionPromptHistory = useSessionPromptHistory()
   // shell 轨道没有会话内来源（shell 命令是独立消息类型），保持全局轨道
-  const historyEntries =
-    !shellMode && sessionId && sessionId === focusedSessionId ? sessionPromptHistory : null
+  const historyEntries = !shellMode && sessionId && sessionId === focusedSessionId ? sessionPromptHistory : null
   const { handleHistoryKeyDown, handleHistoryChange, resetHistoryIndex } = useInputHistory({
     textareaRef,
     mode: shellMode ? 'shell' : 'normal',
@@ -852,7 +854,10 @@ function InputBoxComponent({
    * 占用才恢复旧草稿（sendMessageNow 另有失败通知）。
    */
   const submitOptimistically = useCallback(
-    (submit: () => Promise<boolean | void> | boolean | void, opts?: { onSuccess?: () => void; onFailure?: () => void }) => {
+    (
+      submit: () => Promise<boolean | void> | boolean | void,
+      opts?: { onSuccess?: () => void; onFailure?: () => void },
+    ) => {
       const draftSnapshot: HistoryEntry = { text, attachments: [...attachments] }
       resetDraft()
       void (async () => {
@@ -1142,7 +1147,17 @@ function InputBoxComponent({
         handleSend()
       }
     },
-    [mentionOpen, slashOpen, mentionQuery, updateMentionQuery, handleSend, text, attachments, handleHistoryKeyDown, shellMode],
+    [
+      mentionOpen,
+      slashOpen,
+      mentionQuery,
+      updateMentionQuery,
+      handleSend,
+      text,
+      attachments,
+      handleHistoryKeyDown,
+      shellMode,
+    ],
   )
 
   const handleChange = useCallback(
@@ -1488,17 +1503,14 @@ function InputBoxComponent({
   )
 
   // 拖拽文件到输入框
-  const handleDragEnter = useCallback(
-    (e: React.DragEvent) => {
-      e.preventDefault()
-      e.stopPropagation()
-      dragCounterRef.current++
-      if (e.dataTransfer.types.includes('Files')) {
-        setIsDragging(true)
-      }
-    },
-    [],
-  )
+  const handleDragEnter = useCallback((e: React.DragEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    dragCounterRef.current++
+    if (e.dataTransfer.types.includes('Files')) {
+      setIsDragging(true)
+    }
+  }, [])
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault()
@@ -1578,9 +1590,7 @@ function InputBoxComponent({
   const insertDraggedFile = useCallback(
     (fileInfo: DraggedFileInfo) => {
       const mime = fileInfo.type === 'file' ? getMimeFromPath(fileInfo.absolute) : 'application/x-directory'
-      insertDraggedFiles([
-        { ...fileInfo, pathOnly: fileInfo.type === 'file' && !isModelReadableMime(mime) },
-      ])
+      insertDraggedFiles([{ ...fileInfo, pathOnly: fileInfo.type === 'file' && !isModelReadableMime(mime) }])
     },
     [insertDraggedFiles],
   )
@@ -1630,9 +1640,7 @@ function InputBoxComponent({
    * data URL 内联；其余 → 上传到服务端临时目录后作路径附件（Issue #182）。
    */
   const createUploadAttachmentFromDroppedPath = useCallback(
-    async (
-      fileInfo: DroppedPathInfo,
-    ): Promise<Attachment | 'skip' | { mention: true; pathOnly: boolean } | null> => {
+    async (fileInfo: DroppedPathInfo): Promise<Attachment | 'skip' | { mention: true; pathOnly: boolean } | null> => {
       if (fileInfo.type !== 'file') return null
 
       const name = fileInfo.name || getFileName(fileInfo.path)
@@ -1683,7 +1691,8 @@ function InputBoxComponent({
           if (!decided) {
             const route = decideRoute(byteLength)
             decided =
-              route.kind === 'mention' && !(await canReferenceLocalPath({
+              route.kind === 'mention' &&
+              !(await canReferenceLocalPath({
                 path: fileInfo.path,
                 pinnedLocal: pinnedLocalServer,
                 directory: uploadTarget.directory,
@@ -1728,15 +1737,7 @@ function InputBoxComponent({
         return null
       }
     },
-    [
-      fileCaps,
-      notifyAttachmentError,
-      pinnedLocalServer,
-      serverIsLocal,
-      startAttachmentUpload,
-      t,
-      uploadTarget,
-    ],
+    [fileCaps, notifyAttachmentError, pinnedLocalServer, serverIsLocal, startAttachmentUpload, t, uploadTarget],
   )
 
   /**
@@ -1776,7 +1777,7 @@ function InputBoxComponent({
           }
           if (result) {
             uploadAttachments.push(result)
-          } else if (info.type === "folder") {
+          } else if (info.type === 'folder') {
             // 文件夹：不上传。只有服务端真能读到这个路径（本机实例）才退化为 @ 引用；
             // 连远端实例时本机目录对它没有意义，明确拒绝，别塞一个没用的路径引用过去
             const readable = await canReferenceLocalPath({
@@ -1870,10 +1871,7 @@ function InputBoxComponent({
       // 先按 entry 分流：文件夹（浏览器里表现为 size 0 的假 File）必须在上传前拦掉，
       // 否则会得到一个空附件，请求还会被浏览器安全策略挡掉（ERR_ACCESS_DENIED）。
       // 注意兜底只给"没有 items 可用"的环境，不能在拣完只剩文件夹时回退到 files
-      const dropped = splitDroppedItems(
-        Array.from(e.dataTransfer.items ?? []),
-        Array.from(e.dataTransfer.files),
-      )
+      const dropped = splitDroppedItems(Array.from(e.dataTransfer.items ?? []), Array.from(e.dataTransfer.files))
 
       if (dropped.folderNames.length > 0) {
         notifyAttachmentError(
@@ -1926,9 +1924,7 @@ function InputBoxComponent({
     ? 'max(2rem, var(--safe-area-inset-bottom, 0px))'
     : 'max(0px, calc(var(--safe-area-inset-bottom, 0px) - 2rem))'
   // 收起态视觉下移：把 2rem 撑出的多余缓冲吃掉，只留 0.75rem(12px) 呼吸空间
-  const collapsedVisualOffset = isCollapsed
-    ? 'translateY(calc(2rem - 0.75rem))'
-    : 'none'
+  const collapsedVisualOffset = isCollapsed ? 'translateY(calc(2rem - 0.75rem))' : 'none'
 
   return (
     <div className="w-full">
@@ -2040,7 +2036,9 @@ function InputBoxComponent({
               {/* Drop overlay */}
               {(isDragging || isInternalFileDragging) && (
                 <div className="absolute inset-0 z-50 rounded-2xl bg-accent-main-100/5 backdrop-blur-[1px] flex items-center justify-center pointer-events-none">
-                  <span className="text-[length:var(--fs-base)] text-accent-main-100 font-medium">{t('inputBox.dropFilesHere')}</span>
+                  <span className="text-[length:var(--fs-base)] text-accent-main-100 font-medium">
+                    {t('inputBox.dropFilesHere')}
+                  </span>
                 </div>
               )}
 

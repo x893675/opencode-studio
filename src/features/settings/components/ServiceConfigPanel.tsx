@@ -161,9 +161,7 @@ export function ServiceConfigPanel() {
       <SettingRow
         label={t('service.remoteAccess')}
         description={
-          busyKey === 'remote' && !snapshot.remote
-            ? t('service.remoteEnabling')
-            : t('service.remoteAccessDesc')
+          busyKey === 'remote' && !snapshot.remote ? t('service.remoteEnabling') : t('service.remoteAccessDesc')
         }
         onClick={busy ? undefined : handleRemoteToggle}
       >

@@ -149,9 +149,9 @@ export function SessionTitleControl({
           className={inputClass}
         />
       ) : (
-          <button type="button" onClick={handleStartEdit} className={buttonClass} title={clickToRenameTitle}>
-            {sessionTitle}
-          </button>
+        <button type="button" onClick={handleStartEdit} className={buttonClass} title={clickToRenameTitle}>
+          {sessionTitle}
+        </button>
       )}
 
       {!isEditingTitle && (

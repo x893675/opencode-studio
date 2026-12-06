@@ -42,11 +42,11 @@ export function CloseServiceDialog({ isOpen, onConfirm, onCancel, hasUnsavedChan
         {/* Description */}
         <p className="text-[length:var(--fs-md)] text-text-300 leading-relaxed mb-6 max-w-[320px]">
           {t('closeService.description')}
-        {hasUnsavedChanges && (
-          <p className="mt-2 text-danger-100" data-testid="close-unsaved-warning">
-            {t('fileExplorer.unsavedCloseWarning')}
-          </p>
-        )}
+          {hasUnsavedChanges && (
+            <p className="mt-2 text-danger-100" data-testid="close-unsaved-warning">
+              {t('fileExplorer.unsavedCloseWarning')}
+            </p>
+          )}
         </p>
 
         {/* Actions */}

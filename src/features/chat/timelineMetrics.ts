@@ -5,12 +5,7 @@
  * 而不是埋在一个一千多行、同时管虚拟化/滚动/命令式接口的组件里。
  */
 import type { VirtualItem } from '@tanstack/react-virtual'
-import {
-  isAssistantMessage,
-  isUserMessage,
-  userMessageText,
-  type SessionMessageInfo,
-} from '../../types/api/message'
+import { isAssistantMessage, isUserMessage, userMessageText, type SessionMessageInfo } from '../../types/api/message'
 import type { ProcessTimelineItem } from './chatPageModel'
 
 export const ROW_ESTIMATE = 60

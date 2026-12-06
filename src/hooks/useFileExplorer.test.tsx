@@ -3,17 +3,25 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useFileExplorer } from './useFileExplorer'
 import { changeScopeStore } from '../store/changeScopeStore'
 
-const { listDirectory, getFileContent, getFileStatus, getSessionDiff, getVcsDiff, writeFileBytes, getServerTmpDirectory, createUploadId } =
-  vi.hoisted(() => ({
+const {
+  listDirectory,
+  getFileContent,
+  getFileStatus,
+  getSessionDiff,
+  getVcsDiff,
+  writeFileBytes,
+  getServerTmpDirectory,
+  createUploadId,
+} = vi.hoisted(() => ({
   listDirectory: vi.fn(),
   getFileContent: vi.fn(),
   getFileStatus: vi.fn(),
   getSessionDiff: vi.fn(),
-    getVcsDiff: vi.fn(),
-    writeFileBytes: vi.fn(),
-    getServerTmpDirectory: vi.fn(),
-    createUploadId: vi.fn(() => "backup-id"),
-  }))
+  getVcsDiff: vi.fn(),
+  writeFileBytes: vi.fn(),
+  getServerTmpDirectory: vi.fn(),
+  createUploadId: vi.fn(() => 'backup-id'),
+}))
 
 vi.mock('../api', () => ({
   listDirectory,
@@ -105,10 +113,9 @@ describe('useFileExplorer change scope', () => {
       return []
     })
 
-    const { result, rerender } = renderHook(
-      ({ directory }) => useFileExplorer({ directory, autoLoad: true }),
-      { initialProps: { directory: '/repo-a' } },
-    )
+    const { result, rerender } = renderHook(({ directory }) => useFileExplorer({ directory, autoLoad: true }), {
+      initialProps: { directory: '/repo-a' },
+    })
 
     await waitFor(() => {
       expect(result.current.tree).toHaveLength(1)
@@ -141,11 +148,15 @@ describe('useFileExplorer change scope', () => {
   })
 
   it('ignores stale child loads after switching directories', async () => {
-    let resolveRepoAChildren: (nodes: Array<{ name: string; path: string; absolute: string; type: 'file'; ignored: boolean }>) => void
+    let resolveRepoAChildren: (
+      nodes: Array<{ name: string; path: string; absolute: string; type: 'file'; ignored: boolean }>,
+    ) => void
 
     listDirectory.mockImplementation((parentPath: string, directory: string) => {
       if (parentPath === '') {
-        return Promise.resolve([{ name: 'src', path: 'src', absolute: `${directory}/src`, type: 'directory', ignored: false }])
+        return Promise.resolve([
+          { name: 'src', path: 'src', absolute: `${directory}/src`, type: 'directory', ignored: false },
+        ])
       }
 
       if (parentPath === 'src' && directory === '/repo-a') {
@@ -163,10 +174,9 @@ describe('useFileExplorer change scope', () => {
       return Promise.resolve([])
     })
 
-    const { result, rerender } = renderHook(
-      ({ directory }) => useFileExplorer({ directory, autoLoad: true }),
-      { initialProps: { directory: '/repo-a' } },
-    )
+    const { result, rerender } = renderHook(({ directory }) => useFileExplorer({ directory, autoLoad: true }), {
+      initialProps: { directory: '/repo-a' },
+    })
 
     await waitFor(() => {
       expect(result.current.tree[0]?.absolute).toBe('/repo-a/src')
@@ -205,7 +215,15 @@ describe('useFileExplorer change scope', () => {
   it('strips trailing slashes from directory entries so child paths are not duplicated', async () => {
     listDirectory.mockImplementation(async (parentPath: string, directory: string) => {
       if (parentPath === '') {
-        return [{ name: 'castle-village-3d', path: 'castle-village-3d/', absolute: `${directory}/castle-village-3d`, type: 'directory', ignored: false }]
+        return [
+          {
+            name: 'castle-village-3d',
+            path: 'castle-village-3d/',
+            absolute: `${directory}/castle-village-3d`,
+            type: 'directory',
+            ignored: false,
+          },
+        ]
       }
       if (parentPath === 'castle-village-3d') {
         return [
@@ -255,9 +273,12 @@ describe('useFileExplorer change scope', () => {
       content: `${directory} 的 ${path}`,
     }))
 
-    const { result, rerender } = renderHook(({ directory }: { directory: string }) => useFileExplorer({ directory, autoLoad: true }), {
-      initialProps: { directory: '/repo-a' },
-    })
+    const { result, rerender } = renderHook(
+      ({ directory }: { directory: string }) => useFileExplorer({ directory, autoLoad: true }),
+      {
+        initialProps: { directory: '/repo-a' },
+      },
+    )
 
     await waitFor(() => {
       expect(result.current.tree.length).toBeGreaterThan(0)
@@ -304,7 +325,7 @@ describe('useFileExplorer · savePreview（保存事务）', () => {
     })
     writeFileBytes.mockImplementation(async (target: string, payload: Uint8Array) => {
       // 备份路径不改变"磁盘内容"
-      if (!target.includes("/backups/")) written.set(target, payload)
+      if (!target.includes('/backups/')) written.set(target, payload)
     })
     return { written }
   }
@@ -316,7 +337,7 @@ describe('useFileExplorer · savePreview（保存事务）', () => {
     getFileStatus.mockResolvedValue([])
     getVcsDiff.mockResolvedValue([])
     getSessionDiff.mockResolvedValue([])
-    getServerTmpDirectory.mockResolvedValue("/tmp/opencode")
+    getServerTmpDirectory.mockResolvedValue('/tmp/opencode')
   })
 
   function setup() {
@@ -325,25 +346,25 @@ describe('useFileExplorer · savePreview（保存事务）', () => {
 
   it('拒绝写入工作区外的路径（fs.write 不受 location 限制，必须自己拦）', async () => {
     const { result } = setup()
-    mockDisk("root")
+    mockDisk('root')
 
-    const failure = await act(() => result.current.savePreview("../../etc/passwd", "hacked").catch(e => e))
+    const failure = await act(() => result.current.savePreview('../../etc/passwd', 'hacked').catch(e => e))
     expect(failure.code).toBe('OUTSIDE_WORKSPACE')
     expect(writeFileBytes).not.toHaveBeenCalled()
   })
 
   it('文件已不存在时拒绝保存（不凭空创建文件）', async () => {
     const { result } = setup()
-    getFileContent.mockRejectedValue(new Error("FileNotFoundError"))
+    getFileContent.mockRejectedValue(new Error('FileNotFoundError'))
 
-    const failure = await act(() => result.current.savePreview("src/app.ts", "next", undefined, true).catch(e => e))
+    const failure = await act(() => result.current.savePreview('src/app.ts', 'next', undefined, true).catch(e => e))
     expect(failure.code).toBe('FILE_MISSING')
     expect(writeFileBytes).not.toHaveBeenCalled()
   })
 
   it('基线不一致且未 force → STALE_REVISION（由 UI 弹重载/覆盖）', async () => {
     const { result } = setup()
-    mockDisk("agent changed this")
+    mockDisk('agent changed this')
 
     const failure = await act(() => result.current.savePreview('src/app.ts', 'my edit', 'stale-hash').catch(e => e))
     expect(failure.code).toBe('STALE_REVISION')
@@ -352,41 +373,43 @@ describe('useFileExplorer · savePreview（保存事务）', () => {
 
   it('force 时无视基线直接写，并先备份磁盘当前内容', async () => {
     const { result } = setup()
-    mockDisk("disk content\n")
+    mockDisk('disk content\n')
 
     await act(() => result.current.savePreview('src/app.ts', 'mine\n', 'stale-hash', true))
 
     const targets = writeFileBytes.mock.calls.map(call => call[0] as string)
-    expect(targets[0]).toContain("/tmp/opencode/backups/")
-    expect(targets[1]).toBe("src/app.ts")
+    expect(targets[0]).toContain('/tmp/opencode/backups/')
+    expect(targets[1]).toBe('src/app.ts')
   })
 
   it('CRLF 原文保存后仍是 CRLF（保真）', async () => {
     const { result } = setup()
-    const { written } = mockDisk("a\r\nb\r\n")
+    const { written } = mockDisk('a\r\nb\r\n')
 
     await act(() => result.current.savePreview('src/app.ts', 'a\nb\nc\n', undefined, true))
 
-    expect(dec(written.get("src/app.ts")!)).toBe("a\r\nb\r\nc\r\n")
+    expect(dec(written.get('src/app.ts')!)).toBe('a\r\nb\r\nc\r\n')
   })
 
   it('混合行尾默认拒绝（code=MIXED_EOL）；unifyEol=true 时按多数行尾统一', async () => {
     const { result } = setup()
-    const { written } = mockDisk("a\r\nb\r\nc\n")
+    const { written } = mockDisk('a\r\nb\r\nc\n')
 
-    const failure = await act(() => result.current.savePreview('src/app.ts', 'x\ny\nz\n', undefined, true).catch(e => e))
+    const failure = await act(() =>
+      result.current.savePreview('src/app.ts', 'x\ny\nz\n', undefined, true).catch(e => e),
+    )
     expect(failure.code).toBe('MIXED_EOL')
     expect(written.size).toBe(0)
 
     await act(() => result.current.savePreview('src/app.ts', 'x\ny\nz\n', undefined, true, true))
-    expect(dec(written.get("src/app.ts")!)).toBe("x\r\ny\r\nz\r\n")
+    expect(dec(written.get('src/app.ts')!)).toBe('x\r\ny\r\nz\r\n')
   })
 
   it('写后校验不一致 → VERIFY_FAILED（保留 dirty 让用户重试）', async () => {
     const { result } = setup()
     getFileContent
-      .mockResolvedValueOnce(fileAt("src/app.ts", enc("old\n")))
-      .mockResolvedValueOnce(fileAt("src/app.ts", enc("someone else wrote this\n")))
+      .mockResolvedValueOnce(fileAt('src/app.ts', enc('old\n')))
+      .mockResolvedValueOnce(fileAt('src/app.ts', enc('someone else wrote this\n')))
 
     const failure = await act(() => result.current.savePreview('src/app.ts', 'mine\n', undefined, true).catch(e => e))
     expect(failure.code).toBe('VERIFY_FAILED')

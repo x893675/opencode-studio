@@ -736,333 +736,333 @@ export function SidePanel({
               不要用负 margin 往上提：内层容器是 overflow-hidden，会把搜索框顶部裁掉；
               pt-0.5 是给 focus ring 留的 1px 余量，否则圆角描边顶部会被裁成「缺口」 */}
           <div className="flex flex-col gap-0.5 mx-2 pt-0.5">
-        {/* 搜索：导航区第一项（新建入口只在竖条，面板里不再重复） */}
-        <div className="relative w-full">
-          <span className="pointer-events-none absolute left-[6px] top-1/2 -translate-y-1/2 size-5 flex items-center justify-center text-text-300">
-            <SearchIcon size={16} />
-          </span>
-          <input
-            ref={searchInputRef}
-            type="text"
-            name="sidebar-chat-search"
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            placeholder={t('sidebar.searchChats')}
-            aria-label={t('sidebar.searchChats')}
-            autoComplete="off"
-            spellCheck={false}
-            className="h-8 w-full appearance-none rounded-lg border-0 bg-transparent pl-[34px] pr-[26px] text-[length:var(--fs-base)] text-text-100 shadow-none outline-none ring-0 placeholder:text-text-300 transition-shadow focus-visible:ring-1 focus-visible:ring-accent-main-100/30"
-          />
-          {search && (
-            <button
-              type="button"
-              onClick={() => setSearch('')}
-              className="absolute right-[6px] top-1/2 flex size-[14px] -translate-y-1/2 items-center justify-center text-text-400 hover:text-text-100"
-              aria-label={t('sidebar.clearSearch')}
-            >
-              <CloseIcon size={14} />
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* ===== Main Content ===== */}
-      <div
-        className="flex-1 flex flex-col min-h-0 overflow-hidden transition-opacity duration-300 ease-out"
-        style={{
-          opacity: showLabels ? 1 : 0,
-          visibility: showLabels ? 'visible' : 'hidden',
-        }}
-      >
-        {/* Tab Bar: Recents / Active */}
-        <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
-          <div className="flex items-center mx-2 gap-1 shrink-0">
-            {isEditMode && sidebarTab !== 'active' ? (
-              <>
-                {/* 与 tab 同字号字重，左侧文案变成状态提示 */}
-                <span className="pl-[6px] pr-2 py-1.5 text-[length:var(--fs-xxs)] font-semibold uppercase tracking-wider text-text-100 min-w-0 truncate">
-                  {selectedSessionIds.size === 0 && selectedProjectIds.size === 0
-                    ? t('sidebar.selectItems')
-                    : selectedSessionIds.size > 0 && selectedProjectIds.size > 0
-                      ? t('sidebar.selectedMixed', {
-                          sessions: selectedSessionIds.size,
-                          projects: selectedProjectIds.size,
-                        })
-                      : selectedSessionIds.size > 0
-                        ? t('sidebar.selectedSessions', { count: selectedSessionIds.size })
-                        : t('sidebar.selectedProjects', { count: selectedProjectIds.size })}
-                </span>
-                <div className="ml-auto flex items-center gap-1.5">
-                  {selectedSessionIds.size > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setBatchDeleteSessionConfirm(true)}
-                      className="p-1.5 rounded-md text-text-500 hover:text-danger-100 hover:bg-danger-100/10 active:bg-danger-100/15 transition-colors duration-150"
-                      title={t('sidebar.deleteSessionsWithCount', { count: selectedSessionIds.size })}
-                      aria-label={t('sidebar.deleteSessionsWithCount', { count: selectedSessionIds.size })}
-                    >
-                      <TrashIcon size={14} />
-                    </button>
-                  )}
-                  {selectedProjectIds.size > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setBatchRemoveProjectConfirm(true)}
-                      className="p-1.5 rounded-md text-text-500 hover:text-warning-100 hover:bg-warning-100/10 active:bg-warning-100/15 transition-colors duration-150"
-                      title={t('sidebar.removeProjectsWithCount', { count: selectedProjectIds.size })}
-                      aria-label={t('sidebar.removeProjectsWithCount', { count: selectedProjectIds.size })}
-                    >
-                      <FolderMinusIcon size={14} />
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onMouseDown={e => e.preventDefault()}
-                    onClick={exitEditMode}
-                    aria-label={t('sidebar.doneManaging')}
-                    aria-pressed
-                    className="p-1.5 rounded-md text-text-500 hover:text-text-100 hover:bg-bg-300 active:bg-bg-300 transition-colors duration-150"
-                    title={t('sidebar.doneManaging')}
-                  >
-                    <CheckIcon size={14} />
-                  </button>
-                </div>
-              </>
-            ) : (
-              <>
+            {/* 搜索：导航区第一项（新建入口只在竖条，面板里不再重复） */}
+            <div className="relative w-full">
+              <span className="pointer-events-none absolute left-[6px] top-1/2 -translate-y-1/2 size-5 flex items-center justify-center text-text-300">
+                <SearchIcon size={16} />
+              </span>
+              <input
+                ref={searchInputRef}
+                type="text"
+                name="sidebar-chat-search"
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                placeholder={t('sidebar.searchChats')}
+                aria-label={t('sidebar.searchChats')}
+                autoComplete="off"
+                spellCheck={false}
+                className="h-8 w-full appearance-none rounded-lg border-0 bg-transparent pl-[34px] pr-[26px] text-[length:var(--fs-base)] text-text-100 shadow-none outline-none ring-0 placeholder:text-text-300 transition-shadow focus-visible:ring-1 focus-visible:ring-accent-main-100/30"
+              />
+              {search && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setSidebarTab('projects')
-                    if (sidebarTab !== 'projects') exitEditMode()
-                  }}
-                  className={`pl-[6px] pr-2 py-1.5 text-[length:var(--fs-xxs)] font-semibold uppercase tracking-wider transition-colors duration-150 ${
-                    sidebarTab === 'projects' ? 'text-text-100' : 'text-text-500 hover:text-text-300'
-                  }`}
+                  onClick={() => setSearch('')}
+                  className="absolute right-[6px] top-1/2 flex size-[14px] -translate-y-1/2 items-center justify-center text-text-400 hover:text-text-100"
+                  aria-label={t('sidebar.clearSearch')}
                 >
-                  {t('sidebar.projects', { defaultValue: '项目' })}
+                  <CloseIcon size={14} />
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSidebarTab('all')
-                    if (sidebarTab !== 'all') exitEditMode()
-                  }}
-                  className={`pl-[6px] pr-2 py-1.5 text-[length:var(--fs-xxs)] font-semibold uppercase tracking-wider transition-colors duration-150 ${
-                    sidebarTab === 'all' ? 'text-text-100' : 'text-text-500 hover:text-text-300'
-                  }`}
-                >
-                  {t('sidebar.allSessions', { defaultValue: '全部会话' })}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSidebarTab('active')
-                    exitEditMode()
-                  }}
-                  className={`pl-[6px] pr-2 py-1.5 text-[length:var(--fs-xxs)] font-semibold uppercase tracking-wider transition-colors duration-150 flex items-center gap-1 ${
-                    sidebarTab === 'active' ? 'text-text-100' : 'text-text-500 hover:text-text-300'
-                  }`}
-                >
-                  <span className="inline-flex h-4 items-center leading-none">{t('sidebar.active')}</span>
-                  {attentionCount > 0 && (
-                    <span
-                      className={`inline-flex h-[15px] min-w-[15px] shrink-0 items-center justify-center self-center rounded-full px-1 text-[length:var(--fs-xxs)] font-medium leading-none transition-colors ${
-                        unreadNotificationCount > 0
-                          ? 'bg-accent-main-100/10 text-accent-main-100'
-                          : 'bg-success-100/10 text-success-100'
-                      }`}
-                    >
-                      {attentionCount}
-                    </span>
-                  )}
-                </button>
-                {sidebarTab !== 'active' && (
-                  <button
-                    type="button"
-                    onMouseDown={e => e.preventDefault()}
-                    onClick={enterEditMode}
-                    aria-label={t('sidebar.manageSessions')}
-                    className="ml-auto p-1 rounded-md text-text-500 hover:text-text-300 hover:bg-bg-200/50 transition-colors duration-150"
-                    title={t('sidebar.manageSessions')}
-                  >
-                    <ListFilterIcon size={14} />
-                  </button>
-                )}
-              </>
-            )}
+              )}
+            </div>
           </div>
 
-          {/* 项目 / 全部会话 */}
-          {(sidebarTab === 'projects' || sidebarTab === 'all') && (
-            <div
-              ref={recentsSelectionRootRef}
-              className={`flex-1 overflow-y-auto custom-scrollbar ${isEditMode ? 'select-none' : ''}`}
-            >
-              {search ? (
-                <SearchResults
-                  search={search}
-                  selectedSessionId={multiServerSelectedSessionKey}
-                  onSelectSession={handleSelectAnySession}
-                />
-              ) : multiServerConfig.enabled && subscribedServerIds.length === 0 ? (
-                <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-[length:var(--fs-xs)] text-text-400/70">
-                  <span>{t('sidebar.noSubscribedServers', { defaultValue: 'No servers subscribed yet.' })}</span>
-                  <button
-                    type="button"
-                    onClick={onOpenSettings}
-                    className="rounded-md px-2 py-1 text-[length:var(--fs-xs)] text-accent-main-100 hover:bg-accent-main-100/10 transition-colors"
-                  >
-                    {t('sidebar.openServerSettings', { defaultValue: 'Open Server Settings' })}
-                  </button>
-                </div>
-              ) : (
-                <ProjectsPane
-                  mode={sidebarTab}
-                  serverIds={multiServerConfig.enabled ? subscribedServerIds : [serverStore.getActiveServerId()]}
-                  multiServer={multiServerConfig.enabled}
-                  selectedSessionId={multiServerSelectedSessionKey}
-                  currentDirectory={currentDirectory}
-                  focusedServerId={
-                    multiServerConfig.enabled
-                      ? (multiServerConfig.focusedServerId ?? serverStore.getActiveServerId())
-                      : serverStore.getActiveServerId()
-                  }
-                  onSelectProject={handleSelectProject}
-                  onNewSessionInProject={handleNewSessionInProject}
-                  onOpenProjectDialog={onAddProject}
-                  pinnedSessions={multiServerConfig.enabled ? undefined : resolvedPinnedSessions}
-                  unavailablePinnedEntries={unavailablePinnedEntries}
-                  onSelectSession={handleSelectAnySession}
-                  onRenameSession={handleRenameFolderSession}
-                  onDeleteSession={handleDeleteFolderSession}
-                  expandedChildSessionIds={expandedChildSessionIds}
-                  inlineChildSessions={inlineChildSessions}
-                  onSelectChildSession={handleSelectAnySession}
-                  isEditMode={isEditMode}
-                  selectedSessionIds={selectedSessionIds}
-                  selectedProjectIds={selectedProjectIds}
-                  onToggleSessionSelection={toggleSessionSelection}
-                  onToggleProjectSelection={toggleProjectSelection}
-                />
-              )}
-            </div>
-          )}
-
-          {/* Active Sessions Tab */}
-          {sidebarTab === 'active' && (
-            <div className="flex-1 overflow-y-auto custom-scrollbar px-2 pb-3">
-              {mergedBusySessions.length === 0 && notifications.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-12 text-text-400 opacity-60">
-                  <p className="text-[length:var(--fs-sm)]">{t('sidebar.noActiveSessions')}</p>
-                </div>
-              ) : multiServerConfig.enabled && activeServerGroups.length > 0 ? (
-                <div className="mt-1 space-y-2">
-                  {/* 多服务器模式：活跃 session 按服务器分组 */}
-                  {activeServerGroups.map(({ serverId, roots }) => (
-                    <div key={serverId}>
-                      <div className="px-[6px] pt-0.5 pb-1 text-[length:var(--fs-xxs)] font-medium uppercase tracking-wider text-text-400">
-                        {serverStore.getServer(serverId)?.name ?? serverId}
-                      </div>
-                      <div className="space-y-0.5">{roots.map(entry => renderActiveSessionNode(entry))}</div>
-                    </div>
-                  ))}
-
-                  {/* Divider + actions between busy and notifications */}
-                  {notifications.length > 0 && (
-                    <div className="flex items-center justify-between gap-2 mt-2 pt-2 border-t border-border-200/30">
-                      <span className="text-[length:var(--fs-xxs)] font-medium text-text-400 uppercase tracking-wider pl-[6px]">
-                        {t('sidebar.notifications')}
-                      </span>
-                      <div className="flex items-center gap-0.5">
-                        {notifications.some((n: NotificationEntry) => !n.read) && (
-                          <button
-                            className="text-[length:var(--fs-xxs)] text-text-400 hover:text-text-200 px-1.5 py-0.5 rounded-md hover:bg-bg-200 transition-all duration-150 active:scale-95"
-                            onClick={() => notificationStore.markAllRead()}
-                          >
-                            {t('sidebar.readAll')}
-                          </button>
-                        )}
+          {/* ===== Main Content ===== */}
+          <div
+            className="flex-1 flex flex-col min-h-0 overflow-hidden transition-opacity duration-300 ease-out"
+            style={{
+              opacity: showLabels ? 1 : 0,
+              visibility: showLabels ? 'visible' : 'hidden',
+            }}
+          >
+            {/* Tab Bar: Recents / Active */}
+            <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+              <div className="flex items-center mx-2 gap-1 shrink-0">
+                {isEditMode && sidebarTab !== 'active' ? (
+                  <>
+                    {/* 与 tab 同字号字重，左侧文案变成状态提示 */}
+                    <span className="pl-[6px] pr-2 py-1.5 text-[length:var(--fs-xxs)] font-semibold uppercase tracking-wider text-text-100 min-w-0 truncate">
+                      {selectedSessionIds.size === 0 && selectedProjectIds.size === 0
+                        ? t('sidebar.selectItems')
+                        : selectedSessionIds.size > 0 && selectedProjectIds.size > 0
+                          ? t('sidebar.selectedMixed', {
+                              sessions: selectedSessionIds.size,
+                              projects: selectedProjectIds.size,
+                            })
+                          : selectedSessionIds.size > 0
+                            ? t('sidebar.selectedSessions', { count: selectedSessionIds.size })
+                            : t('sidebar.selectedProjects', { count: selectedProjectIds.size })}
+                    </span>
+                    <div className="ml-auto flex items-center gap-1.5">
+                      {selectedSessionIds.size > 0 && (
                         <button
-                          className="text-[length:var(--fs-xxs)] text-text-400 hover:text-text-200 px-1.5 py-0.5 rounded-md hover:bg-bg-200 transition-all duration-150 active:scale-95"
-                          onClick={() => notificationStore.clearAll()}
+                          type="button"
+                          onClick={() => setBatchDeleteSessionConfirm(true)}
+                          className="p-1.5 rounded-md text-text-500 hover:text-danger-100 hover:bg-danger-100/10 active:bg-danger-100/15 transition-colors duration-150"
+                          title={t('sidebar.deleteSessionsWithCount', { count: selectedSessionIds.size })}
+                          aria-label={t('sidebar.deleteSessionsWithCount', { count: selectedSessionIds.size })}
                         >
-                          {t('common:clear')}
+                          <TrashIcon size={14} />
                         </button>
-                      </div>
+                      )}
+                      {selectedProjectIds.size > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setBatchRemoveProjectConfirm(true)}
+                          className="p-1.5 rounded-md text-text-500 hover:text-warning-100 hover:bg-warning-100/10 active:bg-warning-100/15 transition-colors duration-150"
+                          title={t('sidebar.removeProjectsWithCount', { count: selectedProjectIds.size })}
+                          aria-label={t('sidebar.removeProjectsWithCount', { count: selectedProjectIds.size })}
+                        >
+                          <FolderMinusIcon size={14} />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onMouseDown={e => e.preventDefault()}
+                        onClick={exitEditMode}
+                        aria-label={t('sidebar.doneManaging')}
+                        aria-pressed
+                        className="p-1.5 rounded-md text-text-500 hover:text-text-100 hover:bg-bg-300 active:bg-bg-300 transition-colors duration-150"
+                        title={t('sidebar.doneManaging')}
+                      >
+                        <CheckIcon size={14} />
+                      </button>
                     </div>
-                  )}
-
-                  {/* Notification history */}
-                  {notifications.map((entry: NotificationEntry) => {
-                    const { serverId, sessionId } = splitSessionKey(entry.sessionId)
-                    const resolvedSession = sessionLookup.get(sessionId)
-                    return (
-                      <NotificationItem
-                        key={entry.id}
-                        entry={entry}
-                        resolvedSession={resolvedSession}
-                        onSelect={session =>
-                          handleSelectAnySession({ ...session, serverId } as ApiSession & { serverId?: string })
-                        }
-                      />
-                    )
-                  })}
-                </div>
-              ) : (
-                <div className="mt-1 space-y-0.5">
-                  {/* Busy sessions — 子 session 挂在父下面 */}
-                  {activeSessionTree.rootEntries.map(entry => renderActiveSessionNode(entry))}
-
-                  {/* Divider + actions between busy and notifications */}
-                  {notifications.length > 0 && (
-                    <div
-                      className={`flex items-center justify-between gap-2 ${mergedBusySessions.length > 0 ? 'mt-2 pt-2 border-t border-border-200/30' : ''}`}
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSidebarTab('projects')
+                        if (sidebarTab !== 'projects') exitEditMode()
+                      }}
+                      className={`pl-[6px] pr-2 py-1.5 text-[length:var(--fs-xxs)] font-semibold uppercase tracking-wider transition-colors duration-150 ${
+                        sidebarTab === 'projects' ? 'text-text-100' : 'text-text-500 hover:text-text-300'
+                      }`}
                     >
-                      <span className="text-[length:var(--fs-xxs)] font-medium text-text-400 uppercase tracking-wider pl-[6px]">
-                        {t('sidebar.notifications')}
-                      </span>
-                      <div className="flex items-center gap-0.5">
-                        {notifications.some((n: NotificationEntry) => !n.read) && (
-                          <button
-                            className="text-[length:var(--fs-xxs)] text-text-400 hover:text-text-200 px-1.5 py-0.5 rounded-md hover:bg-bg-200 transition-all duration-150 active:scale-95"
-                            onClick={() => notificationStore.markAllRead()}
-                          >
-                            {t('sidebar.readAll')}
-                          </button>
-                        )}
-                        <button
-                          className="text-[length:var(--fs-xxs)] text-text-400 hover:text-text-200 px-1.5 py-0.5 rounded-md hover:bg-bg-200 transition-all duration-150 active:scale-95"
-                          onClick={() => notificationStore.clearAll()}
+                      {t('sidebar.projects', { defaultValue: '项目' })}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSidebarTab('all')
+                        if (sidebarTab !== 'all') exitEditMode()
+                      }}
+                      className={`pl-[6px] pr-2 py-1.5 text-[length:var(--fs-xxs)] font-semibold uppercase tracking-wider transition-colors duration-150 ${
+                        sidebarTab === 'all' ? 'text-text-100' : 'text-text-500 hover:text-text-300'
+                      }`}
+                    >
+                      {t('sidebar.allSessions', { defaultValue: '全部会话' })}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSidebarTab('active')
+                        exitEditMode()
+                      }}
+                      className={`pl-[6px] pr-2 py-1.5 text-[length:var(--fs-xxs)] font-semibold uppercase tracking-wider transition-colors duration-150 flex items-center gap-1 ${
+                        sidebarTab === 'active' ? 'text-text-100' : 'text-text-500 hover:text-text-300'
+                      }`}
+                    >
+                      <span className="inline-flex h-4 items-center leading-none">{t('sidebar.active')}</span>
+                      {attentionCount > 0 && (
+                        <span
+                          className={`inline-flex h-[15px] min-w-[15px] shrink-0 items-center justify-center self-center rounded-full px-1 text-[length:var(--fs-xxs)] font-medium leading-none transition-colors ${
+                            unreadNotificationCount > 0
+                              ? 'bg-accent-main-100/10 text-accent-main-100'
+                              : 'bg-success-100/10 text-success-100'
+                          }`}
                         >
-                          {t('common:clear')}
-                        </button>
-                      </div>
+                          {attentionCount}
+                        </span>
+                      )}
+                    </button>
+                    {sidebarTab !== 'active' && (
+                      <button
+                        type="button"
+                        onMouseDown={e => e.preventDefault()}
+                        onClick={enterEditMode}
+                        aria-label={t('sidebar.manageSessions')}
+                        className="ml-auto p-1 rounded-md text-text-500 hover:text-text-300 hover:bg-bg-200/50 transition-colors duration-150"
+                        title={t('sidebar.manageSessions')}
+                      >
+                        <ListFilterIcon size={14} />
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
+
+              {/* 项目 / 全部会话 */}
+              {(sidebarTab === 'projects' || sidebarTab === 'all') && (
+                <div
+                  ref={recentsSelectionRootRef}
+                  className={`flex-1 overflow-y-auto custom-scrollbar ${isEditMode ? 'select-none' : ''}`}
+                >
+                  {search ? (
+                    <SearchResults
+                      search={search}
+                      selectedSessionId={multiServerSelectedSessionKey}
+                      onSelectSession={handleSelectAnySession}
+                    />
+                  ) : multiServerConfig.enabled && subscribedServerIds.length === 0 ? (
+                    <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-[length:var(--fs-xs)] text-text-400/70">
+                      <span>{t('sidebar.noSubscribedServers', { defaultValue: 'No servers subscribed yet.' })}</span>
+                      <button
+                        type="button"
+                        onClick={onOpenSettings}
+                        className="rounded-md px-2 py-1 text-[length:var(--fs-xs)] text-accent-main-100 hover:bg-accent-main-100/10 transition-colors"
+                      >
+                        {t('sidebar.openServerSettings', { defaultValue: 'Open Server Settings' })}
+                      </button>
+                    </div>
+                  ) : (
+                    <ProjectsPane
+                      mode={sidebarTab}
+                      serverIds={multiServerConfig.enabled ? subscribedServerIds : [serverStore.getActiveServerId()]}
+                      multiServer={multiServerConfig.enabled}
+                      selectedSessionId={multiServerSelectedSessionKey}
+                      currentDirectory={currentDirectory}
+                      focusedServerId={
+                        multiServerConfig.enabled
+                          ? (multiServerConfig.focusedServerId ?? serverStore.getActiveServerId())
+                          : serverStore.getActiveServerId()
+                      }
+                      onSelectProject={handleSelectProject}
+                      onNewSessionInProject={handleNewSessionInProject}
+                      onOpenProjectDialog={onAddProject}
+                      pinnedSessions={multiServerConfig.enabled ? undefined : resolvedPinnedSessions}
+                      unavailablePinnedEntries={unavailablePinnedEntries}
+                      onSelectSession={handleSelectAnySession}
+                      onRenameSession={handleRenameFolderSession}
+                      onDeleteSession={handleDeleteFolderSession}
+                      expandedChildSessionIds={expandedChildSessionIds}
+                      inlineChildSessions={inlineChildSessions}
+                      onSelectChildSession={handleSelectAnySession}
+                      isEditMode={isEditMode}
+                      selectedSessionIds={selectedSessionIds}
+                      selectedProjectIds={selectedProjectIds}
+                      onToggleSessionSelection={toggleSessionSelection}
+                      onToggleProjectSelection={toggleProjectSelection}
+                    />
+                  )}
+                </div>
+              )}
+
+              {/* Active Sessions Tab */}
+              {sidebarTab === 'active' && (
+                <div className="flex-1 overflow-y-auto custom-scrollbar px-2 pb-3">
+                  {mergedBusySessions.length === 0 && notifications.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center py-12 text-text-400 opacity-60">
+                      <p className="text-[length:var(--fs-sm)]">{t('sidebar.noActiveSessions')}</p>
+                    </div>
+                  ) : multiServerConfig.enabled && activeServerGroups.length > 0 ? (
+                    <div className="mt-1 space-y-2">
+                      {/* 多服务器模式：活跃 session 按服务器分组 */}
+                      {activeServerGroups.map(({ serverId, roots }) => (
+                        <div key={serverId}>
+                          <div className="px-[6px] pt-0.5 pb-1 text-[length:var(--fs-xxs)] font-medium uppercase tracking-wider text-text-400">
+                            {serverStore.getServer(serverId)?.name ?? serverId}
+                          </div>
+                          <div className="space-y-0.5">{roots.map(entry => renderActiveSessionNode(entry))}</div>
+                        </div>
+                      ))}
+
+                      {/* Divider + actions between busy and notifications */}
+                      {notifications.length > 0 && (
+                        <div className="flex items-center justify-between gap-2 mt-2 pt-2 border-t border-border-200/30">
+                          <span className="text-[length:var(--fs-xxs)] font-medium text-text-400 uppercase tracking-wider pl-[6px]">
+                            {t('sidebar.notifications')}
+                          </span>
+                          <div className="flex items-center gap-0.5">
+                            {notifications.some((n: NotificationEntry) => !n.read) && (
+                              <button
+                                className="text-[length:var(--fs-xxs)] text-text-400 hover:text-text-200 px-1.5 py-0.5 rounded-md hover:bg-bg-200 transition-all duration-150 active:scale-95"
+                                onClick={() => notificationStore.markAllRead()}
+                              >
+                                {t('sidebar.readAll')}
+                              </button>
+                            )}
+                            <button
+                              className="text-[length:var(--fs-xxs)] text-text-400 hover:text-text-200 px-1.5 py-0.5 rounded-md hover:bg-bg-200 transition-all duration-150 active:scale-95"
+                              onClick={() => notificationStore.clearAll()}
+                            >
+                              {t('common:clear')}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Notification history */}
+                      {notifications.map((entry: NotificationEntry) => {
+                        const { serverId, sessionId } = splitSessionKey(entry.sessionId)
+                        const resolvedSession = sessionLookup.get(sessionId)
+                        return (
+                          <NotificationItem
+                            key={entry.id}
+                            entry={entry}
+                            resolvedSession={resolvedSession}
+                            onSelect={session =>
+                              handleSelectAnySession({ ...session, serverId } as ApiSession & { serverId?: string })
+                            }
+                          />
+                        )
+                      })}
+                    </div>
+                  ) : (
+                    <div className="mt-1 space-y-0.5">
+                      {/* Busy sessions — 子 session 挂在父下面 */}
+                      {activeSessionTree.rootEntries.map(entry => renderActiveSessionNode(entry))}
+
+                      {/* Divider + actions between busy and notifications */}
+                      {notifications.length > 0 && (
+                        <div
+                          className={`flex items-center justify-between gap-2 ${mergedBusySessions.length > 0 ? 'mt-2 pt-2 border-t border-border-200/30' : ''}`}
+                        >
+                          <span className="text-[length:var(--fs-xxs)] font-medium text-text-400 uppercase tracking-wider pl-[6px]">
+                            {t('sidebar.notifications')}
+                          </span>
+                          <div className="flex items-center gap-0.5">
+                            {notifications.some((n: NotificationEntry) => !n.read) && (
+                              <button
+                                className="text-[length:var(--fs-xxs)] text-text-400 hover:text-text-200 px-1.5 py-0.5 rounded-md hover:bg-bg-200 transition-all duration-150 active:scale-95"
+                                onClick={() => notificationStore.markAllRead()}
+                              >
+                                {t('sidebar.readAll')}
+                              </button>
+                            )}
+                            <button
+                              className="text-[length:var(--fs-xxs)] text-text-400 hover:text-text-200 px-1.5 py-0.5 rounded-md hover:bg-bg-200 transition-all duration-150 active:scale-95"
+                              onClick={() => notificationStore.clearAll()}
+                            >
+                              {t('common:clear')}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Notification history */}
+                      {notifications.map((entry: NotificationEntry) => {
+                        const { serverId, sessionId } = splitSessionKey(entry.sessionId)
+                        const resolvedSession = sessionLookup.get(sessionId)
+                        return (
+                          <NotificationItem
+                            key={entry.id}
+                            entry={entry}
+                            resolvedSession={resolvedSession}
+                            onSelect={session =>
+                              handleSelectAnySession({ ...session, serverId } as ApiSession & { serverId?: string })
+                            }
+                          />
+                        )
+                      })}
                     </div>
                   )}
-
-                  {/* Notification history */}
-                  {notifications.map((entry: NotificationEntry) => {
-                    const { serverId, sessionId } = splitSessionKey(entry.sessionId)
-                    const resolvedSession = sessionLookup.get(sessionId)
-                    return (
-                      <NotificationItem
-                        key={entry.id}
-                        entry={entry}
-                        resolvedSession={resolvedSession}
-                        onSelect={session =>
-                          handleSelectAnySession({ ...session, serverId } as ApiSession & { serverId?: string })
-                        }
-                      />
-                    )
-                  })}
                 </div>
               )}
             </div>
-          )}
+          </div>
         </div>
-      </div>
-      </div>
       </div>
 
       {/* 批量删除会话确认弹窗 */}

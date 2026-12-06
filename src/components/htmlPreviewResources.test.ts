@@ -117,7 +117,10 @@ describe('htmlPreviewResources', () => {
       throw new Error('missing')
     })
 
-    const html = await resolveHtmlPreviewResources('<link rel="stylesheet" href="./styles/main.css">', 'pages/index.html')
+    const html = await resolveHtmlPreviewResources(
+      '<link rel="stylesheet" href="./styles/main.css">',
+      'pages/index.html',
+    )
 
     expect(html).toContain('./missing.png')
     expect(html).not.toContain('data:image/png')

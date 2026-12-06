@@ -18,21 +18,23 @@ describe('routeAttachment', () => {
     expect(routeAttachment({ mime: 'image/png', size: 1024, caps: allCaps, serverIsLocal: false })).toEqual({
       kind: 'inline',
     })
-    expect(routeAttachment({ mime: 'application/pdf', size: MAX_INLINE_BYTES, caps: allCaps, serverIsLocal: false })).toEqual(
-      { kind: 'inline' },
-    )
+    expect(
+      routeAttachment({ mime: 'application/pdf', size: MAX_INLINE_BYTES, caps: allCaps, serverIsLocal: false }),
+    ).toEqual({ kind: 'inline' })
   })
 
   it('白名单外（zip 等）→ 上传，且只作路径引用（二进制不进上下文）', () => {
-    expect(
-      routeAttachment({ mime: 'application/zip', size: 1024, caps: allCaps, serverIsLocal: false }),
-    ).toEqual({ kind: 'upload', pathOnly: true })
+    expect(routeAttachment({ mime: 'application/zip', size: 1024, caps: allCaps, serverIsLocal: false })).toEqual({
+      kind: 'upload',
+      pathOnly: true,
+    })
   })
 
   it('文本小文件 → 上传，可以进 files[]（模型能直接读）', () => {
-    expect(
-      routeAttachment({ mime: 'text/plain', size: 1024, caps: allCaps, serverIsLocal: false }),
-    ).toEqual({ kind: 'upload', pathOnly: false })
+    expect(routeAttachment({ mime: 'text/plain', size: 1024, caps: allCaps, serverIsLocal: false })).toEqual({
+      kind: 'upload',
+      pathOnly: false,
+    })
   })
 
   it('原生媒体但超过 20MB → 上传且只作路径引用（不能进 files[]）', () => {

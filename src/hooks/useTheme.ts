@@ -4,7 +4,14 @@ import { THEME_SWITCH_DISABLE_MS } from '../constants'
 import { themeStore, type ColorMode } from '../store/themeStore'
 import type { StepFinishDisplay, CustomCSSSnippet, AppearanceStyle, WallpaperFit } from '../store/themeStore'
 import type { DesktopBackdrop } from '../store/themeStore'
-import type { ReasoningDisplayMode, DiffStyle, ToolCardStyle, CompletedAtFormat, ExternalFileDropMode, ComposerSelectorStyle } from '../store/themeStore'
+import type {
+  ReasoningDisplayMode,
+  DiffStyle,
+  ToolCardStyle,
+  CompletedAtFormat,
+  ExternalFileDropMode,
+  ComposerSelectorStyle,
+} from '../store/themeStore'
 
 // 保持向后兼容的类型别名
 export type ThemeMode = ColorMode

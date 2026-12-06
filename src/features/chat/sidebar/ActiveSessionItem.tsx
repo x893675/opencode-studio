@@ -23,7 +23,12 @@ export function ActiveSessionItem({ entry, resolvedSession, isSelected, onSelect
 
   // 状态显示：backgroundOnly（仅后台 shell 活跃）> permission > question > retry > working
   const statusConfig = entry.backgroundOnly
-    ? { label: t('activeSession.backgroundRunning'), color: 'text-success-100', dotColor: 'bg-success-100', pulse: true }
+    ? {
+        label: t('activeSession.backgroundRunning'),
+        color: 'text-success-100',
+        dotColor: 'bg-success-100',
+        pulse: true,
+      }
     : pending?.type === 'permission'
       ? {
           label: t('activeSession.awaitingPermission'),
@@ -49,16 +54,13 @@ export function ActiveSessionItem({ entry, resolvedSession, isSelected, onSelect
   const isDraggable = !!resolvedSession
   const handlePointerDragStart = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!isDraggable) return
-    startInternalDrag(
-      e,
-      {
-        kind: 'session',
-        sessionId: splitSessionKey(entry.sessionId).sessionId,
-        serverId: splitSessionKey(entry.sessionId).serverId,
-        directory,
-        projectId: resolvedSession?.projectID,
-      },
-    )
+    startInternalDrag(e, {
+      kind: 'session',
+      sessionId: splitSessionKey(entry.sessionId).sessionId,
+      serverId: splitSessionKey(entry.sessionId).serverId,
+      directory,
+      projectId: resolvedSession?.projectID,
+    })
   }
 
   return (

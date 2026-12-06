@@ -67,9 +67,7 @@ export const TaskRenderer = memo(function TaskRenderer({ part, onFullscreenChang
   // （session.created / REST children 的 agent+title 启发式配对，见 taskChildBinding）。
   // childVersion 订阅绑定表：绑定到达不改 part 引用，靠它触发重渲染重查。
   useSyncExternalStore(childSessionStore.subscribe, childSessionStore.getVersion)
-  const taskServerId = currentSessionId
-    ? splitSessionKey(currentSessionId).serverId
-    : serverStore.getActiveServerId()
+  const taskServerId = currentSessionId ? splitSessionKey(currentSessionId).serverId : serverStore.getActiveServerId()
   const targetSessionId = resolveTaskChildSessionId(part, taskServerId)
 
   // 子 session（含子孙）有待处理权限/提问时强制展开——权限请求挂在卡片下方，

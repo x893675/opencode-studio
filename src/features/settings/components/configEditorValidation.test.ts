@@ -6,10 +6,12 @@ describe('config editor validation', () => {
   it('rejects a model selection that is not provider/model', () => {
     const errors = validateConfig({ model: 'no-slash' } as unknown as Config, 'en')
 
-    expect(errors).toContainEqual(expect.objectContaining({
-      path: 'model',
-      segments: ['model'],
-    }))
+    expect(errors).toContainEqual(
+      expect.objectContaining({
+        path: 'model',
+        segments: ['model'],
+      }),
+    )
   })
 
   it('allows a custom LSP without extensions when command is configured', () => {
@@ -27,13 +29,20 @@ describe('config editor validation', () => {
   })
 
   it('routes unknown official schema fields to Advanced', () => {
-    const target = validationDrillTargetForError({ path: 'future_option', segments: ['future_option'], message: 'unknown field' })
+    const target = validationDrillTargetForError({
+      path: 'future_option',
+      segments: ['future_option'],
+      message: 'unknown field',
+    })
 
     expect(target.section).toBe('advanced')
   })
 
   it('keeps dotted provider ids intact in local validation errors', () => {
-    const errors = validateConfig({ providers: { 'acme.prod': { settings: { timeout: 0 } } } } as unknown as Config, 'en')
+    const errors = validateConfig(
+      { providers: { 'acme.prod': { settings: { timeout: 0 } } } } as unknown as Config,
+      'en',
+    )
     const target = validationDrillTargetForError(errors[0])
 
     expect(errors[0].segments).toEqual(['providers', 'acme.prod', 'settings', 'timeout'])

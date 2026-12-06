@@ -61,8 +61,7 @@ class ShellInventoryStore {
 
   getVersion = (): number => this.version
 
-  getShellsForDir = (directory?: string): ShellInfo[] =>
-    (directory && this.shellsByDir.get(directory)) || EMPTY_SHELLS
+  getShellsForDir = (directory?: string): ShellInfo[] => (directory && this.shellsByDir.get(directory)) || EMPTY_SHELLS
 
   /** 收集所有已登记目录里「有 running shell」的会话 raw id（活跃 tab 合成条目用，非响应式） */
   collectShellActiveSessionIds = (out: Set<string>): void => {

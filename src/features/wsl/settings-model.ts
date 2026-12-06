@@ -46,8 +46,7 @@ export type AddableProbePlan = {
 export type AutoProbePlan = { key: 'runtime'; action: 'probeRuntime' } | { key: 'distros'; action: 'refreshDistros' }
 
 export type AddServerProbePlan =
-  | { kind: 'auto'; key: string; plan: AutoProbePlan }
-  | { kind: 'addable'; key: string; plan: AddableProbePlan }
+  { kind: 'auto'; key: string; plan: AutoProbePlan } | { kind: 'addable'; key: string; plan: AddableProbePlan }
 
 export type WslAddServerView = 'main' | 'catalog'
 
@@ -61,7 +60,8 @@ export function isWslServerId(id: string): boolean {
   return id.startsWith('wsl:')
 }
 
-export const wslRuntimeRetryable = (runtime: WslServerRuntime) => runtime.kind === 'failed' || runtime.kind === 'stopped'
+export const wslRuntimeRetryable = (runtime: WslServerRuntime) =>
+  runtime.kind === 'failed' || runtime.kind === 'stopped'
 
 export function wslOpencodeAction(check?: WslOpencodeCheck) {
   if (!check) return

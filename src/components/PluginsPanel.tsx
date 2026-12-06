@@ -110,29 +110,32 @@ export const PluginsPanel = memo(function PluginsPanel({ isResizing: _isResizing
           </div>
         ) : (
           <div className="space-y-0.5">
-             {plugins.map(plugin => {
-               const label = pluginLabel(plugin)
-               const state = plugin.state
-               const failed = state.status === 'failed'
-               const source = plugin.source
-               const pkg = source.type === 'package' ? source : null
-               const outdated = pkg?.outdated === true
-               const updatingThis = updating !== null && pkg?.target === updating
-               // 来源位置：local → 路径；package → target@version；sdk → 类型标签。
-               // 加载失败的插件没有 id，标题本身已回退成路径（即位置），所以失败时副标题留给错误信息；
-               // 正常加载的插件标题是 id（名字），位置要在副标题显示出来。
-               const location =
-                 source.type === 'local'
-                   ? source.path
-                   : pkg
-                     ? pkg.version
-                       ? `${pkg.target}@${pkg.version}`
-                       : pkg.target
-                     : t(`pluginsPanel.source.${source.type}`)
-               // 位置与标题相同（如无 id 的 local 插件）时不重复，退回类型标签
-               const secondary = location === label ? t(`pluginsPanel.source.${source.type}`) : location
+            {plugins.map(plugin => {
+              const label = pluginLabel(plugin)
+              const state = plugin.state
+              const failed = state.status === 'failed'
+              const source = plugin.source
+              const pkg = source.type === 'package' ? source : null
+              const outdated = pkg?.outdated === true
+              const updatingThis = updating !== null && pkg?.target === updating
+              // 来源位置：local → 路径；package → target@version；sdk → 类型标签。
+              // 加载失败的插件没有 id，标题本身已回退成路径（即位置），所以失败时副标题留给错误信息；
+              // 正常加载的插件标题是 id（名字），位置要在副标题显示出来。
+              const location =
+                source.type === 'local'
+                  ? source.path
+                  : pkg
+                    ? pkg.version
+                      ? `${pkg.target}@${pkg.version}`
+                      : pkg.target
+                    : t(`pluginsPanel.source.${source.type}`)
+              // 位置与标题相同（如无 id 的 local 插件）时不重复，退回类型标签
+              const secondary = location === label ? t(`pluginsPanel.source.${source.type}`) : location
               return (
-                <div key={label} className="group flex items-center gap-2.5 px-2 py-2 rounded-md hover:bg-bg-200/50 transition-colors">
+                <div
+                  key={label}
+                  className="group flex items-center gap-2.5 px-2 py-2 rounded-md hover:bg-bg-200/50 transition-colors"
+                >
                   <div className="w-7 h-7 rounded-md bg-bg-200/60 flex items-center justify-center shrink-0">
                     <PlugIcon size={14} className={failed ? 'text-danger-100' : 'text-text-400'} />
                   </div>
@@ -160,7 +163,9 @@ export const PluginsPanel = memo(function PluginsPanel({ isResizing: _isResizing
                       className="shrink-0 px-2 py-1 text-[length:var(--fs-xs)] text-warning-100 hover:bg-warning-100/10 rounded-md transition-colors disabled:opacity-50 flex items-center gap-1"
                       title={t('pluginsPanel.outdatedTitle')}
                     >
-                      {updatingThis || pkg.updating === true ? <SpinnerIcon size={10} className="animate-spin" /> : null}
+                      {updatingThis || pkg.updating === true ? (
+                        <SpinnerIcon size={10} className="animate-spin" />
+                      ) : null}
                       {t('pluginsPanel.update')}
                     </button>
                   )}

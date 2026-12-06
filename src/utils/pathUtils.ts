@@ -80,7 +80,13 @@ export function canonicalizePath(path: string): string {
   const normalized = path.replace(/\\/g, '/')
   // 识别根：'C:/' | '/' | '//'（UNC）
   const driveMatch = normalized.match(/^([a-zA-Z]:)(\/+)?/)
-  const root = driveMatch ? `${driveMatch[1]}/` : normalized.startsWith('//') ? '//' : normalized.startsWith('/') ? '/' : ''
+  const root = driveMatch
+    ? `${driveMatch[1]}/`
+    : normalized.startsWith('//')
+      ? '//'
+      : normalized.startsWith('/')
+        ? '/'
+        : ''
   const body = normalized.slice(root.length)
   const parts: string[] = []
   for (const part of body.split('/')) {

@@ -90,9 +90,7 @@ function fileContentToText(content: FileContent): string {
 /** 构造内联资源用的 data URL（v2：二进制用 bytes 编码，文本直接 URL 编码） */
 function fileContentToDataUrl(content: FileContent, path: string): string {
   const mimeType = getMimeFromPath(path) || fallbackMimeType(path)
-  return content.isBinary
-    ? buildBytesDataUrl(mimeType, content.bytes)
-    : buildTextDataUrl(mimeType, content.content)
+  return content.isBinary ? buildBytesDataUrl(mimeType, content.bytes) : buildTextDataUrl(mimeType, content.content)
 }
 
 type ResourceKind = 'media' | 'script' | 'style'
@@ -190,11 +188,7 @@ async function replaceSrcset(
   ).join(',')
 }
 
-export async function resolveHtmlPreviewResources(
-  html: string,
-  htmlPath: string,
-  directory?: string,
-): Promise<string> {
+export async function resolveHtmlPreviewResources(html: string, htmlPath: string, directory?: string): Promise<string> {
   const parsed = new DOMParser().parseFromString(html, 'text/html')
   const requests = new Map<string, Promise<FileContent | null>>()
   const loadRaw = (path: string) => {
@@ -243,15 +237,20 @@ export async function resolveHtmlPreviewResources(
       const style = parsed.createElement('style')
       style.setAttribute('data-opencode-resolved-css', '')
       if (link.media) style.media = link.media
-      style.textContent = (await replaceCssUrls(fileContentToText(content), path, directory, load)).replace(/<\/style/gi, '<\\/style')
+      style.textContent = (await replaceCssUrls(fileContentToText(content), path, directory, load)).replace(
+        /<\/style/gi,
+        '<\\/style',
+      )
       link.replaceWith(style)
     }),
   )
 
   await Promise.all(
-    Array.from(parsed.querySelectorAll<HTMLStyleElement>('style:not([data-opencode-resolved-css])')).map(async style => {
-      style.textContent = await replaceCssUrls(style.textContent ?? '', htmlPath, directory, load)
-    }),
+    Array.from(parsed.querySelectorAll<HTMLStyleElement>('style:not([data-opencode-resolved-css])')).map(
+      async style => {
+        style.textContent = await replaceCssUrls(style.textContent ?? '', htmlPath, directory, load)
+      },
+    ),
   )
 
   const mediaAttributes: Array<[string, string]> = [

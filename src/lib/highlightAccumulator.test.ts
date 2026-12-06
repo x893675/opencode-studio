@@ -83,7 +83,11 @@ describe('highlightAccumulator', () => {
 
     const rebuilt = applyHighlightChunk(acc, {
       reset: true,
-      stable: [['a', '#111'], ['b', '#222'], ['c', '#333']],
+      stable: [
+        ['a', '#111'],
+        ['b', '#222'],
+        ['c', '#333'],
+      ],
       stableTotal: 3,
       unstable: [],
     })

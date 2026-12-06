@@ -1,28 +1,35 @@
 import { describe, expect, it } from 'vitest'
 import { filterSettingsSearchItems } from '../settingsSearchCatalog'
-import { buildConfigEditorSearchItems, navigationForConfigSegments, sectionForConfigSegments } from './configEditorSearch'
+import {
+  buildConfigEditorSearchItems,
+  navigationForConfigSegments,
+  sectionForConfigSegments,
+} from './configEditorSearch'
 
 describe('config editor search', () => {
   it('indexes raw JSON paths and non-sensitive values', () => {
-    const items = buildConfigEditorSearchItems({
-      // v2 的 provider 连接配置放在 settings 里
-      providers: {
-        'openai.custom': {
-          settings: {
-            baseURL: 'https://gateway.example.com',
-          },
-          headers: {
-            Cookie: 'session-cookie-value',
-            'X-Auth': 'private-header-value',
-          },
-          models: {
-            'gpt.4': { disabled: false },
+    const items = buildConfigEditorSearchItems(
+      {
+        // v2 的 provider 连接配置放在 settings 里
+        providers: {
+          'openai.custom': {
+            settings: {
+              baseURL: 'https://gateway.example.com',
+            },
+            headers: {
+              Cookie: 'session-cookie-value',
+              'X-Auth': 'private-header-value',
+            },
+            models: {
+              'gpt.4': { disabled: false },
+            },
           },
         },
+        // 敏感键名即使是未知顶层字段，也不索引其值
+        apiKey: 'top-secret-value',
       },
-      // 敏感键名即使是未知顶层字段，也不索引其值
-      apiKey: 'top-secret-value',
-    }, 'en')
+      'en',
+    )
 
     expect(items.some(item => item.label.startsWith('providers["openai.custom"].settings'))).toBe(true)
     expect(filterSettingsSearchItems(items, 'gateway.example.com')).toHaveLength(1)
@@ -64,7 +71,10 @@ describe('config editor search', () => {
     })
     expect(navigationForConfigSegments(['plugins', '0', 'options', 'custom'])).toEqual({
       section: 'plugins',
-      stack: [{ id: 'plugin:0', title: 'plugin' }, { id: 'options', title: 'options' }],
+      stack: [
+        { id: 'plugin:0', title: 'plugin' },
+        { id: 'options', title: 'options' },
+      ],
       fieldKey: 'options',
     })
 

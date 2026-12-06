@@ -8,11 +8,8 @@ vi.mock('./message', () => ({
   getSessionMessagesPage: (...args: unknown[]) => getSessionMessagesPageMock(...args),
 }))
 
-const {
-  clearSessionMessagesPrefetch,
-  prefetchSessionMessages,
-  takeSessionMessagesPrefetch,
-} = await import('./messagePrefetch')
+const { clearSessionMessagesPrefetch, prefetchSessionMessages, takeSessionMessagesPrefetch } =
+  await import('./messagePrefetch')
 
 const SERVER = 'local'
 const SESSION = 'ses_a'

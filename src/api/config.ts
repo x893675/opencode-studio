@@ -128,7 +128,10 @@ export async function findGlobalConfigDocumentPath(serverId?: string): Promise<s
   const sources = await sdk.config.get()
   const global = globalSources(sources)
   // 优先级顺序里最后一个存在的文档，写入它才不会被更低的来源覆盖
-  const target = global.filter(isDocument).filter(source => source.path).at(-1)
+  const target = global
+    .filter(isDocument)
+    .filter(source => source.path)
+    .at(-1)
   if (target?.path) return target.path
 
   const directory = global.find(source => source.type === 'directory')

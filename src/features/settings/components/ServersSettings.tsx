@@ -4,7 +4,22 @@ import { Button } from '../../../components/ui/Button'
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog'
 import { DropdownMenu } from '../../../components/ui/DropdownMenu'
 import { MenuItem } from '../../../components/ui/MenuItem'
-import { TrashIcon, KeyIcon, PencilIcon, RetryIcon, PlugIcon, CircleIcon, QrCodeIcon, CheckIcon, PinIcon, PlusIcon, ArrowUpIcon, ArrowDownIcon, ChevronDownIcon, ChevronRightIcon } from '../../../components/Icons'
+import {
+  TrashIcon,
+  KeyIcon,
+  PencilIcon,
+  RetryIcon,
+  PlugIcon,
+  CircleIcon,
+  QrCodeIcon,
+  CheckIcon,
+  PinIcon,
+  PlusIcon,
+  ArrowUpIcon,
+  ArrowDownIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+} from '../../../components/Icons'
 import { useServerStore, useRouter } from '../../../hooks'
 import { messageStore } from '../../../store'
 import { useMultiServerStore, multiServerStore } from '../../../store/multiServerStore'
@@ -286,96 +301,93 @@ function ServerItem({
           }`}
       >
         <div className="flex items-center gap-1.5 min-w-0">
-        <button
-          type="button"
-          onClick={e => {
-            e.stopPropagation()
-            onSelect()
-          }}
-          aria-current={isActive ? 'true' : undefined}
-          className="min-w-0 flex-1 overflow-hidden bg-transparent border-none p-0 text-left"
-        >
-          <div className="min-w-0">
-            <div
-              className="text-[length:var(--fs-md)] font-medium text-text-100 truncate"
-              title={server.name}
+          <button
+            type="button"
+            onClick={e => {
+              e.stopPropagation()
+              onSelect()
+            }}
+            aria-current={isActive ? 'true' : undefined}
+            className="min-w-0 flex-1 overflow-hidden bg-transparent border-none p-0 text-left"
+          >
+            <div className="min-w-0">
+              <div className="text-[length:var(--fs-md)] font-medium text-text-100 truncate" title={server.name}>
+                {server.name}
+              </div>
+              <div className="text-[length:var(--fs-xs)] text-text-400 truncate font-mono flex items-center gap-1 mt-0.5 min-w-0">
+                <span className="truncate min-w-0" title={effectiveEndpointUrl(server, endpointState)}>
+                  {effectiveEndpointUrl(server, endpointState)}
+                </span>
+                {server.auth?.password && <KeyIcon size={10} className="shrink-0 text-text-400" />}
+              </div>
+            </div>
+          </button>
+          <div className="shrink-0 flex items-center gap-0.5">
+            <button
+              type="button"
+              disabled={!multiServerEnabled}
+              onClick={e => {
+                e.stopPropagation()
+                onToggleSubscribe()
+              }}
+              title={
+                !multiServerEnabled
+                  ? t('servers.enableMultiServerFirst', { defaultValue: 'Enable multi-server mode first' })
+                  : subscribed
+                    ? t('servers.unsubscribe')
+                    : t('servers.subscribe')
+              }
+              aria-label={subscribed ? t('servers.unsubscribe') : t('servers.subscribe')}
+              className={`p-1.5 rounded-md transition-colors ${
+                subscribed
+                  ? 'text-accent-main-100 hover:bg-accent-main-100/10'
+                  : 'text-text-400 hover:text-text-200 hover:bg-bg-200/70'
+              } ${!multiServerEnabled ? 'opacity-40 cursor-not-allowed' : ''}`}
             >
-              {server.name}
-            </div>
-            <div className="text-[length:var(--fs-xs)] text-text-400 truncate font-mono flex items-center gap-1 mt-0.5 min-w-0">
-              <span className="truncate min-w-0" title={effectiveEndpointUrl(server, endpointState)}>
-                {effectiveEndpointUrl(server, endpointState)}
-              </span>
-              {server.auth?.password && <KeyIcon size={10} className="shrink-0 text-text-400" />}
-            </div>
+              {subscribed ? <PlugIcon size={13} /> : <CircleIcon size={11} className="opacity-50" />}
+            </button>
+            <ServerHealthButton health={health} onCheck={onCheckHealth} />
+            <button
+              type="button"
+              className="p-1.5 rounded-md text-text-400 hover:text-accent-main-100 hover:bg-accent-main-100/10 transition-colors"
+              onClick={e => {
+                e.stopPropagation()
+                onPair()
+              }}
+              title={t('servers.pairServer')}
+              aria-label={t('servers.pairServer')}
+            >
+              <QrCodeIcon size={13} />
+            </button>
+            {!server.isDefault && (
+              <>
+                <button
+                  type="button"
+                  className="p-1.5 rounded-md text-text-400 hover:text-accent-main-100 hover:bg-accent-main-100/10 transition-colors"
+                  onClick={e => {
+                    e.stopPropagation()
+                    setEditing(true)
+                  }}
+                  title={t('servers.editServer')}
+                  aria-label={t('servers.editServer')}
+                >
+                  <PencilIcon size={13} />
+                </button>
+                <button
+                  type="button"
+                  className="p-1.5 rounded-md text-text-400 hover:text-danger-100 hover:bg-danger-100/10 transition-colors"
+                  onClick={e => {
+                    e.stopPropagation()
+                    setConfirmDelete(true)
+                  }}
+                  title={t('common:remove')}
+                  aria-label={t('common:remove')}
+                >
+                  <TrashIcon size={13} />
+                </button>
+              </>
+            )}
           </div>
-        </button>
-        <div className="shrink-0 flex items-center gap-0.5">
-          <button
-            type="button"
-            disabled={!multiServerEnabled}
-            onClick={e => {
-              e.stopPropagation()
-              onToggleSubscribe()
-            }}
-            title={
-              !multiServerEnabled
-                ? t('servers.enableMultiServerFirst', { defaultValue: 'Enable multi-server mode first' })
-                : subscribed
-                  ? t('servers.unsubscribe')
-                  : t('servers.subscribe')
-            }
-            aria-label={subscribed ? t('servers.unsubscribe') : t('servers.subscribe')}
-            className={`p-1.5 rounded-md transition-colors ${
-              subscribed
-                ? 'text-accent-main-100 hover:bg-accent-main-100/10'
-                : 'text-text-400 hover:text-text-200 hover:bg-bg-200/70'
-            } ${!multiServerEnabled ? 'opacity-40 cursor-not-allowed' : ''}`}
-          >
-            {subscribed ? <PlugIcon size={13} /> : <CircleIcon size={11} className="opacity-50" />}
-          </button>
-          <ServerHealthButton health={health} onCheck={onCheckHealth} />
-          <button
-            type="button"
-            className="p-1.5 rounded-md text-text-400 hover:text-accent-main-100 hover:bg-accent-main-100/10 transition-colors"
-            onClick={e => {
-              e.stopPropagation()
-              onPair()
-            }}
-            title={t('servers.pairServer')}
-            aria-label={t('servers.pairServer')}
-          >
-            <QrCodeIcon size={13} />
-          </button>
-          {!server.isDefault && (
-            <>
-              <button
-                type="button"
-                className="p-1.5 rounded-md text-text-400 hover:text-accent-main-100 hover:bg-accent-main-100/10 transition-colors"
-                onClick={e => {
-                  e.stopPropagation()
-                  setEditing(true)
-                }}
-                title={t('servers.editServer')}
-                aria-label={t('servers.editServer')}
-              >
-                <PencilIcon size={13} />
-              </button>
-              <button
-                type="button"
-                className="p-1.5 rounded-md text-text-400 hover:text-danger-100 hover:bg-danger-100/10 transition-colors"
-                onClick={e => {
-                  e.stopPropagation()
-                  setConfirmDelete(true)
-                }}
-                title={t('common:remove')}
-                aria-label={t('common:remove')}
-              >
-                <TrashIcon size={13} />
-              </button>
-            </>
-          )}
-        </div>
         </div>
 
         {/* 多地址列表（Issue #183）：仅当服务器配了 >1 个地址时出现，
@@ -420,9 +432,7 @@ function ServerItem({
                         className={`min-w-0 flex-1 flex items-center gap-1.5 px-1.5 py-1 rounded-md text-left transition-colors
                           ${isCurrent ? 'text-accent-main-100' : 'text-text-300 hover:bg-bg-200/70'}`}
                       >
-                        <span className="shrink-0 w-3">
-                          {isCurrent && <CheckIcon size={11} />}
-                        </span>
+                        <span className="shrink-0 w-3">{isCurrent && <CheckIcon size={11} />}</span>
                         <span className="truncate min-w-0 font-mono text-[length:var(--fs-xs)]" title={endpoint.url}>
                           {endpoint.url}
                         </span>
@@ -494,9 +504,7 @@ function EditServerForm({
    * 第一行即主地址（保存时同时写入 `server.url`），顺序即优先级。
    */
   const [endpoints, setEndpoints] = useState<EditableEndpoint[]>(() =>
-    toEditable(
-      server.endpoints?.length ? server.endpoints.map(endpoint => endpoint.url) : [server.url],
-    ),
+    toEditable(server.endpoints?.length ? server.endpoints.map(endpoint => endpoint.url) : [server.url]),
   )
   const [username, setUsername] = useState(server.auth?.username || '')
   const [password, setPassword] = useState(server.auth?.password || '')
@@ -611,7 +619,9 @@ function EditServerForm({
       {showAuth && (
         <>
           <div>
-            <label className="block text-[length:var(--fs-xs)] font-medium text-text-300 mb-1">{t('servers.username')}</label>
+            <label className="block text-[length:var(--fs-xs)] font-medium text-text-300 mb-1">
+              {t('servers.username')}
+            </label>
             <input
               type="text"
               value={username}
@@ -624,7 +634,9 @@ function EditServerForm({
             />
           </div>
           <div>
-            <label className="block text-[length:var(--fs-xs)] font-medium text-text-300 mb-1">{t('servers.password')}</label>
+            <label className="block text-[length:var(--fs-xs)] font-medium text-text-300 mb-1">
+              {t('servers.password')}
+            </label>
             <input
               type="password"
               value={password}
@@ -802,7 +814,9 @@ function AddServerForm({
       {showAuth && (
         <>
           <div>
-            <label className="block text-[length:var(--fs-xs)] font-medium text-text-300 mb-1">{t('servers.username')}</label>
+            <label className="block text-[length:var(--fs-xs)] font-medium text-text-300 mb-1">
+              {t('servers.username')}
+            </label>
             <input
               type="text"
               value={username}
@@ -815,7 +829,9 @@ function AddServerForm({
             />
           </div>
           <div>
-            <label className="block text-[length:var(--fs-xs)] font-medium text-text-300 mb-1">{t('servers.password')}</label>
+            <label className="block text-[length:var(--fs-xs)] font-medium text-text-300 mb-1">
+              {t('servers.password')}
+            </label>
             <input
               type="password"
               value={password}
@@ -842,7 +858,9 @@ function AddServerForm({
             </div>
           )}
 
-          <div className="text-[length:var(--fs-xs)] text-text-400 leading-relaxed">{t('servers.credentialsStorage')}</div>
+          <div className="text-[length:var(--fs-xs)] text-text-400 leading-relaxed">
+            {t('servers.credentialsStorage')}
+          </div>
         </>
       )}
 
@@ -977,7 +995,8 @@ export function ServersSettings() {
           description={
             multiServerConfig.enabled
               ? t('servers.subscribedCountHint', {
-                  defaultValue: '{{count}} servers subscribed. Use the plug icon on each server to join/leave the whitelist.',
+                  defaultValue:
+                    '{{count}} servers subscribed. Use the plug icon on each server to join/leave the whitelist.',
                   count: subscribedCount,
                 })
               : t('servers.multiServerModeOffHint', {
@@ -1023,11 +1042,17 @@ export function ServersSettings() {
                   <div ref={addMenuContentRef}>
                     <MenuItem
                       label={t('servers.addRemote')}
-                      onClick={() => { setAddMenuOpen(false); setAddingServer(true) }}
+                      onClick={() => {
+                        setAddMenuOpen(false)
+                        setAddingServer(true)
+                      }}
                     />
                     <MenuItem
                       label={t('servers.addWsl')}
-                      onClick={() => { setAddMenuOpen(false); setAddingWslServer(true) }}
+                      onClick={() => {
+                        setAddMenuOpen(false)
+                        setAddingWslServer(true)
+                      }}
                     />
                   </div>
                 </DropdownMenu>
@@ -1114,22 +1139,24 @@ export function ServersSettings() {
             />
           ))}
 
-        {addingServer && (
-          <AddServerForm
-            onAdd={(n, u, user, pass, endpoints) => {
-              const auth = pass ? { username: user || 'opencode', password: pass } : undefined
-              const s = addServer({ name: n, url: u, auth, endpoints })
-              setAddingServer(false)
-              void checkHealth(s.id)
-            }}
-            onCancel={() => setAddingServer(false)}
-          />
-        )}
+          {addingServer && (
+            <AddServerForm
+              onAdd={(n, u, user, pass, endpoints) => {
+                const auth = pass ? { username: user || 'opencode', password: pass } : undefined
+                const s = addServer({ name: n, url: u, auth, endpoints })
+                setAddingServer(false)
+                void checkHealth(s.id)
+              }}
+              onCancel={() => setAddingServer(false)}
+            />
+          )}
 
-        {servers.length === 0 && unreadyWslItems.length === 0 && !addingServer && (
-          <div className="text-[length:var(--fs-md)] text-text-400 text-center py-8">{t('servers.noServersConfigured')}</div>
-        )}
-      </div>
+          {servers.length === 0 && unreadyWslItems.length === 0 && !addingServer && (
+            <div className="text-[length:var(--fs-md)] text-text-400 text-center py-8">
+              {t('servers.noServersConfigured')}
+            </div>
+          )}
+        </div>
       </SettingsSection>
 
       <DialogAddWslServer

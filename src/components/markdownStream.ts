@@ -83,9 +83,7 @@ function suffixClosesOpenFence(raw: string, suffix: string) {
   // 只取末尾几个字符会丢掉行首和缩进信息。
   const lineStart = raw.lastIndexOf('\n') + 1
   const currentLine = raw.slice(lineStart)
-  const closePattern = new RegExp(
-    `(?:^|\\n)[ \\t]{0,3}${fence.char}{${fence.size},}[ \\t]*(?:\\n|$)`,
-  )
+  const closePattern = new RegExp(`(?:^|\\n)[ \\t]{0,3}${fence.char}{${fence.size},}[ \\t]*(?:\\n|$)`)
   return closePattern.test(currentLine + suffix)
 }
 
@@ -263,7 +261,8 @@ function updateHtmlContainerStack(raw: string, state: HtmlContainerState): numbe
   return null
 }
 
-const HTML_ARTIFACT_ROOT_PATTERN = /^\s*(?:<!--[\s\S]*?-->\s*)*<(?:address|article|aside|blockquote|center|details|dialog|div|dl|fieldset|figure|footer|form|header|html|main|nav|ol|section|svg|table|ul)\b/i
+const HTML_ARTIFACT_ROOT_PATTERN =
+  /^\s*(?:<!--[\s\S]*?-->\s*)*<(?:address|article|aside|blockquote|center|details|dialog|div|dl|fieldset|figure|footer|form|header|html|main|nav|ol|section|svg|table|ul)\b/i
 
 function mergeHtmlArtifactBlocks(blocks: MarkdownSourceBlock[]): MarkdownSourceBlock[] {
   const merged: MarkdownSourceBlock[] = []

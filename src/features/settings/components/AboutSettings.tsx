@@ -102,7 +102,9 @@ export function AboutSettings() {
           </div>
           <div className="flex items-center justify-between gap-4 py-2.5">
             <div className="text-[length:var(--fs-sm)] text-text-300">{t('about.latestVersion')}</div>
-            <div className="shrink-0 text-[length:var(--fs-sm)] font-semibold text-text-100 font-mono tabular-nums">{latestVersion}</div>
+            <div className="shrink-0 text-[length:var(--fs-sm)] font-semibold text-text-100 font-mono tabular-nums">
+              {latestVersion}
+            </div>
           </div>
         </div>
 
@@ -172,15 +174,12 @@ function DiagnosticsSection() {
           <RetryIcon size={12} />
           刷新
         </Button>
-        <span className="text-[length:var(--fs-sm)] text-text-400">
-          {new Date(refreshedAt).toLocaleTimeString()}
-        </span>
+        <span className="text-[length:var(--fs-sm)] text-text-400">{new Date(refreshedAt).toLocaleTimeString()}</span>
       </div>
 
       <div className="rounded-lg bg-bg-200/40 border border-border-200/40 px-3.5 py-3 text-[length:var(--fs-sm)] text-text-300 leading-relaxed">
         <div>
-          持有：{held.sessions.length} 个会话 / {held.totalMessages} 条消息 /{' '}
-          {(held.totalChars / 1024).toFixed(1)} KB
+          持有：{held.sessions.length} 个会话 / {held.totalMessages} 条消息 / {(held.totalChars / 1024).toFixed(1)} KB
         </div>
         {frame ? (
           <div>

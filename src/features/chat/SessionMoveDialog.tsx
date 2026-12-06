@@ -147,7 +147,9 @@ export function SessionMoveDialog({ isOpen, onClose, sessionId, directory }: Ses
                     {target.directory}
                   </span>
                 </span>
-                {movingTo === target.directory && <SpinnerIcon size={14} className="shrink-0 animate-spin text-text-400" />}
+                {movingTo === target.directory && (
+                  <SpinnerIcon size={14} className="shrink-0 animate-spin text-text-400" />
+                )}
               </button>
             ))
           )}
@@ -156,7 +158,9 @@ export function SessionMoveDialog({ isOpen, onClose, sessionId, directory }: Ses
         {/* 新建 worktree 并移入（官方菜单的 "create" 项） */}
         {projectID && (
           <div className="border-t border-border-100/50 pt-4">
-            <div className="mb-2 text-[length:var(--fs-sm)] text-text-400">{t('chat:sessionMove.newWorktreeSection')}</div>
+            <div className="mb-2 text-[length:var(--fs-sm)] text-text-400">
+              {t('chat:sessionMove.newWorktreeSection')}
+            </div>
             <div className="flex items-center gap-2">
               <input
                 type="text"

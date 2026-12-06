@@ -50,7 +50,12 @@ export function BtwDialog({ isOpen, onClose, sessionId, serverId, initialQuestio
       setError(false)
       setPending(true)
       try {
-        const text = await generateSessionAnswer(sessionId, [INSTRUCTIONS, trimmed].join('\n\n'), serverId, controller.signal)
+        const text = await generateSessionAnswer(
+          sessionId,
+          [INSTRUCTIONS, trimmed].join('\n\n'),
+          serverId,
+          controller.signal,
+        )
         if (controller.signal.aborted) return
         setAnswer(text.trim())
         setPending(false)

@@ -171,7 +171,8 @@ describe('currentToolSubagentName', () => {
   })
 })
 
-describe('currentToolOutput', () => {  it('running 时从 metadata.output 取（shell 边跑边出）', () => {
+describe('currentToolOutput', () => {
+  it('running 时从 metadata.output 取（shell 边跑边出）', () => {
     expect(currentToolOutput(tool({ state: { status: 'running', input: {}, metadata: { output: 'partial' } } }))).toBe(
       'partial',
     )

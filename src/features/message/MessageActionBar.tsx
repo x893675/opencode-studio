@@ -48,7 +48,11 @@ interface ForkActionButtonProps {
   forkMessageId?: string
 }
 
-export const ForkActionButton = memo(function ForkActionButton({ message, onFork, forkMessageId }: ForkActionButtonProps) {
+export const ForkActionButton = memo(function ForkActionButton({
+  message,
+  onFork,
+  forkMessageId,
+}: ForkActionButtonProps) {
   const { t } = useTranslation('message')
   const [isForking, setIsForking] = useState(false)
 

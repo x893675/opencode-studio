@@ -32,7 +32,7 @@ export function Drill({
     setPrevTargetKey(targetKey)
     setStack(targetStack ?? [])
   }
-  const liveStack = rootChanged || targetChanged ? targetStack ?? [] : stack
+  const liveStack = rootChanged || targetChanged ? (targetStack ?? []) : stack
 
   const api: DrillState = {
     stack: liveStack,
@@ -80,9 +80,7 @@ export function Drill({
                   const isLast = index === trail.length - 1
                   return (
                     <span key={`${frame.id}:${index}`} className="flex h-7 min-w-0 shrink-0 items-center gap-1">
-                      {index > 0 && (
-                        <ChevronRightIcon size={14} className="shrink-0 text-text-400" />
-                      )}
+                      {index > 0 && <ChevronRightIcon size={14} className="shrink-0 text-text-400" />}
                       <button
                         type="button"
                         disabled={isLast}
@@ -90,9 +88,7 @@ export function Drill({
                         aria-current={isLast ? 'page' : undefined}
                         title={frame.title}
                         className={`inline-flex h-7 min-w-0 max-w-[180px] items-center truncate text-[length:var(--fs-sm)] leading-none transition-colors ${
-                          isLast
-                            ? 'cursor-default font-semibold text-text-100'
-                            : 'text-text-300 hover:text-text-100'
+                          isLast ? 'cursor-default font-semibold text-text-100' : 'text-text-300 hover:text-text-100'
                         }`}
                       >
                         {frame.title}
@@ -147,7 +143,9 @@ export function DrillRow({
         {desc && <div className="mt-0.5 text-[length:var(--fs-xs)] leading-relaxed text-text-300">{desc}</div>}
       </div>
       {preview ? (
-        <span className="min-w-0 max-w-full truncate text-[length:var(--fs-xs)] text-text-400 sm:max-w-[200px] sm:text-right">{preview}</span>
+        <span className="min-w-0 max-w-full truncate text-[length:var(--fs-xs)] text-text-400 sm:max-w-[200px] sm:text-right">
+          {preview}
+        </span>
       ) : (
         <span className="hidden sm:block" />
       )}

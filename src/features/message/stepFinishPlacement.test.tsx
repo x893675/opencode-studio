@@ -108,7 +108,13 @@ const tool = (name: string): AssistantContent => ({
 
 describe('step 完成信息挂载位置', () => {
   it('消息末尾是正文时照样渲染（旧代码会整块丢掉）', () => {
-    render(<MessageRenderer message={assistant([reasoning('想想'), text('答案')])} turnDuration={11000} isTurnLatestAssistant />)
+    render(
+      <MessageRenderer
+        message={assistant([reasoning('想想'), text('答案')])}
+        turnDuration={11000}
+        isTurnLatestAssistant
+      />,
+    )
 
     expect(screen.getByText('答案')).toBeInTheDocument()
     expect(screen.getByText(/133\.2k/)).toBeInTheDocument()
@@ -122,13 +128,21 @@ describe('step 完成信息挂载位置', () => {
   })
 
   it('消息末尾是工具组时渲染', () => {
-    render(<MessageRenderer message={assistant([reasoning('想想'), tool('bash')])} turnDuration={11000} isTurnLatestAssistant />)
+    render(
+      <MessageRenderer
+        message={assistant([reasoning('想想'), tool('bash')])}
+        turnDuration={11000}
+        isTurnLatestAssistant
+      />,
+    )
 
     expect(screen.getByText(/133\.2k/)).toBeInTheDocument()
   })
 
   it('工具组在前、正文在末时渲染，且只渲染一次', () => {
-    render(<MessageRenderer message={assistant([tool('bash'), text('答案')])} turnDuration={11000} isTurnLatestAssistant />)
+    render(
+      <MessageRenderer message={assistant([tool('bash'), text('答案')])} turnDuration={11000} isTurnLatestAssistant />,
+    )
 
     expect(screen.getAllByText(/133\.2k/)).toHaveLength(1)
   })
@@ -149,22 +163,34 @@ describe('step 完成信息挂载位置', () => {
 
   it('壳内那截没有壳外副本时照常渲染', () => {
     render(
-      <MessageRenderer message={assistant([tool('bash')])} processContentScope="process" turnDuration={11000} isTurnLatestAssistant />,
+      <MessageRenderer
+        message={assistant([tool('bash')])}
+        processContentScope="process"
+        turnDuration={11000}
+        isTurnLatestAssistant
+      />,
     )
 
     expect(screen.getByText(/133\.2k/)).toBeInTheDocument()
   })
 
-  it("壳外 final 正文渲染", () => {
+  it('壳外 final 正文渲染', () => {
     render(
-      <MessageRenderer message={assistant([text('答案')])} processContentScope="final" turnDuration={11000} isTurnLatestAssistant />,
+      <MessageRenderer
+        message={assistant([text('答案')])}
+        processContentScope="final"
+        turnDuration={11000}
+        isTurnLatestAssistant
+      />,
     )
 
     expect(screen.getByText(/133\.2k/)).toBeInTheDocument()
   })
 
   it('latestOnly 开启且不是整轮最后一条时不渲染', () => {
-    const { container } = render(<MessageRenderer message={assistant([text('答案')])} turnDuration={11000} isTurnLatestAssistant={false} />)
+    const { container } = render(
+      <MessageRenderer message={assistant([text('答案')])} turnDuration={11000} isTurnLatestAssistant={false} />,
+    )
 
     expect(container.textContent).not.toContain('133.2k')
   })
