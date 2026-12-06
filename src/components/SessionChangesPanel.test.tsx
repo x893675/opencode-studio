@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
+import i18n from '../i18n'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SessionChangesPanel } from './SessionChangesPanel'
 import { changeScopeStore } from '../store/changeScopeStore'
@@ -45,6 +46,15 @@ function renderSessionChangesPanel() {
 }
 
 describe('SessionChangesPanel', () => {
+  it('explains when the tab has no session directory', () => {
+    render(
+      <FullscreenProvider>
+        <SessionChangesPanel sessionId="session-1" />
+      </FullscreenProvider>,
+    )
+    expect(screen.getByText(i18n.t('components:sessionChanges.noSessionDirectory'))).toBeTruthy()
+  })
+
   beforeEach(() => {
     changeScopeStore.clearAll()
     vi.useFakeTimers()

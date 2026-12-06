@@ -543,7 +543,17 @@
     "filterPlaceholder": "筛选...",
     "alreadyInUse": "已被占用",
     "resetToDefault": "恢复默认",
-    "clickToRebind": "点击快捷键进行重新绑定。Enter 确认，Esc 取消。",
+    "clickToRebind": "点击快捷键进行重新绑定。Enter 确认，Esc 取消，Delete 清空。",
+    "unset": "未设置",
+    "webOnlyPalette": "Web 端不启用应用级快捷键（会被浏览器抢占），请用命令面板执行操作。",
+    "conflict": {
+      "duplicate": "与「{{action}}」冲突",
+      "crossScope": "与终端作用域的「{{action}}」重复",
+      "systemReserved": "系统保留组合，无法保存",
+      "wmReserved": "窗口管理器保留组合，无法保存",
+      "terminalReserved": "终端会吃掉这个组合（shell 控制字符）"
+    },
+    "clearBinding": "清空绑定",
     "categories": {
       "general": "通用",
       "session": "会话",

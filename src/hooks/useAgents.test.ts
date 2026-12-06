@@ -1,3 +1,4 @@
+import { renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // ============================================
@@ -22,6 +23,7 @@ vi.mock('../store/serverStore', () => ({
     getActiveServerId: () => 'srv-1',
     subscribe: () => () => {},
   },
+  subscribeServerStore: () => () => {},
 }))
 
 async function flush() {
@@ -88,6 +90,20 @@ describe('useAgents shared catalog store', () => {
     expect(getSelectableAgentsMock).toHaveBeenCalledTimes(2)
     const dirs = getSelectableAgentsMock.mock.calls.map(call => call[0])
     expect(dirs.sort()).toEqual(['/a', '/b'])
+  })
+
+  it('returns a stable empty snapshot for a directory that has not been fetched', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { useAgents } = await import('./useAgents')
+    const { result } = renderHook(() => useAgents('/never-fetched', 'srv-9'))
+    await flush()
+
+    const uncachedSnapshot = consoleError.mock.calls.filter(call =>
+      String(call[0]).includes('getSnapshot should be cached'),
+    )
+    expect(uncachedSnapshot).toEqual([])
+    expect(Array.isArray(result.current.agents)).toBe(true)
+    consoleError.mockRestore()
   })
 
   it('ensureServerAgentsFresh skips healthy directories', async () => {

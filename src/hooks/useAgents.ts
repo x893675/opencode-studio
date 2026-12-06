@@ -39,8 +39,18 @@ function _key(serverId: string, directory?: string) {
   return `${serverId}::${directory ? normalizePathSeparators(directory) : ''}`
 }
 
+// 未拉取过的 (server, directory) 共用一个空态常量：useSyncExternalStore 的
+// getSnapshot 每次返回新对象会被 React 判成「快照一直在变」，轻则告警重则
+// 无限重渲染。useModels 里是同款写法，两处必须保持一致。
+const EMPTY_AGENTS_STATE: AgentsState = {
+  agents: [],
+  isLoading: true,
+  error: null,
+  fetchedOnce: false,
+}
+
 function _getState(key: string): AgentsState {
-  return _states.get(key) ?? { agents: [], isLoading: true, error: null, fetchedOnce: false }
+  return _states.get(key) ?? EMPTY_AGENTS_STATE
 }
 
 function _notify() {

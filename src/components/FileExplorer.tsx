@@ -7,6 +7,8 @@
 import { memo, useCallback, useMemo, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
+import { keybindingStore, matchesKeybinding } from '../store/keybindingStore'
+import { detectRuntime } from '../utils/platform'
 import { useFileExplorer, type FileTreeNode } from '../hooks'
 import { useVerticalSplitResize } from '../hooks/useVerticalSplitResize'
 import { layoutStore, previewMatchesDirectory, type PreviewActiveEntry, type PreviewFile } from '../store/layoutStore'
@@ -925,11 +927,22 @@ function FilePreview({
     return () => window.removeEventListener('beforeunload', beforeUnload)
   }, [isDirty])
 
-  // Ctrl/Cmd+S 保存（编辑器自身不绑，避免和输入框抢）
+  // 命令面板 / Web 端的「保存当前文件」入口
+  useEffect(() => {
+    if (!isEditing) return
+    const onSaveRequest = () => requestSave(false)
+    window.addEventListener('opencode:save-active-file', onSaveRequest)
+    return () => window.removeEventListener('opencode:save-active-file', onSaveRequest)
+  }, [isEditing, requestSave])
+
+  // 保存走快捷键注册表（默认 Leader+S，可改绑/可关闭）
   useEffect(() => {
     if (!isEditing) return
     const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+      if (detectRuntime() !== 'desktop') return
+      const saveKey = keybindingStore.getKey('saveFile')
+      if (!saveKey) return
+      if (matchesKeybinding(event, saveKey)) {
         event.preventDefault()
         requestSave(false)
       }

@@ -1,3 +1,4 @@
+import { renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // ============================================
@@ -33,6 +34,7 @@ vi.mock('../store/serverStore', () => ({
     },
     subscribe: () => () => {},
   },
+  subscribeServerStore: () => () => {},
 }))
 
 async function flush() {
@@ -81,6 +83,25 @@ describe('useModels cache self-healing', () => {
 
     // 数据健康：不重复请求
     expect(getActiveModelsMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('returns a stable empty snapshot for a server that has not been fetched', async () => {
+    getActiveModelsMock.mockResolvedValue([])
+    getProvidersMock.mockResolvedValue([])
+
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { useModels } = await import('./useModels')
+    const { result } = renderHook(() => useModels('srv-unknown'))
+    await flush()
+
+    // 未拉取过的服务器共用同一个空态对象：每次返回新对象会让
+    // useSyncExternalStore 认为快照一直在变（React 会告警并强制重渲染）
+    const uncachedSnapshot = consoleError.mock.calls.filter(call =>
+      String(call[0]).includes('getSnapshot should be cached'),
+    )
+    expect(uncachedSnapshot).toEqual([])
+    expect(result.current.isLoading).toBe(true)
+    consoleError.mockRestore()
   })
 
   it('refreshes on server-switch server change events', async () => {

@@ -570,6 +570,14 @@ export const SessionChangesPanel = memo(function SessionChangesPanel({
   )
   const showPreview = !initialLoading && selectedDiff !== null && !(error && diffs.length === 0)
 
+  if (!directory) {
+    return (
+      <div className="p-4 text-center text-text-400 text-[length:var(--fs-sm)]">
+        {t('sessionChanges.noSessionDirectory')}
+      </div>
+    )
+  }
+
   if (projectLoading && !project) {
     return <div className="p-4 text-center text-text-400 text-[length:var(--fs-sm)]">{t('sessionChanges.loadingChanges')}</div>
   }

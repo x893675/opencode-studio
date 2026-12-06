@@ -8,6 +8,7 @@ import {
   subscribeKeybindingStore,
   type KeybindingAction,
 } from '../../store/keybindingStore'
+import { detectRuntime } from '../../utils/platform'
 
 interface WelcomeScreenProps {
   onNewChat: () => void
@@ -56,7 +57,7 @@ export function WelcomeScreen({ onNewChat, onOpenProject }: WelcomeScreenProps) 
     { label: t('chat:welcome.switchTabs'), combos: [shortcutOf('previousTab'), shortcutOf('nextTab')] },
     { label: t('commands:toggleSidebar'), combos: [shortcutOf('toggleSidebar')] },
     { label: t('commands:openSettings'), combos: [shortcutOf('openSettings')] },
-  ].filter(row => row.combos.some(Boolean))
+  ].filter(row => detectRuntime() === 'desktop' && row.combos.some(Boolean))
 
   return (
     <div

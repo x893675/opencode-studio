@@ -15,6 +15,7 @@
 - API 统一经 `src/api/sdk.ts` 的 `@opencode/client/promise` 客户端：直接返回数据，失败 reject，没有 v1 的 `{ data, error }` 包装。该层处理服务器、Basic Auth、超时和 Tauri HTTP；不要在业务代码里绕过它另建客户端。
 - Tauri 请求必须等待 `plugin-http` 加载，不能回退到 WebView 原生 fetch（会触发 CORS）。SSE 接线在 `src/api/events.ts` → `src/hooks/useGlobalEvents.ts` → stores。
 - 内部 pane/消息/子会话键为 `${serverId}::${sessionId}`，使用 `src/utils/sessionKey.ts` 的 helper；发 API 前解析出原始 ID 与目标服务器。传入 messageStore 的事件 `data.sessionID` 必须先作用域化，不能拿信封上的原始 ID 直接落库；切换 active server 不应清空其他服务器 pane 的数据。
+- 快捷键默认值一律用 `Leader` 表达（macOS `⌘` / Windows·Linux `Ctrl`），定义表不要写死 `Meta`/`Cmd`；平台差异只允许走 `platformKeys`，匹配以 `KeyboardEvent.code` 为准（`e.key` 在 macOS 上会被 Option/Shift 改写）。Web 端除命令面板（`webEnabled`）外不注册快捷键。
 - 消息直接消费 v2 判别联合（`type`、`content`），以 `src/types/api/message.ts`、`src/store/messageStore.ts` 为准；不要重建 v1 `{ info, parts }` 投影。`docs/archive/` 是历史迁移资料，`docs/api/` 的 OpenAPI JSON 也不是当前 codegen 来源。
 - 修改 API 路径时区分两层前缀：Vite `/api` 代理保留后端 v2 的 `/api`；Docker 构建设置 `VITE_API_BASE_URL=/api`，Caddy 的 `handle_path /api/*` 则剥离部署前缀。不要机械地统一 rewrite 行为；SSE 反代必须保留 `flush_interval -1`。
 - Shiki 的加载/预打包策略在 `vite.config.ts`，高亮运行于 `src/workers/shikiWorker.ts`；不要随意把 worker 依赖加入 `optimizeDeps.include`，会引发重优化后的 chunk URL 失效或昂贵的全量预打包。

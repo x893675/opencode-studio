@@ -14,6 +14,8 @@
     "noTextMatches": "No matches found",
     "fileMatches": "Files",
     "failedToLoadFiles": "Failed to load files",
+    "directoryUnavailable": "Session directory is unavailable: {{directory}}. Pick a project folder to continue.",
+    "noSessionDirectory": "This tab has no session directory.",
     "failedToLoadFile": "Failed to load file",
     "textSearchFailed": "Search failed",
     "binaryFile": "Binary file — preview not available",
@@ -79,6 +81,7 @@
   "sessionChanges": {
     "loadingChanges": "Loading changes...",
     "failedToLoad": "Failed to load changes",
+    "noSessionDirectory": "This tab has no session directory. Pick a session from the sidebar.",
     "mode": "Change mode",
     "modeHint": "Review scope",
     "noGitChanges": "No uncommitted changes yet",

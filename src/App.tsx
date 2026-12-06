@@ -1,4 +1,14 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { invoke } from '@tauri-apps/api/core'
 import { Sidebar } from './features/chat'
@@ -49,7 +59,9 @@ import {
 import { uiErrorHandler, isSameDirectory, collectActiveDirectories } from './utils'
 import { makeSessionKey, sessionKeyToServerId, splitSessionKey } from './utils/sessionKey'
 import { sessionRouteDirectory } from './utils/sessionDirectory'
+import { resolvePanelDirectory } from './utils/panelDirectory'
 import { multiServerStore } from './store/multiServerStore'
+import { themeStore } from './store/themeStore'
 import { serverStore } from './store/serverStore'
 import { initNotificationSound } from './utils/notificationSoundBridge'
 import { dispatchSidebarResizePause } from './features/chat/sidebar/sidebarToggle'
@@ -851,7 +863,32 @@ function App() {
     sidebarExpanded,
   ])
 
-  const focusedDirectory = focusedRouteDirectory || ''
+  // 右侧面板 / 文件树 / 变更面板绑「聚焦 pane 的会话目录」，全局 currentDirectory 只给没有会话的标签兜底。
+  // 会话目录按 serverId 从会话索引解析，保证多服务器下不会把本地路径发给远端。
+  const focusedSessionDirectory = useSyncExternalStore(
+    sessionIndexStore.subscribe,
+    () => {
+      const sessionKey = paneLayout.focusedSessionId
+      if (!sessionKey) return undefined
+      const { serverId, sessionId } = splitSessionKey(sessionKey)
+      return resolveSessionDirectory(serverId, sessionId)
+    },
+    () => undefined,
+  )
+
+  const panelDirectory = useMemo(
+    () =>
+      resolvePanelDirectory({
+        sessionDirectory: focusedSessionDirectory,
+        tabDirectory: isChatTab(activeTab) ? activeTab.context.directory : undefined,
+        globalDirectory: currentDirectory,
+        isChatTab: isChatTab(activeTab),
+        hasSession: Boolean(paneLayout.focusedSessionId),
+      }),
+    [focusedSessionDirectory, activeTab, currentDirectory, paneLayout.focusedSessionId],
+  )
+
+  const focusedDirectory = panelDirectory.directory ?? ''
 
   // 右侧面板（文件/diff/终端）绑定焦点 session 的服务器：
   // 切换焦点 session 到另一服务器时，右侧面板内容跟随该服务器而不是活动服务器
@@ -933,6 +970,13 @@ function App() {
 
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false)
 
+  // 侧栏竖条的命令面板按钮（Web 端没有快捷键，必须有按钮入口）
+  useEffect(() => {
+    const onOpenCommandPalette = () => setCommandPaletteOpen(true)
+    window.addEventListener('opencode:open-command-palette', onOpenCommandPalette)
+    return () => window.removeEventListener('opencode:open-command-palette', onOpenCommandPalette)
+  }, [])
+
   const handleNewTerminal = useCallback(async () => {
     try {
       const pty = await createPtySession({ cwd: focusedDirectory }, focusedDirectory)
@@ -981,6 +1025,18 @@ function App() {
       selectModel: () => focusedController?.openModelSelector(),
       toggleAgent: () => focusedController?.toggleAgent(),
       cancelMessage: () => focusedController?.cancelMessage(),
+      closeTab: () => {
+        if (activeTabId) handleCloseSessionTab(activeTabId)
+      },
+      focusSessionSearch: () => {
+        layoutStore.setSidebarExpanded(true)
+        requestAnimationFrame(() => {
+          document.querySelector<HTMLInputElement>('input[name="sidebar-chat-search"]')?.focus()
+        })
+      },
+      toggleTheme: () => {
+        themeStore.setColorMode(themeStore.isDark ? 'light' : 'dark')
+      },
       copyLastResponse: () => focusedController?.copyLastResponse(),
       toggleFullAuto: () => focusedController?.toggleFullAuto(),
       // Pane
@@ -1031,6 +1087,8 @@ function App() {
       handleToggleRightPanel,
       handleNewTerminal,
       handleNewSession,
+      handleCloseSessionTab,
+      activeTabId,
       applyTabActivation,
       paneLayout.focusedPaneId,
       paneLayout.isSplit,
@@ -1091,6 +1149,60 @@ function App() {
         description: t('commands:openTimestampToolDesc'),
         category: t('commands:categories.tools'),
         action: () => handleOpenTool('timestamp'),
+      },
+      {
+        id: 'saveFile',
+        label: t('commands:saveFile'),
+        description: t('commands:saveFileDesc'),
+        category: t('commands:categories.general'),
+        shortcut: getShortcut('saveFile'),
+        action: () => window.dispatchEvent(new CustomEvent('opencode:save-active-file')),
+      },
+      {
+        id: 'toggleTheme',
+        label: t('commands:toggleTheme'),
+        description: t('commands:toggleThemeDesc'),
+        category: t('commands:categories.general'),
+        action: () => themeStore.setColorMode(themeStore.isDark ? 'light' : 'dark'),
+      },
+      {
+        id: 'closeTab',
+        label: t('commands:closeTab'),
+        description: t('commands:closeTabDesc'),
+        category: t('commands:categories.session'),
+        action: () => {
+          if (activeTabId) handleCloseSessionTab(activeTabId)
+        },
+        when: () => Boolean(activeTabId),
+      },
+      {
+        id: 'focusSessionSearch',
+        label: t('commands:focusSessionSearch'),
+        description: t('commands:focusSessionSearchDesc'),
+        category: t('commands:categories.session'),
+        action: () => {
+          layoutStore.setSidebarExpanded(true)
+          requestAnimationFrame(() => {
+            document.querySelector<HTMLInputElement>('input[name="sidebar-chat-search"]')?.focus()
+          })
+        },
+      },
+      {
+        id: 'sendMessage',
+        label: t('commands:sendMessage'),
+        description: t('commands:sendMessageDesc'),
+        category: t('commands:categories.message'),
+        shortcut: getShortcut('sendMessage'),
+        action: () => window.dispatchEvent(new CustomEvent('opencode:send-message')),
+        when: () => isChatTab(activeTab),
+      },
+      {
+        id: 'toggleFullAuto',
+        label: t('commands:toggleFullAuto'),
+        description: t('commands:toggleFullAutoDesc'),
+        category: t('commands:categories.permission'),
+        shortcut: getShortcut('toggleFullAuto'),
+        action: () => focusedController?.toggleFullAuto(),
       },
       {
         id: 'toggleSidebar',
@@ -1287,6 +1399,9 @@ function App() {
     handleToggleRightPanel,
     focusedController,
     handleNewTerminal,
+    handleCloseSessionTab,
+    activeTab,
+    activeTabId,
     applyTabActivation,
     paneLayout.focusedPaneId,
     paneLayout.isSplit,
