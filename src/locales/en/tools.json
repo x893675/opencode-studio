@@ -183,6 +183,9 @@
       "invalidOffset": "Invalid UTC offset",
       "outOfRange": "Outside the representable time range",
       "unrecognized": "Unrecognized time format"
-    }
+    },
+    "searchZone": "Search time zones",
+    "zoneEmpty": "No matching time zones",
+    "zoneTruncated": "Showing the first {{shown}} of {{total}} — keep typing to narrow down"
   }
 }

@@ -183,6 +183,9 @@
       "invalidOffset": "时区偏移不合法",
       "outOfRange": "超出可表示的时间范围",
       "unrecognized": "无法识别的时间格式"
-    }
+    },
+    "searchZone": "搜索时区",
+    "zoneEmpty": "没有匹配的时区",
+    "zoneTruncated": "只显示前 {{shown}} 个（共 {{total}} 个），继续输入缩小范围"
   }
 }

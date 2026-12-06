@@ -2,12 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../../components/ui'
 import { ClockIcon, RetryIcon } from '../../../components/Icons'
-import { CopyAction, Segmented, Toggle, toolInputClass, toolSelectClass } from '../shared/ToolControls'
+import { CopyAction, Segmented, Toggle, toolInputClass } from '../shared/ToolControls'
 import { ResultWell, ToolScroll } from '../shared/ToolLayout'
 import { readToolDraft, writeToolDraft } from '../toolPageStore'
 import { parseTimestamp, TimestampError, type EpochUnit } from './lib/parse'
 import { buildTimestampOutputs } from './lib/format'
 import { browserTimeZone, listTimeZones } from './lib/timezone'
+import { TimeZoneSelect } from './TimeZoneSelect'
 
 type UnitOption = 'auto' | EpochUnit
 
@@ -138,18 +139,12 @@ export function TimestampTool() {
           </div>
           <div className="flex items-center gap-2">
             <span className="text-[length:var(--fs-xs)] text-text-400">{t('timestamp.timeZone')}</span>
-            <select
+            <TimeZoneSelect
               value={draft.timeZone}
-              aria-label={t('timestamp.timeZone')}
-              onChange={event => patch({ timeZone: event.target.value })}
-              className={`${toolSelectClass} max-w-[18rem]`}
-            >
-              {timeZones.map(zone => (
-                <option key={zone} value={zone}>
-                  {zone}
-                </option>
-              ))}
-            </select>
+              zones={timeZones}
+              onChange={zone => patch({ timeZone: zone })}
+              label={t('timestamp.timeZone')}
+            />
           </div>
         </div>
 
