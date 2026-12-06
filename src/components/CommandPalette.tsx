@@ -8,6 +8,7 @@ import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { SearchIcon, FileIcon, MessageSquareIcon } from './Icons'
 import { searchFiles } from '../api'
+import { detectRuntime } from '../utils/platform'
 import { formatKeybinding, parseKeybinding } from '../store/keybindingStore'
 import { useDelayedRender } from '../hooks/useDelayedRender'
 import { scrollItemIntoView } from '../utils/scrollUtils'
@@ -355,7 +356,7 @@ export function CommandPalette({ isOpen, onClose, commands, directory, sessions,
                       {cmd.description && <div className="text-[length:var(--fs-sm)] text-text-400 truncate">{cmd.description}</div>}
                     </div>
                   </div>
-                  {cmd.shortcut && (
+                  {cmd.shortcut && detectRuntime() === 'desktop' && (
                     <div className="shrink-0 ml-4">
                       <ShortcutDisplay shortcut={cmd.shortcut} />
                     </div>

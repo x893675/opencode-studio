@@ -155,5 +155,13 @@
     "zoomOut": "缩小",
     "zoomReset": "重置（双击）",
     "zoomIn": "放大"
-  }
+  },
+  "saveFile": "保存当前文件",
+  "saveFileDesc": "保存文件浏览器中正在编辑的文件",
+  "closeTab": "关闭当前标签",
+  "closeTabDesc": "关闭当前会话标签页",
+  "focusSessionSearch": "聚焦会话搜索",
+  "focusSessionSearchDesc": "把焦点移到侧栏的会话搜索框",
+  "toggleTheme": "切换主题",
+  "toggleThemeDesc": "在亮色与暗色主题之间切换"
 }

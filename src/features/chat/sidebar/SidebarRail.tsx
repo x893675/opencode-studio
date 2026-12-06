@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { LogoMark, NewChatIcon, SearchIcon } from '../../../components/Icons'
+import { KeyboardIcon, LogoMark, NewChatIcon, SearchIcon } from '../../../components/Icons'
 import { TOOL_IDS, type ToolId } from '../../tools/toolIds'
 import { TOOL_META } from '../../tools/toolMeta'
 import { SidebarFooter } from './SidebarFooter'
@@ -34,7 +34,7 @@ export function SidebarRail({
   activeToolId = null,
   onOpenTool,
 }: SidebarRailProps) {
-  const { t } = useTranslation(['chat', 'tools'])
+  const { t } = useTranslation(['chat', 'tools', 'commands'])
 
   // 行高固定 32px：与面板的「搜索框 / 标签行 / 列表首行」一一对齐（pt-3.5 与面板的
   // pt-3 + 搜索行 pt-0.5 抵消），不要再加间距
@@ -76,6 +76,17 @@ export function SidebarRail({
         className="flex h-8 w-8 items-center justify-center rounded-lg text-text-300 transition-all duration-200 hover:bg-bg-200 hover:text-text-100 active:scale-[0.98]"
       >
         <SearchIcon size={18} />
+      </button>
+
+      <button
+        type="button"
+        onClick={() => window.dispatchEvent(new CustomEvent('opencode:open-command-palette'))}
+        aria-label={t('commands:commandPalette')}
+        title={t('commands:commandPalette')}
+        data-rail-command-palette
+        className="flex h-8 w-8 items-center justify-center rounded-lg text-text-300 transition-all duration-200 hover:bg-bg-200 hover:text-text-100 active:scale-[0.98]"
+      >
+        <KeyboardIcon size={18} />
       </button>
 
       <div aria-hidden="true" className="my-1 h-px w-6 shrink-0 bg-border-200/60" />

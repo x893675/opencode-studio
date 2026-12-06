@@ -155,5 +155,13 @@
     "zoomOut": "Zoom out",
     "zoomReset": "Reset (double-click / double-tap)",
     "zoomIn": "Zoom in"
-  }
+  },
+  "saveFile": "Save Current File",
+  "saveFileDesc": "Save the file opened in the file explorer",
+  "closeTab": "Close Current Tab",
+  "closeTabDesc": "Close the current session tab",
+  "focusSessionSearch": "Focus Session Search",
+  "focusSessionSearchDesc": "Move focus to the sidebar session search",
+  "toggleTheme": "Toggle Theme",
+  "toggleThemeDesc": "Switch between light and dark theme"
 }

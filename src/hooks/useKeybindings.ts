@@ -6,9 +6,11 @@ import { useEffect, useCallback, useSyncExternalStore } from 'react'
 import {
   keybindingStore,
   subscribeKeybindingStore,
-  matchesKeybinding,
+  matchesParsedKeybinding,
   type KeybindingAction,
   type KeybindingConfig,
+  type KeybindingConflict,
+  type KeybindingScope,
 } from '../store/keybindingStore'
 
 /**
@@ -30,6 +32,10 @@ export function useKeybindingStore() {
     return keybindingStore.setKeybinding(action, newKey)
   }, [])
 
+  const clearKeybinding = useCallback((action: KeybindingAction) => {
+    return keybindingStore.clearKeybinding(action)
+  }, [])
+
   const resetKeybinding = useCallback((action: KeybindingAction) => {
     return keybindingStore.resetKeybinding(action)
   }, [])
@@ -42,8 +48,12 @@ export function useKeybindingStore() {
     return keybindingStore.getKey(action)
   }, [])
 
-  const isKeyUsed = useCallback((keyStr: string, excludeAction?: KeybindingAction, scope?: KeybindingConfig['scope']) => {
+  const isKeyUsed = useCallback((keyStr: string, excludeAction?: KeybindingAction, scope?: KeybindingScope) => {
     return keybindingStore.isKeyUsed(keyStr, excludeAction, scope)
+  }, [])
+
+  const checkConflict = useCallback((action: KeybindingAction, keyStr: string): KeybindingConflict | null => {
+    return keybindingStore.checkConflict(action, keyStr)
   }, [])
 
   const getByCategory = useCallback((category: KeybindingConfig['category']) => {
@@ -53,16 +63,36 @@ export function useKeybindingStore() {
   return {
     keybindings,
     setKeybinding,
+    clearKeybinding,
     resetKeybinding,
     resetAll,
     getKey,
     isKeyUsed,
+    checkConflict,
     getByCategory,
+  }
+}
+
+export interface OpenLayerContext {
+  dialog: boolean
+  dropdown: boolean
+  shellMode: boolean
+}
+
+function readOpenLayers(target: HTMLElement | null): OpenLayerContext {
+  return {
+    dialog: document.querySelector('[role="dialog"]') !== null || document.querySelector('[data-modal]') !== null,
+    dropdown: document.querySelector('[data-dropdown-open]') !== null,
+    // shell mode 的输入框自己处理 Escape（退出 shell mode）
+    shellMode: target?.closest('[data-shell-mode]') != null,
   }
 }
 
 /**
  * 全局快捷键监听 Hook
+ *
+ * 派发顺序：Web 端启用规则 → 空绑定跳过 → 修饰键精确匹配（e.code 优先）
+ *   → 浮层屏蔽（blockedBy）→ 输入框规则（allowInInput）→ 执行
  *
  * @param handlers - 快捷键动作处理器映射
  * @param enabled - 是否启用监听 (默认 true)
@@ -72,65 +102,40 @@ export function useGlobalKeybindings(handlers: KeybindingHandlers, enabled = tru
     if (!enabled) return
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      // 忽略在输入框中的快捷键 (除了特定的如 Escape)
-      const target = e.target as HTMLElement
-      const isInput = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable
-      if (target.closest('.xterm')) return
+      if (e.defaultPrevented) return
+      // 输入法组合中：任何全局键都不该抢
+      if (e.isComposing || e.keyCode === 229) return
+      // AltGr 在德语/波兰语等布局里是 Ctrl+Alt，会产出字符
+      if (typeof e.getModifierState === 'function' && e.getModifierState('AltGraph')) return
 
-      // 检查是否有模态框/对话框/下拉菜单打开
-      // 如果有，只允许特定的快捷键通过
-      const hasOpenDialog =
-        document.querySelector('[role="dialog"]') !== null ||
-        document.querySelector('[data-modal]') !== null ||
-        document.querySelector('.fixed.inset-0') !== null
-      const hasOpenDropdown = document.querySelector('[data-dropdown-open]') !== null
+      const target = e.target as HTMLElement | null
+      const isInput =
+        target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA' || target?.isContentEditable === true
+      const inXterm = target?.closest('.xterm') != null
+      const hasModifier = e.altKey || e.ctrlKey || e.metaKey
 
-      // shell mode 的输入框自己处理 Escape（退出 shell mode，官方 machine.ts:203），
-      // 不能落到全局 cancelMessage 上
-      const inShellMode = target.closest('[data-shell-mode]') !== null
+      // 终端里只放行带修饰键的全局动作（⌘J / ⌘, 之类），单键（Esc 等）留给 shell / vim
+      if (inXterm && !hasModifier) return
 
-      // 遍历所有配置的快捷键
-      const keybindings = keybindingStore.getAll()
+      const layers = readOpenLayers(target)
 
-      for (const kb of keybindings) {
-        if (kb.scope !== 'global') continue
+      for (const entry of keybindingStore.getGlobalEntries()) {
+        if (!keybindingStore.isEnabledOn(entry.action)) continue
+        if (!matchesParsedKeybinding(e, entry.parsed)) continue
 
-        if (matchesKeybinding(e, kb.currentKey)) {
-          const handler = handlers[kb.action]
+        const definition = keybindingStore.getDefinition(entry.action)
+        if (!definition) continue
 
-          // 某些快捷键在输入框中也应该生效
-          // 带修饰键的快捷键（Alt+X, Ctrl+Shift+X）不会和文本输入冲突，放行
-          const hasModifier = e.altKey || e.ctrlKey || e.metaKey
-          const allowInInput = ['cancelMessage', 'sendMessage'].includes(kb.action) || hasModifier
+        if (definition.blockedBy?.some(context => layers[context])) continue
+        if (isInput && !definition.allowInInput && !hasModifier) continue
 
-          // 当有模态框打开时，这些快捷键应该让模态框自己处理
-          const blockWhenDialogOpen = ['cancelMessage', 'sendMessage'].includes(kb.action)
+        const handler = handlers[entry.action]
+        if (!handler) continue
 
-          // 当有下拉菜单打开时，Escape 应该让下拉菜单自己处理
-          const blockWhenDropdownOpen = kb.action === 'cancelMessage'
-
-          // 如果有模态框打开且是需要阻止的快捷键，跳过
-          if (hasOpenDialog && blockWhenDialogOpen) {
-            continue
-          }
-
-          // 如果有下拉菜单打开且是 Escape，跳过让下拉菜单处理
-          if (hasOpenDropdown && blockWhenDropdownOpen) {
-            continue
-          }
-
-          // shell mode 输入框内的 Escape 由输入框自己消费
-          if (inShellMode && kb.action === 'cancelMessage') {
-            continue
-          }
-
-          if (handler && (!isInput || allowInInput)) {
-            e.preventDefault()
-            e.stopPropagation()
-            handler()
-            return
-          }
-        }
+        e.preventDefault()
+        e.stopPropagation()
+        handler()
+        return
       }
     }
 

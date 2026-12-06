@@ -19,6 +19,7 @@ import { parsePtyFrame } from '../utils/ptyProtocol'
 import { isTauri } from '../utils/tauri'
 import { copyTextToClipboard, readTextFromClipboard } from '../utils/clipboard'
 import { hapticTap } from '../utils/haptics'
+import { detectPlatform, detectRuntime } from '../utils/platform'
 import { keybindingStore } from '../store/keybindingStore'
 import i18n from '../i18n'
 
@@ -234,8 +235,11 @@ function hasStickyModifier(sticky: StickyModifiers): boolean {
   return sticky.ctrl || sticky.alt
 }
 
+/** 各平台终端自己的粘贴组合：命中时交还给浏览器原生 paste，不自己读剪贴板 */
 function isNativePasteShortcut(event: KeyboardEvent) {
-  return (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'v'
+  if (event.altKey || event.shiftKey || event.key.toLowerCase() !== 'v') return false
+  if (detectPlatform() === 'macos') return event.metaKey && !event.ctrlKey
+  return event.ctrlKey && !event.metaKey
 }
 
 function canReadClipboardText() {
@@ -558,6 +562,8 @@ export const Terminal = memo(function Terminal({ ptyId, directory, serverId, isA
 
     terminal.attachCustomKeyEventHandler(event => {
       if (event.type !== 'keydown') return true
+      // Web 端不注册应用级快捷键：终端复制粘贴交给浏览器原生
+      if (detectRuntime() === 'web') return true
 
       const action = keybindingStore.findMatchingAction(event, 'terminal')
       if (action === 'terminal.paste') {

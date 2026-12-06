@@ -543,7 +543,17 @@
     "filterPlaceholder": "Filter...",
     "alreadyInUse": "Already in use",
     "resetToDefault": "Reset to default",
-    "clickToRebind": "Click a shortcut to rebind. Enter confirm, Esc cancel.",
+    "clickToRebind": "Click a shortcut to rebind. Enter confirms, Esc cancels, Delete clears.",
+    "unset": "Not set",
+    "webOnlyPalette": "Shortcuts are disabled in the browser (they conflict with browser keys). Use the command palette instead.",
+    "conflict": {
+      "duplicate": "Conflicts with \"{{action}}\"",
+      "crossScope": "Duplicated by a terminal-scope \"{{action}}\"",
+      "systemReserved": "Reserved by the system, cannot save",
+      "wmReserved": "Reserved by the window manager, cannot save",
+      "terminalReserved": "The terminal consumes this combination (shell control key)"
+    },
+    "clearBinding": "Clear binding",
     "categories": {
       "general": "General",
       "session": "Session",

@@ -1,28 +1,41 @@
 /**
  * KeybindingsSection - 快捷键设置
  * 简洁平铺列表，无 emoji，搜索即过滤
+ *
+ * 平台化改造后：
+ *   - 显示当前平台的键帽（macOS 符号 / Windows·Linux 文字）
+ *   - 支持「未设置」与清空绑定（录制时按 Delete / Backspace）
+ *   - 冲突按原因提示（重复 / 系统保留 / 窗口管理器 / 终端控制字符）
+ *   - Web 端不注册快捷键，整页替换为说明
  */
 
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useKeybindingStore } from '../../hooks/useKeybindings'
 import { keyEventToString, formatKeybinding, parseKeybinding } from '../../store/keybindingStore'
+import type { KeybindingAction, KeybindingConfig, KeybindingConflict } from '../../store/keybindingStore'
+import { detectRuntime } from '../../utils/platform'
 import { UndoIcon, SearchIcon } from '../../components/Icons'
-import type { KeybindingConfig, KeybindingAction } from '../../store/keybindingStore'
 import { SettingsSection } from './components/SettingsUI'
 
 const ACTION_TRANSLATION_KEYS: Record<KeybindingAction, { label: string; description: string }> = {
   openSettings: { label: 'openSettings', description: 'openSettingsDesc' },
+  openSettingsShortcuts: { label: 'openShortcutsSettings', description: 'openShortcutsSettingsDesc' },
   openProject: { label: 'openProject', description: 'openProjectDesc' },
   commandPalette: { label: 'commandPalette', description: 'commandPaletteDesc' },
   toggleSidebar: { label: 'toggleSidebar', description: 'toggleSidebarDesc' },
   toggleRightPanel: { label: 'toggleRightPanel', description: 'toggleRightPanelDesc' },
   focusInput: { label: 'focusInput', description: 'focusInputDesc' },
+  saveFile: { label: 'saveFile', description: 'saveFileDesc' },
+  toggleTheme: { label: 'toggleTheme', description: 'toggleThemeDesc' },
   newSession: { label: 'newSession', description: 'newSessionDesc' },
   previousSession: { label: 'previousSession', description: 'previousSessionDesc' },
   nextSession: { label: 'nextSession', description: 'nextSessionDesc' },
   previousTab: { label: 'previousTab', description: 'previousTabDesc' },
   nextTab: { label: 'nextTab', description: 'nextTabDesc' },
+  closeTab: { label: 'closeTab', description: 'closeTabDesc' },
+  archiveSession: { label: 'archiveSession', description: 'archiveSessionDesc' },
+  focusSessionSearch: { label: 'focusSessionSearch', description: 'focusSessionSearchDesc' },
   toggleTerminal: { label: 'toggleTerminal', description: 'toggleTerminalDesc' },
   newTerminal: { label: 'newTerminal', description: 'newTerminalDesc' },
   'terminal.copySelection': { label: 'terminalCopySelection', description: 'terminalCopySelectionDesc' },
@@ -39,6 +52,15 @@ const ACTION_TRANSLATION_KEYS: Record<KeybindingAction, { label: string; descrip
   splitDown: { label: 'splitDown', description: 'splitDownDesc' },
   closePane: { label: 'closePane', description: 'closePaneDesc' },
   togglePaneFullscreen: { label: 'togglePaneFullscreen', description: 'togglePaneFullscreenDesc' },
+}
+
+const CONFLICT_MESSAGE_KEYS: Record<KeybindingConflict['code'], string> = {
+  'duplicate-in-scope': 'keybindings.conflict.duplicate',
+  'duplicate-cross-scope': 'keybindings.conflict.crossScope',
+  'system-reserved': 'keybindings.conflict.systemReserved',
+  'wm-reserved': 'keybindings.conflict.wmReserved',
+  'terminal-reserved': 'keybindings.conflict.terminalReserved',
+  empty: '',
 }
 
 // ============================================
@@ -58,10 +80,20 @@ function Kbd({ children }: { children: React.ReactNode }) {
   )
 }
 
-function ShortcutDisplay({ shortcut, className }: { shortcut: string; className?: string }) {
-  const parsed = parseKeybinding(shortcut)
-  const formatted = formatKeybinding(parsed)
-  const parts = formatted.split(' + ')
+function ShortcutDisplay({
+  shortcut,
+  className,
+  unsetLabel,
+}: {
+  shortcut: string
+  className?: string
+  unsetLabel: string
+}) {
+  if (!shortcut) {
+    return <span className={`text-[length:var(--fs-sm)] text-text-400 ${className || ''}`}>{unsetLabel}</span>
+  }
+
+  const parts = formatKeybinding(parseKeybinding(shortcut)).split(' + ').filter(Boolean)
   return (
     <span className={`inline-flex items-center gap-0.5 ${className || ''}`}>
       {parts.map((p, i) => (
@@ -78,33 +110,56 @@ function ShortcutDisplay({ shortcut, className }: { shortcut: string; className?
 interface KeybindingRowProps {
   config: KeybindingConfig
   onEdit: (action: KeybindingAction, newKey: string) => void
+  onClear: (action: KeybindingAction) => void
   onReset: (action: KeybindingAction) => void
-  isKeyUsed: (key: string, exclude?: KeybindingAction, scope?: KeybindingConfig['scope']) => boolean
-  t: (key: string) => string
+  checkConflict: (action: KeybindingAction, key: string) => KeybindingConflict | null
+  labelOf: (action: KeybindingAction) => string
+  t: (key: string, options?: Record<string, unknown>) => string
 }
 
-function KeybindingRow({ config, onEdit, onReset, isKeyUsed, t }: KeybindingRowProps) {
+function KeybindingRow({ config, onEdit, onClear, onReset, checkConflict, labelOf, t }: KeybindingRowProps) {
   const [isEditing, setIsEditing] = useState(false)
   const [tempKey, setTempKey] = useState('')
   const [error, setError] = useState('')
   const captureRef = useRef<HTMLDivElement>(null)
-  const isModified = config.currentKey !== config.defaultKey
 
   useEffect(() => {
     if (isEditing) captureRef.current?.focus()
   }, [isEditing])
 
+  const describeConflict = useCallback(
+    (key: string) => {
+      const conflict = checkConflict(config.action, key)
+      if (!conflict) return ''
+      const messageKey = CONFLICT_MESSAGE_KEYS[conflict.code]
+      if (!messageKey) return ''
+      const other = conflict.otherAction ? labelOf(conflict.otherAction) : ''
+      return t(messageKey, { action: other })
+    },
+    [checkConflict, config.action, labelOf, t],
+  )
+
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
       e.preventDefault()
       e.stopPropagation()
+
+      // Delete / Backspace：清空绑定（「未设置」）
+      if ((e.key === 'Delete' || e.key === 'Backspace') && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        onClear(config.action)
+        setTempKey('')
+        setError('')
+        setIsEditing(false)
+        return
+      }
+
       if (['Control', 'Alt', 'Shift', 'Meta'].includes(e.key)) return
 
       const newKey = keyEventToString(e)
       setTempKey(newKey)
-      setError(isKeyUsed(newKey, config.action, config.scope) ? t('keybindings.alreadyInUse') : '')
+      setError(newKey ? describeConflict(newKey) : '')
     },
-    [isKeyUsed, config.action, config.scope, t],
+    [config.action, describeConflict, onClear],
   )
 
   const confirm = useCallback(() => {
@@ -151,7 +206,7 @@ function KeybindingRow({ config, onEdit, onReset, isKeyUsed, t }: KeybindingRowP
       <span className="min-w-0 flex-1 truncate pr-2 text-[length:var(--fs-md)] text-text-200">{config.label}</span>
 
       {/* Reset */}
-      {isModified && !isEditing && (
+      {config.isModified && !isEditing && (
         <button
           type="button"
           onClick={() => onReset(config.action)}
@@ -193,12 +248,13 @@ function KeybindingRow({ config, onEdit, onReset, isKeyUsed, t }: KeybindingRowP
           }}
           className={`
             h-7 shrink-0 flex items-center gap-0.5 px-1 rounded transition-colors
-            ${isModified ? 'hover:bg-accent-main-100/10' : 'hover:bg-bg-200/60'}
+            ${config.isModified ? 'hover:bg-accent-main-100/10' : 'hover:bg-bg-200/60'}
           `}
         >
           <ShortcutDisplay
             shortcut={config.currentKey}
-            className={isModified ? '[&_kbd]:border-accent-main-100/40 [&_kbd]:text-accent-main-100' : ''}
+            unsetLabel={t('keybindings.unset')}
+            className={config.isModified ? '[&_kbd]:border-accent-main-100/40 [&_kbd]:text-accent-main-100' : ''}
           />
         </button>
       )}
@@ -232,9 +288,10 @@ const CATEGORY_LABELS: Record<KeybindingConfig['category'], string> = {
 
 export function KeybindingsSection() {
   const { t } = useTranslation(['settings', 'common', 'commands'])
-  const { keybindings, setKeybinding, resetKeybinding, resetAll, isKeyUsed } = useKeybindingStore()
+  const { keybindings, setKeybinding, clearKeybinding, resetKeybinding, resetAll, checkConflict } = useKeybindingStore()
   const [search, setSearch] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
+  const isWeb = detectRuntime() === 'web'
 
   const localizedKeybindings = useMemo(
     () =>
@@ -245,6 +302,8 @@ export function KeybindingsSection() {
       })),
     [keybindings, t],
   )
+
+  const labelOf = useCallback((action: KeybindingAction) => t(`commands:${ACTION_TRANSLATION_KEYS[action].label}`), [t])
 
   // 搜索直接过滤，不需要 toggle
   const filtered = useMemo(() => {
@@ -266,12 +325,22 @@ export function KeybindingsSection() {
     [filtered],
   )
 
-  const hasModifications = localizedKeybindings.some(kb => kb.currentKey !== kb.defaultKey)
+  const hasModifications = localizedKeybindings.some(kb => kb.isModified)
 
   // 自动聚焦搜索
   useEffect(() => {
     searchRef.current?.focus()
   }, [])
+
+  if (isWeb) {
+    return (
+      <SettingsSection title={t('keybindings.title')} description={t('keybindings.clickToRebind')}>
+        <div className="rounded-lg border border-border-200/60 bg-bg-100/40 p-4 text-[length:var(--fs-sm)] leading-relaxed text-text-300">
+          {t('keybindings.webOnlyPalette')}
+        </div>
+      </SettingsSection>
+    )
+  }
 
   return (
     <SettingsSection
@@ -319,8 +388,10 @@ export function KeybindingsSection() {
                   key={item.action}
                   config={item}
                   onEdit={setKeybinding}
+                  onClear={clearKeybinding}
                   onReset={resetKeybinding}
-                  isKeyUsed={isKeyUsed}
+                  checkConflict={checkConflict}
+                  labelOf={labelOf}
                   t={t}
                 />
               ))}
@@ -328,7 +399,6 @@ export function KeybindingsSection() {
           ))
         )}
       </div>
-
     </SettingsSection>
   )
 }

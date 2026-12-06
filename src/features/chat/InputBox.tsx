@@ -998,6 +998,13 @@ function InputBoxComponent({
     [text, mentionStartIndex, mentionQuery],
   )
 
+  // 命令面板 / Web 端的「发送消息」入口（Web 没有快捷键）
+  useEffect(() => {
+    const onSendRequest = () => handleSend()
+    window.addEventListener('opencode:send-message', onSendRequest)
+    return () => window.removeEventListener('opencode:send-message', onSendRequest)
+  }, [handleSend])
+
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
       const nativeEvent = e.nativeEvent

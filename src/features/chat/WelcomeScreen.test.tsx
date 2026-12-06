@@ -4,9 +4,19 @@ import i18n from '../../i18n'
 import { keybindingStore } from '../../store/keybindingStore'
 import { WelcomeScreen } from './WelcomeScreen'
 
+// 面板只在桌面端显示快捷键提示；固定成 macOS 让键帽断言可预期
+vi.mock('../../utils/platform', () => ({
+  detectRuntime: () => 'desktop',
+  detectPlatform: () => 'macos',
+  isMacLike: () => true,
+  leaderModifier: () => 'meta',
+  leaderLabel: () => '⌘',
+}))
+
 describe('WelcomeScreen', () => {
   beforeEach(() => {
     i18n.changeLanguage('zh-CN')
+    keybindingStore.resetAll()
   })
 
   it('标题、说明与新建 / 打开项目入口都在', () => {
@@ -28,15 +38,14 @@ describe('WelcomeScreen', () => {
     const { container, unmount } = render(<WelcomeScreen onNewChat={vi.fn()} onOpenProject={vi.fn()} />)
 
     const kbdText = () => [...container.querySelectorAll('kbd')].map(node => node.textContent)
-    // 默认绑定是 Alt+N（拆成两个胶囊显示）
-    expect(kbdText()).toContain('Alt')
+    // 默认绑定 Leader+N 在 macOS 上显示为 ⌘ + N
+    expect(kbdText()).toContain('⌘')
     expect(kbdText()).toContain('N')
 
     act(() => {
-      keybindingStore.setKeybinding('newSession', 'Meta+N')
+      keybindingStore.setKeybinding('newSession', 'Leader+Alt+N')
     })
-    const updated = [...container.querySelectorAll('kbd')].map(node => node.textContent)
-    expect(updated).toContain('⌘')
+    expect(kbdText()).toContain('⌥')
 
     act(() => {
       keybindingStore.resetKeybinding('newSession')

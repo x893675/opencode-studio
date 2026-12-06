@@ -61,6 +61,7 @@ import { makeSessionKey, sessionKeyToServerId, splitSessionKey } from './utils/s
 import { sessionRouteDirectory } from './utils/sessionDirectory'
 import { resolvePanelDirectory } from './utils/panelDirectory'
 import { multiServerStore } from './store/multiServerStore'
+import { themeStore } from './store/themeStore'
 import { serverStore } from './store/serverStore'
 import { initNotificationSound } from './utils/notificationSoundBridge'
 import { dispatchSidebarResizePause } from './features/chat/sidebar/sidebarToggle'
@@ -969,6 +970,13 @@ function App() {
 
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false)
 
+  // 侧栏竖条的命令面板按钮（Web 端没有快捷键，必须有按钮入口）
+  useEffect(() => {
+    const onOpenCommandPalette = () => setCommandPaletteOpen(true)
+    window.addEventListener('opencode:open-command-palette', onOpenCommandPalette)
+    return () => window.removeEventListener('opencode:open-command-palette', onOpenCommandPalette)
+  }, [])
+
   const handleNewTerminal = useCallback(async () => {
     try {
       const pty = await createPtySession({ cwd: focusedDirectory }, focusedDirectory)
@@ -1017,6 +1025,18 @@ function App() {
       selectModel: () => focusedController?.openModelSelector(),
       toggleAgent: () => focusedController?.toggleAgent(),
       cancelMessage: () => focusedController?.cancelMessage(),
+      closeTab: () => {
+        if (activeTabId) handleCloseSessionTab(activeTabId)
+      },
+      focusSessionSearch: () => {
+        layoutStore.setSidebarExpanded(true)
+        requestAnimationFrame(() => {
+          document.querySelector<HTMLInputElement>('input[name="sidebar-chat-search"]')?.focus()
+        })
+      },
+      toggleTheme: () => {
+        themeStore.setColorMode(themeStore.isDark ? 'light' : 'dark')
+      },
       copyLastResponse: () => focusedController?.copyLastResponse(),
       toggleFullAuto: () => focusedController?.toggleFullAuto(),
       // Pane
@@ -1067,6 +1087,8 @@ function App() {
       handleToggleRightPanel,
       handleNewTerminal,
       handleNewSession,
+      handleCloseSessionTab,
+      activeTabId,
       applyTabActivation,
       paneLayout.focusedPaneId,
       paneLayout.isSplit,
@@ -1127,6 +1149,60 @@ function App() {
         description: t('commands:openTimestampToolDesc'),
         category: t('commands:categories.tools'),
         action: () => handleOpenTool('timestamp'),
+      },
+      {
+        id: 'saveFile',
+        label: t('commands:saveFile'),
+        description: t('commands:saveFileDesc'),
+        category: t('commands:categories.general'),
+        shortcut: getShortcut('saveFile'),
+        action: () => window.dispatchEvent(new CustomEvent('opencode:save-active-file')),
+      },
+      {
+        id: 'toggleTheme',
+        label: t('commands:toggleTheme'),
+        description: t('commands:toggleThemeDesc'),
+        category: t('commands:categories.general'),
+        action: () => themeStore.setColorMode(themeStore.isDark ? 'light' : 'dark'),
+      },
+      {
+        id: 'closeTab',
+        label: t('commands:closeTab'),
+        description: t('commands:closeTabDesc'),
+        category: t('commands:categories.session'),
+        action: () => {
+          if (activeTabId) handleCloseSessionTab(activeTabId)
+        },
+        when: () => Boolean(activeTabId),
+      },
+      {
+        id: 'focusSessionSearch',
+        label: t('commands:focusSessionSearch'),
+        description: t('commands:focusSessionSearchDesc'),
+        category: t('commands:categories.session'),
+        action: () => {
+          layoutStore.setSidebarExpanded(true)
+          requestAnimationFrame(() => {
+            document.querySelector<HTMLInputElement>('input[name="sidebar-chat-search"]')?.focus()
+          })
+        },
+      },
+      {
+        id: 'sendMessage',
+        label: t('commands:sendMessage'),
+        description: t('commands:sendMessageDesc'),
+        category: t('commands:categories.message'),
+        shortcut: getShortcut('sendMessage'),
+        action: () => window.dispatchEvent(new CustomEvent('opencode:send-message')),
+        when: () => isChatTab(activeTab),
+      },
+      {
+        id: 'toggleFullAuto',
+        label: t('commands:toggleFullAuto'),
+        description: t('commands:toggleFullAutoDesc'),
+        category: t('commands:categories.permission'),
+        shortcut: getShortcut('toggleFullAuto'),
+        action: () => focusedController?.toggleFullAuto(),
       },
       {
         id: 'toggleSidebar',
@@ -1323,6 +1399,9 @@ function App() {
     handleToggleRightPanel,
     focusedController,
     handleNewTerminal,
+    handleCloseSessionTab,
+    activeTab,
+    activeTabId,
     applyTabActivation,
     paneLayout.focusedPaneId,
     paneLayout.isSplit,
