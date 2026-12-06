@@ -105,7 +105,7 @@ export function ProjectDialog({ isOpen, onClose, onSelect, initialPath = '', ser
         let path = initialPath
         if (!path) {
           try {
-            const p = await getPath(serverId)
+            const p = await getPath(undefined, serverId)
             // v2 的 LocationPublicInfo 没有 home；用服务器工作目录作为默认起点
             path = p.directory
           } catch {

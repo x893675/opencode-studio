@@ -74,7 +74,7 @@ export function DirectoryProvider({ children }: { children: ReactNode }) {
         setUrlDirectory(undefined)
       }
       setPathInfo(null)
-      getPath(multiServerStore.isEnabled() ? multiServerStore.getFocusedServerId() : undefined)
+      getPath(undefined, multiServerStore.isEnabled() ? multiServerStore.getFocusedServerId() : undefined)
         .then(setPathInfo)
         .catch(handleError('get path info', 'api'))
     })
@@ -83,7 +83,7 @@ export function DirectoryProvider({ children }: { children: ReactNode }) {
   // 加载路径信息（活动/焦点服务器变化时刷新）
   useEffect(() => {
     setPathInfo(null)
-    getPath(pathServerId).then(setPathInfo).catch(handleError('get path info', 'api'))
+    getPath(undefined, pathServerId).then(setPathInfo).catch(handleError('get path info', 'api'))
   }, [pathServerId])
 
   // 保存 savedDirectories 到 per-server storage

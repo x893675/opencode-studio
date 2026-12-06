@@ -19,7 +19,7 @@ import { DropdownMenu, MenuItem } from '../../components/ui'
 import { getWebsearchProviders } from '../../api/client'
 import { usePresence } from '../../hooks'
 import { useChatViewport } from './chatViewport'
-import { keybindingStore, matchesKeybinding } from '../../store/keybindingStore'
+import { keybindingStore } from '../../store/keybindingStore'
 import type { ApiFormInfo, FormAnswer } from '../../api'
 import type { FormStringField } from '@opencode/client/promise'
 
@@ -209,8 +209,7 @@ export function WebsearchDock({
       if (!specific) handleDisable()
       return
     }
-    const sendKey = keybindingStore.getKey('sendMessage')
-    if (sendKey && matchesKeybinding(event.nativeEvent, sendKey)) {
+    if (keybindingStore.matchesAction('sendMessage', event.nativeEvent)) {
       event.preventDefault()
       if (!busy && !unavailable && selected) handleEnable()
     }

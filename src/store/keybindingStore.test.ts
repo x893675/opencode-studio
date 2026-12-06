@@ -165,6 +165,33 @@ describe('keybinding store defaults', () => {
   })
 })
 
+describe('composable action matching', () => {
+  let store: KeybindingStore
+
+  beforeEach(() => {
+    localStorage.clear()
+    store = new KeybindingStore('macos')
+  })
+
+  it('accepts the platform leader and the legacy Ctrl+Enter alias for send', () => {
+    const leaderEnter = keyboardEvent('Enter', { metaKey: true })
+    const legacyEnter = keyboardEvent('Enter', { ctrlKey: true })
+
+    expect(store.matchesAction('sendMessage', leaderEnter, 'macos')).toBe(true)
+    expect(store.matchesAction('sendMessage', legacyEnter, 'macos')).toBe(true)
+    expect(store.matchesAction('sendMessage', keyboardEvent('Enter'), 'macos')).toBe(false)
+  })
+
+  it('drops the alias once the user rebinds the action', () => {
+    store.setKeybinding('sendMessage', 'Leader+Shift+Enter', 'macos')
+
+    expect(store.matchesAction('sendMessage', keyboardEvent('Enter', { metaKey: true, shiftKey: true }), 'macos')).toBe(
+      true,
+    )
+    expect(store.matchesAction('sendMessage', keyboardEvent('Enter', { ctrlKey: true }), 'macos')).toBe(false)
+  })
+})
+
 describe('keybinding storage migration', () => {
   beforeEach(() => {
     localStorage.clear()

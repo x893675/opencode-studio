@@ -49,7 +49,7 @@ import { createUploadId } from '../../api/file'
 import { notificationStore } from '../../store/notificationStore'
 import { LOCAL_SERVER_ID, serverStore, subscribeServerStore } from '../../store/serverStore'
 import { sessionKeyToServerId } from '../../utils/sessionKey'
-import { keybindingStore, matchesKeybinding } from '../../store/keybindingStore'
+import { keybindingStore } from '../../store/keybindingStore'
 import { themeStore } from '../../store/themeStore'
 import { useChatViewport } from './chatViewport'
 import type { ApiAgent } from '../../api/client'
@@ -1136,8 +1136,7 @@ function InputBoxComponent({
       }
 
       // 发送消息（读取 keybinding 配置）
-      const sendKey = keybindingStore.getKey('sendMessage')
-      if (sendKey && !isImeComposing && matchesKeybinding(nativeEvent, sendKey)) {
+      if (!isImeComposing && keybindingStore.matchesAction('sendMessage', nativeEvent)) {
         e.preventDefault()
         handleSend()
       }
