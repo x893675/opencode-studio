@@ -77,6 +77,11 @@ export interface ThemePreset {
   description: string
   light: ThemeColors
   dark: ThemeColors
+  /**
+   * 可选附加 CSS（跟随主题注入，位于颜色变量之后）。
+   * 用于表现层增强（选区染色、霓虹光晕等），导入的官方主题通常不带。
+   */
+  css?: string
 }
 
 // ============================================
@@ -901,6 +906,854 @@ export const obsidianTheme: ThemePreset = {
 }
 
 // ============================================
+// Cyber Neon 主题 - 赛博霓虹（青 / 品红）
+// ============================================
+// 设计理念：
+// - 深夜靛蓝底 + 高饱和青蓝主色、品红辅助色，暗色下有明显霓虹光晕
+// - 日间收敛为淡冰蓝底 + 深青主色，保留赛博气质但可长时间阅读
+
+/**
+ * 霓虹系主题共用的表现层增强。
+ * 只消费主题变量，亮/暗两套自动跟随；用户自定义 CSS 排在后面，仍可覆盖。
+ */
+const NEON_EFFECTS = `/* Neon accents: gradient fills, glow, selection tint */
+::selection {
+  background: hsl(var(--accent-main-100) / 0.35);
+  color: hsl(var(--text-100));
+}
+[class~='bg-accent-main-000'],
+[class~='bg-accent-main-100'] {
+  background-image: linear-gradient(135deg, hsl(var(--accent-main-100)), hsl(var(--accent-secondary-100)));
+  box-shadow: 0 0 20px hsl(var(--accent-main-100) / 0.32);
+}
+[class~='bg-accent-main-000']:hover,
+[class~='bg-accent-main-100']:hover {
+  filter: brightness(1.1);
+}
+.markdown-content a {
+  text-shadow: 0 0 12px hsl(var(--accent-main-100) / 0.35);
+}`
+
+const cyberNeonLight: ThemeColors = {
+  background: {
+    bg000: '190 60% 99%',
+    bg100: '190 45% 97%',
+    bg200: '195 35% 94%',
+    bg300: '200 25% 90%',
+    bg400: '205 20% 85%',
+  },
+  text: {
+    text000: '0 0% 100%',
+    text100: '230 35% 14%',
+    text200: '230 25% 32%',
+    text300: '230 18% 46%',
+    text400: '230 12% 58%',
+    text500: '230 10% 70%',
+    text600: '230 12% 82%',
+  },
+  accent: {
+    brand: '190 90% 40%',
+    main000: '190 95% 34%',
+    main100: '190 95% 40%',
+    main200: '190 95% 48%',
+    secondary100: '315 80% 52%',
+  },
+  semantic: {
+    success100: '160 70% 38%',
+    success200: '160 65% 30%',
+    successBg: '160 60% 94%',
+    warning100: '38 95% 45%',
+    warning200: '32 88% 38%',
+    warningBg: '45 95% 93%',
+    danger000: '350 75% 42%',
+    danger100: '350 80% 52%',
+    danger200: '350 85% 60%',
+    dangerBg: '350 80% 95%',
+    danger900: '350 60% 92%',
+    info100: '205 90% 45%',
+    info200: '205 90% 55%',
+    infoBg: '205 90% 95%',
+  },
+  border: {
+    border100: '200 30% 84%',
+    border200: '200 25% 79%',
+    border300: '200 22% 72%',
+  },
+  special: {
+    alwaysBlack: '0 0% 0%',
+    alwaysWhite: '0 0% 100%',
+    oncolor100: '0 0% 100%',
+  },
+}
+
+const cyberNeonDark: ThemeColors = {
+  background: {
+    bg000: '245 40% 12%',
+    bg100: '246 45% 8%',
+    bg200: '248 50% 6%',
+    bg300: '250 55% 4%',
+    bg400: '252 60% 2%',
+  },
+  text: {
+    text000: '0 0% 100%',
+    text100: '190 30% 93%',
+    text200: '195 20% 74%',
+    text300: '200 14% 58%',
+    text400: '205 10% 46%',
+    text500: '215 10% 36%',
+    text600: '235 14% 26%',
+  },
+  accent: {
+    brand: '187 100% 58%',
+    main000: '187 95% 47%',
+    main100: '187 100% 60%',
+    main200: '180 100% 70%',
+    secondary100: '315 100% 68%',
+  },
+  semantic: {
+    success100: '158 90% 55%',
+    success200: '158 85% 65%',
+    successBg: '158 50% 14%',
+    warning100: '40 100% 60%',
+    warning200: '40 95% 70%',
+    warningBg: '40 50% 14%',
+    danger000: '350 95% 68%',
+    danger100: '350 90% 62%',
+    danger200: '350 95% 72%',
+    dangerBg: '350 45% 15%',
+    danger900: '350 40% 24%',
+    info100: '200 100% 68%',
+    info200: '200 100% 76%',
+    infoBg: '200 50% 15%',
+  },
+  border: {
+    border100: '240 22% 24%',
+    border200: '240 20% 29%',
+    border300: '240 18% 36%',
+  },
+  special: {
+    alwaysBlack: '0 0% 0%',
+    alwaysWhite: '0 0% 100%',
+    oncolor100: '0 0% 100%',
+  },
+}
+
+export const cyberNeonTheme: ThemePreset = {
+  id: 'cyber-neon',
+  name: 'Cyber Neon',
+  description: 'Deep indigo with cyan and magenta neon glow',
+  light: cyberNeonLight,
+  dark: cyberNeonDark,
+  css: NEON_EFFECTS,
+}
+
+// ============================================
+// Phosphor 主题 - CRT 荧光绿
+// ============================================
+// 设计理念：
+// - 老式绿色单色显示器：近黑绿底 + 磷光绿文字/主色
+// - 日间改为淡绿纸张，像打印出来的终端记录
+
+const phosphorLight: ThemeColors = {
+  background: {
+    bg000: '120 30% 99%',
+    bg100: '120 25% 96%',
+    bg200: '120 20% 93%',
+    bg300: '120 16% 89%',
+    bg400: '120 14% 84%',
+  },
+  text: {
+    text000: '0 0% 100%',
+    text100: '140 40% 12%',
+    text200: '140 28% 28%',
+    text300: '140 20% 42%',
+    text400: '140 15% 55%',
+    text500: '140 12% 66%',
+    text600: '140 12% 80%',
+  },
+  accent: {
+    brand: '130 75% 32%',
+    main000: '130 80% 26%',
+    main100: '130 75% 33%',
+    main200: '130 70% 40%',
+    secondary100: '90 60% 40%',
+  },
+  semantic: {
+    success100: '130 70% 32%',
+    success200: '130 65% 26%',
+    successBg: '130 60% 93%',
+    warning100: '40 85% 42%',
+    warning200: '35 80% 35%',
+    warningBg: '45 85% 92%',
+    danger000: '0 65% 40%',
+    danger100: '0 70% 50%',
+    danger200: '0 72% 58%',
+    dangerBg: '0 70% 95%',
+    danger900: '0 55% 92%',
+    info100: '190 70% 38%',
+    info200: '190 65% 48%',
+    infoBg: '190 70% 94%',
+  },
+  border: {
+    border100: '130 18% 84%',
+    border200: '130 16% 78%',
+    border300: '130 14% 70%',
+  },
+  special: {
+    alwaysBlack: '0 0% 0%',
+    alwaysWhite: '0 0% 100%',
+    oncolor100: '0 0% 100%',
+  },
+}
+
+const phosphorDark: ThemeColors = {
+  background: {
+    bg000: '150 40% 9%',
+    bg100: '150 45% 6%',
+    bg200: '150 50% 4%',
+    bg300: '150 55% 3%',
+    bg400: '150 60% 2%',
+  },
+  text: {
+    text000: '0 0% 100%',
+    text100: '120 60% 82%',
+    text200: '120 45% 66%',
+    text300: '120 35% 52%',
+    text400: '120 28% 42%',
+    text500: '120 22% 34%',
+    text600: '130 20% 26%',
+  },
+  accent: {
+    brand: '120 100% 55%',
+    main000: '120 90% 45%',
+    main100: '120 100% 58%',
+    main200: '120 100% 68%',
+    secondary100: '80 90% 55%',
+  },
+  semantic: {
+    success100: '130 90% 55%',
+    success200: '130 85% 65%',
+    successBg: '130 45% 12%',
+    warning100: '45 95% 60%',
+    warning200: '45 90% 70%',
+    warningBg: '45 40% 12%',
+    danger000: '5 90% 65%',
+    danger100: '5 85% 60%',
+    danger200: '5 90% 70%',
+    dangerBg: '5 40% 13%',
+    danger900: '5 35% 22%',
+    info100: '180 85% 60%',
+    info200: '180 85% 70%',
+    infoBg: '180 40% 12%',
+  },
+  border: {
+    border100: '140 25% 20%',
+    border200: '140 22% 26%',
+    border300: '140 20% 33%',
+  },
+  special: {
+    alwaysBlack: '0 0% 0%',
+    alwaysWhite: '0 0% 100%',
+    oncolor100: '0 0% 100%',
+  },
+}
+
+export const phosphorTheme: ThemePreset = {
+  id: 'phosphor',
+  name: 'Phosphor',
+  description: 'Retro CRT green terminal, monochrome and geeky',
+  light: phosphorLight,
+  dark: phosphorDark,
+  css: NEON_EFFECTS,
+}
+
+// ============================================
+// Synthwave 主题 - 紫粉合成波
+// ============================================
+
+const synthwaveLight: ThemeColors = {
+  background: {
+    bg000: '300 40% 99%',
+    bg100: '300 30% 97%',
+    bg200: '300 24% 94%',
+    bg300: '300 20% 90%',
+    bg400: '295 16% 85%',
+  },
+  text: {
+    text000: '0 0% 100%',
+    text100: '280 35% 14%',
+    text200: '280 24% 32%',
+    text300: '280 16% 46%',
+    text400: '280 12% 58%',
+    text500: '280 10% 70%',
+    text600: '280 10% 82%',
+  },
+  accent: {
+    brand: '320 80% 45%',
+    main000: '320 85% 38%',
+    main100: '320 80% 45%',
+    main200: '320 78% 52%',
+    secondary100: '45 90% 40%',
+  },
+  semantic: {
+    success100: '150 65% 36%',
+    success200: '150 60% 28%',
+    successBg: '150 55% 94%',
+    warning100: '38 92% 44%',
+    warning200: '32 86% 37%',
+    warningBg: '45 92% 92%',
+    danger000: '355 70% 42%',
+    danger100: '355 75% 52%',
+    danger200: '355 80% 60%',
+    dangerBg: '355 75% 95%',
+    danger900: '355 55% 92%',
+    info100: '205 85% 45%',
+    info200: '205 85% 55%',
+    infoBg: '205 85% 95%',
+  },
+  border: {
+    border100: '300 18% 85%',
+    border200: '300 16% 80%',
+    border300: '300 14% 73%',
+  },
+  special: {
+    alwaysBlack: '0 0% 0%',
+    alwaysWhite: '0 0% 100%',
+    oncolor100: '0 0% 100%',
+  },
+}
+
+const synthwaveDark: ThemeColors = {
+  background: {
+    bg000: '268 45% 12%',
+    bg100: '269 50% 8%',
+    bg200: '270 55% 6%',
+    bg300: '272 60% 4%',
+    bg400: '274 65% 2%',
+  },
+  text: {
+    text000: '0 0% 100%',
+    text100: '300 30% 94%',
+    text200: '300 20% 76%',
+    text300: '300 14% 60%',
+    text400: '300 10% 48%',
+    text500: '290 10% 38%',
+    text600: '270 12% 27%',
+  },
+  accent: {
+    brand: '320 100% 68%',
+    main000: '320 95% 56%',
+    main100: '320 100% 68%',
+    main200: '315 100% 76%',
+    secondary100: '45 100% 62%',
+  },
+  semantic: {
+    success100: '150 85% 55%',
+    success200: '150 80% 65%',
+    successBg: '150 45% 14%',
+    warning100: '45 100% 62%',
+    warning200: '45 95% 72%',
+    warningBg: '45 45% 14%',
+    danger000: '355 100% 68%',
+    danger100: '355 95% 62%',
+    danger200: '355 100% 72%',
+    dangerBg: '355 45% 15%',
+    danger900: '355 40% 24%',
+    info100: '200 100% 68%',
+    info200: '200 100% 76%',
+    infoBg: '200 45% 15%',
+  },
+  border: {
+    border100: '275 30% 24%',
+    border200: '275 28% 30%',
+    border300: '275 25% 38%',
+  },
+  special: {
+    alwaysBlack: '0 0% 0%',
+    alwaysWhite: '0 0% 100%',
+    oncolor100: '0 0% 100%',
+  },
+}
+
+export const synthwaveTheme: ThemePreset = {
+  id: 'synthwave',
+  name: 'Synthwave',
+  description: 'Neon pink and amber on deep violet',
+  light: synthwaveLight,
+  dark: synthwaveDark,
+  css: NEON_EFFECTS,
+}
+
+// ============================================
+// Tokyo Night 主题 - 深夜蓝紫
+// ============================================
+
+const tokyoNightLight: ThemeColors = {
+  background: {
+    bg000: '220 40% 99%',
+    bg100: '220 32% 97%',
+    bg200: '222 26% 94%',
+    bg300: '224 20% 90%',
+    bg400: '226 16% 85%',
+  },
+  text: {
+    text000: '0 0% 100%',
+    text100: '225 30% 14%',
+    text200: '225 22% 32%',
+    text300: '225 16% 46%',
+    text400: '225 12% 58%',
+    text500: '225 10% 70%',
+    text600: '225 10% 82%',
+  },
+  accent: {
+    brand: '220 85% 45%',
+    main000: '220 90% 38%',
+    main100: '220 85% 45%',
+    main200: '220 85% 53%',
+    secondary100: '265 65% 55%',
+  },
+  semantic: {
+    success100: '145 65% 36%',
+    success200: '145 60% 28%',
+    successBg: '145 55% 94%',
+    warning100: '38 92% 44%',
+    warning200: '32 86% 37%',
+    warningBg: '45 92% 92%',
+    danger000: '355 70% 42%',
+    danger100: '355 75% 52%',
+    danger200: '355 80% 60%',
+    dangerBg: '355 75% 95%',
+    danger900: '355 55% 92%',
+    info100: '205 85% 45%',
+    info200: '205 85% 55%',
+    infoBg: '205 85% 95%',
+  },
+  border: {
+    border100: '222 22% 85%',
+    border200: '222 18% 80%',
+    border300: '222 15% 73%',
+  },
+  special: {
+    alwaysBlack: '0 0% 0%',
+    alwaysWhite: '0 0% 100%',
+    oncolor100: '0 0% 100%',
+  },
+}
+
+const tokyoNightDark: ThemeColors = {
+  background: {
+    bg000: '235 22% 19%',
+    bg100: '235 24% 15%',
+    bg200: '236 26% 12%',
+    bg300: '237 28% 10%',
+    bg400: '238 30% 7%',
+  },
+  text: {
+    text000: '0 0% 100%',
+    text100: '220 30% 92%',
+    text200: '220 18% 74%',
+    text300: '220 12% 58%',
+    text400: '220 10% 48%',
+    text500: '225 10% 38%',
+    text600: '230 12% 28%',
+  },
+  accent: {
+    brand: '220 100% 72%',
+    main000: '220 95% 60%',
+    main100: '220 100% 72%',
+    main200: '210 100% 78%',
+    secondary100: '265 85% 76%',
+  },
+  semantic: {
+    success100: '145 70% 60%',
+    success200: '145 65% 70%',
+    successBg: '145 40% 14%',
+    warning100: '40 95% 65%',
+    warning200: '40 90% 74%',
+    warningBg: '40 35% 14%',
+    danger000: '355 90% 68%',
+    danger100: '355 85% 62%',
+    danger200: '355 90% 72%',
+    dangerBg: '355 35% 15%',
+    danger900: '355 30% 24%',
+    info100: '205 95% 70%',
+    info200: '205 95% 78%',
+    infoBg: '205 40% 15%',
+  },
+  border: {
+    border100: '230 15% 25%',
+    border200: '230 14% 30%',
+    border300: '230 12% 38%',
+  },
+  special: {
+    alwaysBlack: '0 0% 0%',
+    alwaysWhite: '0 0% 100%',
+    oncolor100: '0 0% 100%',
+  },
+}
+
+export const tokyoNightTheme: ThemePreset = {
+  id: 'tokyo-night',
+  name: 'Tokyo Night',
+  description: 'Neon blue and violet on midnight navy',
+  light: tokyoNightLight,
+  dark: tokyoNightDark,
+}
+
+// ============================================
+// Hazard 主题 - 警示黄 + 电光青
+// ============================================
+// 设计理念：
+// - 近黑底 + 工业警示黄，辅助色用电光青，Cyberpunk 2077 预告片那种味道
+
+const hazardLight: ThemeColors = {
+  background: {
+    bg000: '48 60% 99%',
+    bg100: '48 45% 97%',
+    bg200: '48 35% 94%',
+    bg300: '48 28% 90%',
+    bg400: '48 22% 85%',
+  },
+  text: {
+    text000: '0 0% 100%',
+    text100: '40 30% 14%',
+    text200: '40 22% 32%',
+    text300: '40 16% 46%',
+    text400: '40 12% 58%',
+    text500: '40 10% 70%',
+    text600: '40 10% 82%',
+  },
+  accent: {
+    brand: '42 100% 42%',
+    main000: '42 100% 32%',
+    main100: '42 100% 38%',
+    main200: '42 100% 44%',
+    secondary100: '190 80% 35%',
+  },
+  semantic: {
+    success100: '150 65% 34%',
+    success200: '150 60% 27%',
+    successBg: '150 55% 93%',
+    warning100: '40 100% 38%',
+    warning200: '35 95% 32%',
+    warningBg: '45 100% 92%',
+    danger000: '0 72% 42%',
+    danger100: '0 78% 52%',
+    danger200: '0 82% 60%',
+    dangerBg: '0 75% 95%',
+    danger900: '0 55% 92%',
+    info100: '190 80% 38%',
+    info200: '190 76% 46%',
+    infoBg: '190 70% 94%',
+  },
+  border: {
+    border100: '48 20% 84%',
+    border200: '48 18% 78%',
+    border300: '48 16% 70%',
+  },
+  special: {
+    alwaysBlack: '0 0% 0%',
+    alwaysWhite: '0 0% 100%',
+    oncolor100: '0 0% 0%',
+  },
+}
+
+const hazardDark: ThemeColors = {
+  background: {
+    bg000: '45 8% 14%',
+    bg100: '42 9% 10%',
+    bg200: '40 10% 8%',
+    bg300: '38 11% 6%',
+    bg400: '36 12% 4%',
+  },
+  text: {
+    text000: '0 0% 100%',
+    text100: '45 30% 94%',
+    text200: '45 18% 76%',
+    text300: '45 12% 60%',
+    text400: '45 9% 47%',
+    text500: '42 8% 36%',
+    text600: '40 8% 26%',
+  },
+  accent: {
+    brand: '48 100% 55%',
+    main000: '45 100% 45%',
+    main100: '48 100% 58%',
+    main200: '45 100% 68%',
+    secondary100: '185 100% 60%',
+  },
+  semantic: {
+    success100: '150 90% 55%',
+    success200: '150 85% 65%',
+    successBg: '150 45% 12%',
+    warning100: '48 100% 62%',
+    warning200: '48 95% 72%',
+    warningBg: '48 45% 12%',
+    danger000: '0 100% 67%',
+    danger100: '0 95% 60%',
+    danger200: '0 100% 70%',
+    dangerBg: '0 45% 13%',
+    danger900: '0 40% 22%',
+    info100: '185 100% 65%',
+    info200: '185 100% 72%',
+    infoBg: '185 45% 12%',
+  },
+  border: {
+    border100: '45 12% 20%',
+    border200: '45 10% 26%',
+    border300: '45 9% 34%',
+  },
+  special: {
+    alwaysBlack: '0 0% 0%',
+    alwaysWhite: '0 0% 100%',
+    oncolor100: '0 0% 0%',
+  },
+}
+
+export const hazardTheme: ThemePreset = {
+  id: 'hazard',
+  name: 'Hazard',
+  description: 'Industrial warning yellow with electric cyan',
+  light: hazardLight,
+  dark: hazardDark,
+  css: NEON_EFFECTS,
+}
+
+// ============================================
+// Vaporwave 主题 - 蒸汽波粉紫
+// ============================================
+
+const vaporwaveLight: ThemeColors = {
+  background: {
+    bg000: '300 50% 99%',
+    bg100: '300 40% 97%',
+    bg200: '295 30% 94%',
+    bg300: '290 25% 90%',
+    bg400: '285 20% 86%',
+  },
+  text: {
+    text000: '0 0% 100%',
+    text100: '285 30% 14%',
+    text200: '285 22% 32%',
+    text300: '285 16% 46%',
+    text400: '285 12% 58%',
+    text500: '285 10% 70%',
+    text600: '285 10% 82%',
+  },
+  accent: {
+    brand: '320 80% 45%',
+    main000: '320 85% 38%',
+    main100: '320 80% 45%',
+    main200: '320 80% 52%',
+    secondary100: '200 70% 42%',
+  },
+  semantic: {
+    success100: '160 65% 34%',
+    success200: '160 60% 27%',
+    successBg: '160 55% 93%',
+    warning100: '40 92% 42%',
+    warning200: '35 86% 35%',
+    warningBg: '45 92% 92%',
+    danger000: '350 72% 42%',
+    danger100: '350 78% 52%',
+    danger200: '350 82% 60%',
+    dangerBg: '350 75% 95%',
+    danger900: '350 55% 92%',
+    info100: '200 80% 40%',
+    info200: '200 76% 48%',
+    infoBg: '200 80% 94%',
+  },
+  border: {
+    border100: '290 20% 84%',
+    border200: '290 18% 78%',
+    border300: '290 16% 70%',
+  },
+  special: {
+    alwaysBlack: '0 0% 0%',
+    alwaysWhite: '0 0% 100%',
+    oncolor100: '0 0% 100%',
+  },
+}
+
+const vaporwaveDark: ThemeColors = {
+  background: {
+    bg000: '265 45% 13%',
+    bg100: '267 50% 9%',
+    bg200: '269 55% 7%',
+    bg300: '271 60% 5%',
+    bg400: '273 65% 3%',
+  },
+  text: {
+    text000: '0 0% 100%',
+    text100: '300 30% 95%',
+    text200: '300 20% 78%',
+    text300: '300 14% 62%',
+    text400: '295 10% 50%',
+    text500: '285 10% 39%',
+    text600: '270 12% 28%',
+  },
+  accent: {
+    brand: '300 100% 70%',
+    main000: '320 100% 55%',
+    main100: '330 100% 68%',
+    main200: '330 100% 78%',
+    secondary100: '180 100% 64%',
+  },
+  semantic: {
+    success100: '160 90% 58%',
+    success200: '160 85% 68%',
+    successBg: '160 45% 13%',
+    warning100: '45 100% 62%',
+    warning200: '45 95% 72%',
+    warningBg: '45 45% 13%',
+    danger000: '350 95% 68%',
+    danger100: '350 92% 62%',
+    danger200: '350 95% 72%',
+    dangerBg: '350 40% 14%',
+    danger900: '350 35% 22%',
+    info100: '190 100% 68%',
+    info200: '190 100% 76%',
+    infoBg: '190 45% 14%',
+  },
+  border: {
+    border100: '270 35% 22%',
+    border200: '270 32% 28%',
+    border300: '270 30% 36%',
+  },
+  special: {
+    alwaysBlack: '0 0% 0%',
+    alwaysWhite: '0 0% 100%',
+    oncolor100: '0 0% 100%',
+  },
+}
+
+export const vaporwaveTheme: ThemePreset = {
+  id: 'vaporwave',
+  name: 'Vaporwave',
+  description: 'Pastel pink and cyan on deep violet',
+  light: vaporwaveLight,
+  dark: vaporwaveDark,
+  css: NEON_EFFECTS,
+}
+
+// ============================================
+// Ember 主题 - 琥珀 CRT
+// ============================================
+
+const emberLight: ThemeColors = {
+  background: {
+    bg000: '35 60% 99%',
+    bg100: '35 45% 97%',
+    bg200: '35 35% 94%',
+    bg300: '35 28% 90%',
+    bg400: '35 22% 85%',
+  },
+  text: {
+    text000: '0 0% 100%',
+    text100: '25 30% 14%',
+    text200: '25 22% 32%',
+    text300: '25 16% 46%',
+    text400: '25 12% 58%',
+    text500: '25 10% 70%',
+    text600: '25 10% 82%',
+  },
+  accent: {
+    brand: '28 95% 40%',
+    main000: '28 95% 34%',
+    main100: '28 95% 40%',
+    main200: '28 95% 48%',
+    secondary100: '0 70% 48%',
+  },
+  semantic: {
+    success100: '140 60% 34%',
+    success200: '140 55% 27%',
+    successBg: '140 50% 93%',
+    warning100: '38 95% 42%',
+    warning200: '33 88% 35%',
+    warningBg: '45 92% 92%',
+    danger000: '5 72% 42%',
+    danger100: '5 78% 52%',
+    danger200: '5 82% 60%',
+    dangerBg: '5 75% 95%',
+    danger900: '5 55% 92%',
+    info100: '200 60% 40%',
+    info200: '200 58% 48%',
+    infoBg: '200 60% 94%',
+  },
+  border: {
+    border100: '30 20% 84%',
+    border200: '30 18% 78%',
+    border300: '30 16% 70%',
+  },
+  special: {
+    alwaysBlack: '0 0% 0%',
+    alwaysWhite: '0 0% 100%',
+    oncolor100: '0 0% 0%',
+  },
+}
+
+const emberDark: ThemeColors = {
+  background: {
+    bg000: '25 15% 11%',
+    bg100: '22 16% 8%',
+    bg200: '20 18% 6%',
+    bg300: '18 20% 4%',
+    bg400: '16 22% 2%',
+  },
+  text: {
+    text000: '0 0% 100%',
+    text100: '35 40% 90%',
+    text200: '35 25% 72%',
+    text300: '35 18% 58%',
+    text400: '30 15% 46%',
+    text500: '25 12% 36%',
+    text600: '22 10% 26%',
+  },
+  accent: {
+    brand: '30 100% 55%',
+    main000: '28 100% 45%',
+    main100: '30 100% 58%',
+    main200: '35 100% 68%',
+    secondary100: '0 90% 62%',
+  },
+  semantic: {
+    success100: '140 70% 52%',
+    success200: '140 65% 62%',
+    successBg: '140 35% 12%',
+    warning100: '42 100% 60%',
+    warning200: '42 95% 70%',
+    warningBg: '42 40% 12%',
+    danger000: '0 95% 65%',
+    danger100: '0 90% 60%',
+    danger200: '0 95% 70%',
+    dangerBg: '0 40% 13%',
+    danger900: '0 35% 22%',
+    info100: '200 85% 62%',
+    info200: '200 80% 72%',
+    infoBg: '200 35% 13%',
+  },
+  border: {
+    border100: '25 15% 20%',
+    border200: '25 14% 26%',
+    border300: '25 12% 34%',
+  },
+  special: {
+    alwaysBlack: '0 0% 0%',
+    alwaysWhite: '0 0% 100%',
+    oncolor100: '0 0% 0%',
+  },
+}
+
+export const emberTheme: ThemePreset = {
+  id: 'ember',
+  name: 'Ember',
+  description: 'Amber CRT glow with a red afterburn',
+  light: emberLight,
+  dark: emberDark,
+  css: NEON_EFFECTS,
+}
+
+// ============================================
 // Theme Registry
 // ============================================
 
@@ -912,6 +1765,13 @@ export const builtinThemes: ThemePreset[] = [
   oceanTheme,
   draculaTheme,
   obsidianTheme,
+  cyberNeonTheme,
+  phosphorTheme,
+  synthwaveTheme,
+  tokyoNightTheme,
+  hazardTheme,
+  vaporwaveTheme,
+  emberTheme,
 ]
 
 // ============================================

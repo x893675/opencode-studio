@@ -110,3 +110,57 @@ describe('themeStore · 对话列/输入框自定义宽度（chatContentWidth / 
     themeStore.setChatContentWidth(null)
   })
 })
+
+describe('themeStore · 字体', () => {
+  it('UI / 代码字体可分别设置并持久化，空串回落默认并移除存储', () => {
+    themeStore.setUIFontFamily("'Inter', sans-serif")
+    themeStore.setCodeFontFamily("'JetBrains Mono', monospace")
+
+    expect(themeStore.uiFontFamily).toBe("'Inter', sans-serif")
+    expect(themeStore.codeFontFamily).toBe("'JetBrains Mono', monospace")
+    expect(localStorage.getItem('ui-font-family')).toBe("'Inter', sans-serif")
+    expect(localStorage.getItem('code-font-family')).toBe("'JetBrains Mono', monospace")
+
+    const style = document.getElementById('opencode-font-family')
+    expect(style?.textContent).toContain('--font-ui-sans:')
+    expect(style?.textContent).toContain('--font-mono:')
+
+    // 只清掉 UI 字体时，代码字体仍然生效
+    themeStore.setUIFontFamily('  ')
+    expect(themeStore.uiFontFamily).toBe('')
+    expect(localStorage.getItem('ui-font-family')).toBeNull()
+    expect(document.getElementById('opencode-font-family')?.textContent).not.toContain('--font-ui-sans:')
+
+    themeStore.setCodeFontFamily('')
+    expect(themeStore.codeFontFamily).toBe('')
+    expect(localStorage.getItem('code-font-family')).toBeNull()
+    expect(document.getElementById('opencode-font-family')).toBeNull()
+  })
+
+  it('字体样式排在自定义 CSS 之前，用户自定义字体仍能覆盖', () => {
+    themeStore.setCustomCSS(':root:root { --font-ui-sans: "User Font"; }')
+    themeStore.setUIFontFamily("'Inter', sans-serif")
+
+    const fontStyle = document.getElementById('opencode-font-family')
+    const customStyle = document.getElementById('opencode-custom-css')
+    expect(fontStyle).toBeTruthy()
+    expect(customStyle).toBeTruthy()
+    expect(fontStyle!.compareDocumentPosition(customStyle!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+    themeStore.setCustomCSS('')
+    themeStore.setUIFontFamily('')
+  })
+})
+
+describe('themeStore · 主题附加 CSS', () => {
+  it('切换主题时把预设自带的 CSS 一并注入，切走后不残留', () => {
+    themeStore.setPreset('cyber-neon')
+    const style = document.getElementById('opencode-theme-vars')
+    expect(style?.textContent).toContain('--bg-100')
+    expect(style?.textContent).toContain('::selection')
+
+    themeStore.setPreset('eucalyptus')
+    expect(style?.textContent).toContain('--bg-100')
+    expect(style?.textContent).not.toContain('::selection')
+  })
+})

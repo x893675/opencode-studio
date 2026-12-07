@@ -3,7 +3,16 @@ import { Trans, useTranslation } from 'react-i18next'
 import { Button } from '../../../components/ui/Button'
 import { DropdownMenu } from '../../../components/ui/DropdownMenu'
 import { MenuItem } from '../../../components/ui/MenuItem'
-import { SunIcon, MoonIcon, SystemIcon, CheckIcon, GlobeIcon, UndoIcon, CloseIcon } from '../../../components/Icons'
+import {
+  SunIcon,
+  MoonIcon,
+  SystemIcon,
+  CheckIcon,
+  GlobeIcon,
+  UndoIcon,
+  CloseIcon,
+  ChevronDownIcon,
+} from '../../../components/Icons'
 import {
   settingsFieldAreaClass,
   settingsFieldClass,
@@ -15,6 +24,7 @@ import {
 } from './SettingsUI'
 import { CodeBlockThemeSettings } from './CodeBlockThemeSettings'
 import { AppearanceStyleSettings } from './AppearanceStyleSettings'
+import { UI_FONT_OPTIONS, MONO_FONT_OPTIONS, type FontFamilyOption } from '../fontOptions'
 import { useTheme } from '../../../hooks'
 import { getThemePreset } from '../../../themes'
 import { parseOpenCodeTheme } from '../../../themes/opencodeTheme'
@@ -184,6 +194,176 @@ function FontScaleSlider({
       <span className="text-[length:var(--fs-sm)] text-text-300 w-12 text-right tabular-nums shrink-0">
         {displayPx}px
       </span>
+    </div>
+  )
+}
+
+// ============================================
+// Font Family Picker
+// ============================================
+
+const FONT_PREVIEW_UI = {
+  primary: 'The quick brown fox jumps over the lazy dog',
+  secondary: '敏捷的棕色狐狸跳过了懒狗 0123456789',
+}
+
+const FONT_PREVIEW_MONO = {
+  primary: 'const neon = () => 0x1f600; // 霓虹终端',
+  secondary: 'for (let i = 0; i < 42; i++) log(i)',
+}
+
+function FontFamilyPicker({
+  value,
+  options,
+  onChange,
+  t,
+  mono = false,
+}: {
+  value: string
+  options: FontFamilyOption[]
+  onChange: (stack: string) => void
+  t: (key: string) => string
+  /** 等宽预览用代码样例 */
+  mono?: boolean
+}) {
+  const [isOpen, setIsOpen] = useState(false)
+  // 与 CustomCSSEditor 同款：记录 draft 对应的外部值，外部变化后自动失效，
+  // 避免在 effect 里 setState。
+  const [draft, setDraft] = useState(() => ({ source: value, value }))
+  const localValue = draft.source === value ? draft.value : value
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  const selected = options.find(option => option.stack === value)
+  const displayName = selected
+    ? selected.id === 'default'
+      ? t('appearance.fontSystemDefault')
+      : selected.label
+    : t('appearance.fontCustom')
+
+  useEffect(() => {
+    if (!isOpen) return
+
+    const frameId = requestAnimationFrame(() => {
+      menuRef.current?.querySelector<HTMLElement>('[role="option"][aria-selected="true"]')?.focus()
+    })
+
+    const onPointerDown = (event: MouseEvent) => {
+      const target = event.target as Node
+      if (triggerRef.current?.contains(target) || menuRef.current?.contains(target)) return
+      setIsOpen(false)
+    }
+    document.addEventListener('mousedown', onPointerDown)
+    return () => {
+      cancelAnimationFrame(frameId)
+      document.removeEventListener('mousedown', onPointerDown)
+    }
+  }, [isOpen])
+
+  const commitDraft = () => {
+    const next = localValue.trim()
+    if (next !== value) onChange(next)
+  }
+
+  const preview = mono ? FONT_PREVIEW_MONO : FONT_PREVIEW_UI
+
+  return (
+    <div className="w-full space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          ref={triggerRef}
+          type="button"
+          onClick={() => setIsOpen(open => !open)}
+          aria-haspopup="listbox"
+          aria-expanded={isOpen}
+          onKeyDown={event => {
+            if (event.key === 'Escape' && isOpen) {
+              event.preventDefault()
+              event.stopPropagation()
+              setIsOpen(false)
+            }
+          }}
+          className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md text-[length:var(--fs-sm)] text-text-200 hover:text-text-100 hover:bg-bg-200/60 border border-border-200/50 transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-accent-main-100"
+        >
+          <span className="font-medium truncate max-w-[220px]">{displayName}</span>
+          <ChevronDownIcon size={12} className="text-text-400 shrink-0" />
+        </button>
+        <input
+          value={localValue}
+          onChange={event => setDraft({ source: value, value: event.target.value })}
+          onBlur={commitDraft}
+          onKeyDown={event => {
+            if (event.key !== 'Enter') return
+            event.preventDefault()
+            commitDraft()
+            event.currentTarget.blur()
+          }}
+          placeholder={t('appearance.fontCustomPlaceholder')}
+          spellCheck={false}
+          className={`${settingsFieldClass} font-mono flex-1 min-w-[220px]`}
+        />
+      </div>
+
+      <div
+        className="rounded-lg border border-border-200/50 bg-bg-100/40 px-3 py-2.5 text-text-100"
+        style={value ? { fontFamily: value } : undefined}
+      >
+        <div className="text-[length:var(--fs-sm)] leading-relaxed break-words">{preview.primary}</div>
+        <div className="text-[length:var(--fs-xs)] text-text-300 mt-0.5 break-words">{preview.secondary}</div>
+      </div>
+
+      <DropdownMenu triggerRef={triggerRef} isOpen={isOpen} position="bottom" align="left" width="280px" zIndex={400}>
+        <div
+          ref={menuRef}
+          role="listbox"
+          aria-label={t('appearance.fontFamily')}
+          className="p-1 max-h-[320px] overflow-y-auto"
+          onKeyDown={event => {
+            if (event.key === 'Escape') {
+              event.preventDefault()
+              event.stopPropagation()
+              setIsOpen(false)
+              triggerRef.current?.focus()
+              return
+            }
+            if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+            event.preventDefault()
+            const items = Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])
+            const index = items.indexOf(document.activeElement as HTMLElement)
+            const direction = event.key === 'ArrowDown' ? 1 : -1
+            items[(index + direction + items.length) % items.length]?.focus()
+          }}
+        >
+          {options.map(option => {
+            const isSelected = option.stack === value
+            return (
+              <button
+                key={option.id}
+                type="button"
+                role="option"
+                aria-selected={isSelected}
+                tabIndex={isSelected ? 0 : -1}
+                onClick={() => {
+                  onChange(option.stack)
+                  setIsOpen(false)
+                  requestAnimationFrame(() => triggerRef.current?.focus())
+                }}
+                className={`w-full flex items-center gap-2 px-2 py-2 rounded-lg text-left transition-colors ${
+                  isSelected ? 'text-text-100 bg-accent-main-100/10' : 'text-text-200 hover:bg-bg-200'
+                }`}
+              >
+                <span
+                  className="flex-1 min-w-0 truncate text-[length:var(--fs-sm)]"
+                  style={option.stack ? { fontFamily: option.stack } : undefined}
+                >
+                  {option.id === 'default' ? t('appearance.fontSystemDefault') : option.label}
+                </span>
+                {isSelected && <CheckIcon size={12} className="text-accent-main-100 shrink-0" />}
+              </button>
+            )
+          })}
+        </div>
+      </DropdownMenu>
     </div>
   )
 }
@@ -681,6 +861,10 @@ export function AppearanceSettings() {
     setUIFontScale,
     codeFontScale,
     setCodeFontScale,
+    uiFontFamily,
+    setUIFontFamily,
+    codeFontFamily,
+    setCodeFontFamily,
   } = useTheme()
 
   const activeSnippet = customCSSSnippets.find(item => item.id === activeCustomCSSSnippetId) || null
@@ -940,6 +1124,24 @@ export function AppearanceSettings() {
         </SettingField>
 
         <LanguagePicker current={i18n.language} onSelect={lang => void i18n.changeLanguage(lang)} t={t} />
+      </SettingsSection>
+
+      <SettingsSection title={t('appearance.fonts')} description={t('appearance.fontsDesc')}>
+        <SettingField label={t('appearance.uiFont')} description={t('appearance.uiFontDesc')}>
+          <FontFamilyPicker value={uiFontFamily} options={UI_FONT_OPTIONS} onChange={setUIFontFamily} t={t} />
+        </SettingField>
+
+        <SettingField label={t('appearance.codeFont')} description={t('appearance.codeFontDesc')}>
+          <FontFamilyPicker
+            value={codeFontFamily}
+            options={MONO_FONT_OPTIONS}
+            onChange={setCodeFontFamily}
+            t={t}
+            mono
+          />
+        </SettingField>
+
+        <div className="text-[length:var(--fs-xs)] text-text-400">{t('appearance.fontInstalledHint')}</div>
       </SettingsSection>
 
       <CodeBlockThemeSettings />
