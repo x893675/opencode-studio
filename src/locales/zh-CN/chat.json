@@ -26,6 +26,13 @@
     "title": "开始使用",
     "description": "还没有打开任何对话。从左侧选择一个项目或会话，或者新建一个对话。",
     "newChat": "新建对话",
+    "connectionTitle": "连接 OpenCode 服务",
+    "connectionDescription": "请先设置并连接 OpenCode 服务，再打开项目或开始对话。",
+    "connectionChecking": "正在检查 OpenCode 服务连接。你也可以前往服务设置，确认地址和认证信息。",
+    "connectionFailed": "无法连接当前 OpenCode 服务。请前往服务设置，检查地址、服务是否已启动，或切换到可用的服务。",
+    "connectionUnauthorized": "当前 OpenCode 服务认证失败。请前往服务设置，检查用户名和密码。",
+    "connectionHint": "Web 和移动端不会自动启动 OpenCode 服务。请连接已运行且当前设备可访问的服务地址；如需认证，请填写用户名和密码。",
+    "configureServer": "设置服务",
     "switchTabs": "切换标签",
     "shortcuts": "快捷键"
   },

@@ -94,7 +94,6 @@ const baseProps = {
   onSelectSession: vi.fn(),
   selectedSessionId: null,
   onAddProject: vi.fn(),
-  onExpandSidebar: vi.fn(),
   onGoHome: vi.fn(),
 }
 
@@ -102,7 +101,6 @@ describe('SidePanel', () => {
   beforeEach(() => {
     projectState.projects = projectNodes
     baseProps.onNewSession.mockReset()
-    baseProps.onExpandSidebar.mockReset()
     baseProps.onGoHome.mockReset()
   })
 
@@ -154,7 +152,7 @@ describe('SidePanel', () => {
     expect(baseProps.onNewSession).not.toHaveBeenCalled()
   })
 
-  it('竖条常驻：logo 回到起始屏，收起时面板 inert 且搜索按钮展开后聚焦', () => {
+  it('竖条常驻：logo 回到起始屏，搜索只保留在上移后的展开面板中', () => {
     const { container, rerender } = render(<SidePanel {...baseProps} isExpanded={true} />)
 
     const homeButton = screen.getByRole('button', { name: i18n.t('chat:sidebar.home', { defaultValue: '返回首页' }) })
@@ -166,6 +164,9 @@ describe('SidePanel', () => {
     expect(baseProps.onNewSession).not.toHaveBeenCalled()
     expect(container.querySelector('[data-sidebar-rail]')).not.toBeNull()
     expect(container.querySelector('[data-sidebar-panel]')?.hasAttribute('inert')).toBe(false)
+    expect(container.querySelector('[data-sidebar-panel]')).not.toHaveClass('pt-3')
+    expect(screen.getByRole('textbox', { name: i18n.t('chat:sidebar.searchChats') })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: i18n.t('chat:sidebar.searchChats') })).not.toBeInTheDocument()
 
     rerender(<SidePanel {...baseProps} isExpanded={false} />)
 
@@ -175,8 +176,7 @@ describe('SidePanel', () => {
     // 面板里不再有折叠按钮
     expect(screen.queryByRole('button', { name: i18n.t('chat:sidebar.collapseSidebar') })).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: i18n.t('chat:sidebar.searchChats') }))
-    expect(baseProps.onExpandSidebar).toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: i18n.t('chat:sidebar.searchChats') })).not.toBeInTheDocument()
   })
 
   it('新建按钮标明目标项目，点击走新建会话', () => {

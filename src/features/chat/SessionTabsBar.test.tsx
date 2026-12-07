@@ -88,6 +88,23 @@ describe('SessionTabsBar', () => {
     expect(screen.getByRole('button', { name: i18n.t('chat:sidebar.expandSidebar') })).toBeInTheDocument()
   })
 
+  it('新建按钮紧跟最后一个标签，空标签栏时仍可新建', () => {
+    const { container, rerender } = render(<SessionTabsBar {...baseProps} />)
+    const lastTab = container.querySelector('[data-session-tab-id="tab-2"]')
+    const newTabButton = screen.getByRole('button', { name: i18n.t('chat:tabs.newTab') })
+
+    expect(lastTab?.nextElementSibling).toBe(newTabButton)
+    expect(newTabButton.parentElement?.parentElement).toHaveClass('overflow-x-auto')
+    fireEvent.click(newTabButton)
+    expect(baseProps.onNewTab).toHaveBeenCalledTimes(1)
+
+    rerender(<SessionTabsBar {...baseProps} tabs={[]} activeTabId={null} />)
+    const emptyNewTabButton = screen.getByRole('button', { name: i18n.t('chat:tabs.newTab') })
+    expect(emptyNewTabButton.parentElement?.firstElementChild).toBe(emptyNewTabButton)
+    fireEvent.click(emptyNewTabButton)
+    expect(baseProps.onNewTab).toHaveBeenCalledTimes(2)
+  })
+
   it('点击标签行本身也能激活（pointer capture 会把 click 派发到行，而不是里面的按钮）', () => {
     render(<SessionTabsBar {...baseProps} />)
 

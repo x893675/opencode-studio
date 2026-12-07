@@ -45,6 +45,12 @@ describe('updateStore helpers', () => {
 })
 
 describe('UpdateStore', () => {
+  it('保留开发版本中的 commit，更新比较只使用基础版本', () => {
+    const store = new UpdateStore('0.7.30-dev.abcdef1')
+    expect(store.getSnapshot().currentVersion).toBe('0.7.30-dev.abcdef1')
+    expect(compareVersions('0.7.30', store.getSnapshot().currentVersion)).toBe(0)
+    expect(compareVersions('0.7.31', store.getSnapshot().currentVersion)).toBeGreaterThan(0)
+  })
   beforeEach(() => {
     localStorage.clear()
     vi.restoreAllMocks()

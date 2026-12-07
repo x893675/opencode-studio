@@ -56,7 +56,6 @@ interface SidePanelProps {
   onAddProject: () => void
   isMobile?: boolean
   isExpanded?: boolean
-  onExpandSidebar?: () => void
   onOpenSettings?: () => void
   /** 点 logo 回到起始屏（保留已打开的标签） */
   onGoHome?: () => void
@@ -84,7 +83,6 @@ export function SidePanel({
   onAddProject,
   isMobile = false,
   isExpanded = true,
-  onExpandSidebar,
   onOpenSettings,
   onGoHome,
   activeToolId = null,
@@ -114,8 +112,6 @@ export function SidePanel({
   const sessionSelectionAnchorIdRef = useRef<string | null>(null)
   const projectSelectionAnchorIdRef = useRef<string | null>(null)
   const recentsSelectionRootRef = useRef<HTMLDivElement>(null)
-  const searchInputRef = useRef<HTMLInputElement>(null)
-  const pendingFocusSearchRef = useRef(false)
   // 批量删除确认弹窗
   const [batchDeleteSessionConfirm, setBatchDeleteSessionConfirm] = useState(false)
   const [batchRemoveProjectConfirm, setBatchRemoveProjectConfirm] = useState(false)
@@ -210,29 +206,6 @@ export function SidePanel({
   }, [])
 
   const showLabels = isExpanded || isMobile
-
-  // 竖条搜索：收起时展开后聚焦；展开时直接聚焦
-  const handleRailSearch = useCallback(() => {
-    if (showLabels) {
-      searchInputRef.current?.focus()
-      return
-    }
-    pendingFocusSearchRef.current = true
-    onExpandSidebar?.()
-  }, [onExpandSidebar, showLabels])
-
-  // 收起态点搜索：展开后再聚焦输入
-  useEffect(() => {
-    if (!showLabels) return
-
-    if (pendingFocusSearchRef.current) {
-      pendingFocusSearchRef.current = false
-      const frameId = requestAnimationFrame(() => {
-        searchInputRef.current?.focus()
-      })
-      return () => cancelAnimationFrame(frameId)
-    }
-  }, [showLabels])
 
   // Active sessions
   const busySessions = useBusySessions()
@@ -721,7 +694,6 @@ export function SidePanel({
               : t('sidebar.pickProjectFirst', { defaultValue: '先选择一个项目' })
           }
           onNewSession={onNewSession}
-          onSearch={handleRailSearch}
           connectionState={connectionDisplay}
           onOpenSettings={onOpenSettings}
           onGoHome={onGoHome}
@@ -732,9 +704,7 @@ export function SidePanel({
 
       <div
         data-sidebar-panel
-        className={`flex h-full min-w-0 flex-1 flex-col overflow-hidden transition-opacity duration-300 ease-out ${
-          isMobile ? '' : 'pt-3'
-        }`}
+        className="flex h-full min-w-0 flex-1 flex-col overflow-hidden transition-opacity duration-300 ease-out"
         style={{ opacity: showLabels ? 1 : 0 }}
         inert={!showLabels}
         aria-hidden={!showLabels}
@@ -802,7 +772,6 @@ export function SidePanel({
                 <SearchIcon size={16} />
               </span>
               <input
-                ref={searchInputRef}
                 type="text"
                 name="sidebar-chat-search"
                 value={search}

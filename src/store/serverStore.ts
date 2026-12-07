@@ -856,6 +856,14 @@ class ServerStore {
     this.reconcileEndpointRuntime(id)
     this.saveToStorage()
     this.notify()
+    const updated = this.servers[index]
+    if (
+      server.url !== updated.url ||
+      !isSameServerAuth(server.auth, updated.auth) ||
+      !isSameEndpoints(server.endpoints, updated.endpoints)
+    ) {
+      this.notifyServerChange(id, 'server-runtime-updated')
+    }
     return true
   }
 

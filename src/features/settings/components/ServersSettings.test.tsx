@@ -71,6 +71,28 @@ describe('ServersSettings', () => {
     expect(clearSessionMock).toHaveBeenCalledWith('session-1')
   })
 
+  it('默认 Local 也能编辑连接密码并保存', () => {
+    const updateServer = vi.fn()
+    useServerStoreMock.mockReturnValue({
+      ...useServerStoreMock(),
+      servers: [localServer],
+      updateServer,
+    })
+    render(<ServersSettings />)
+    fireEvent.click(screen.getByRole('button', { name: 'servers.editServer' }))
+    fireEvent.click(screen.getByRole('button', { name: 'servers.addAuth' }))
+    fireEvent.change(screen.getByPlaceholderText('servers.usernamePlaceholder'), { target: { value: 'opencode' } })
+    fireEvent.change(screen.getByPlaceholderText('servers.passwordPlaceholder'), { target: { value: 'local-secret' } })
+    fireEvent.click(screen.getByRole('button', { name: 'common:save' }))
+    expect(updateServer).toHaveBeenCalledWith(
+      'local',
+      expect.objectContaining({
+        auth: { username: 'opencode', password: 'local-secret' },
+      }),
+    )
+    expect(checkHealthMock).toHaveBeenCalledWith('local')
+  })
+
   it('多地址服务器列全部地址，可手动「使用」与「锁定」（Issue #183）', async () => {
     const dualServer = {
       id: 'dual',

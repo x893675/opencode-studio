@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { KeyboardIcon, LogoMark, NewChatIcon, SearchIcon } from '../../../components/Icons'
+import { KeyboardIcon, LogoMark, NewChatIcon } from '../../../components/Icons'
 import { TOOL_IDS, type ToolId } from '../../tools/toolIds'
 import { TOOL_META } from '../../tools/toolMeta'
 import { SidebarFooter } from './SidebarFooter'
@@ -11,7 +11,6 @@ interface SidebarRailProps {
   newSessionLabel: string
   onNewSession: () => void
   onGoHome?: () => void
-  onSearch: () => void
   connectionState: string
   onOpenSettings?: () => void
   /** 当前活动标签如果是工具页，dock 上的对应图标高亮 */
@@ -20,7 +19,7 @@ interface SidebarRailProps {
 }
 
 /**
- * 收起后仍常驻的竖条：logo / 新建 / 搜索 / 工具组 / 设置。
+ * 收起后仍常驻的竖条：logo / 新建 / 命令面板 / 工具组 / 设置。
  * 只负责入口，展开内容全部在 `SidePanel` 的面板里。
  */
 export function SidebarRail({
@@ -28,7 +27,6 @@ export function SidebarRail({
   newSessionLabel,
   onNewSession,
   onGoHome,
-  onSearch,
   connectionState,
   onOpenSettings,
   activeToolId = null,
@@ -36,12 +34,11 @@ export function SidebarRail({
 }: SidebarRailProps) {
   const { t } = useTranslation(['chat', 'tools', 'commands'])
 
-  // 行高固定 32px：与面板的「搜索框 / 标签行 / 列表首行」一一对齐（pt-3.5 与面板的
-  // pt-3 + 搜索行 pt-0.5 抵消），不要再加间距
+  // 行高固定 32px；顶部只留 2px，让 logo 靠近顶栏，避免 dock 上方出现大块空白。
   return (
     <div
       data-sidebar-rail
-      className="flex h-full w-[49px] shrink-0 flex-col items-center overflow-hidden border-r border-border-200/40 pb-[var(--safe-area-inset-bottom)] pt-3.5"
+      className="flex h-full w-[49px] shrink-0 flex-col items-center overflow-hidden border-r border-border-200/40 pb-[var(--safe-area-inset-bottom)] pt-0.5"
     >
       <button
         type="button"
@@ -66,16 +63,6 @@ export function SidebarRail({
         }`}
       >
         <NewChatIcon size={18} />
-      </button>
-
-      <button
-        type="button"
-        onClick={onSearch}
-        aria-label={t('chat:sidebar.searchChats')}
-        title={t('chat:sidebar.searchChats')}
-        className="flex h-8 w-8 items-center justify-center rounded-lg text-text-300 transition-all duration-200 hover:bg-bg-200 hover:text-text-100 active:scale-[0.98]"
-      >
-        <SearchIcon size={18} />
       </button>
 
       <button

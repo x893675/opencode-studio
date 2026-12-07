@@ -141,7 +141,7 @@ export class UpdateStore {
   constructor(currentVersion?: string) {
     const persisted = loadPersistedState()
     this.state = {
-      currentVersion: normalizeVersion(currentVersion ?? getDefaultCurrentVersion()),
+      currentVersion: (currentVersion ?? getDefaultCurrentVersion()).trim().replace(/^v/i, ''),
       latestRelease: persisted.latestRelease,
       lastCheckedAt: persisted.lastCheckedAt,
       dismissedVersion: persisted.dismissedVersion,

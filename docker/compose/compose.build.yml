@@ -15,6 +15,10 @@ services:
     build:
       context: .
       dockerfile: docker/frontend/Dockerfile
+      args:
+        BUILD_COMMIT_SHA: ${BUILD_COMMIT_SHA:?Set BUILD_COMMIT_SHA to the Git commit being built}
+        BUILD_REF_TYPE: ${BUILD_REF_TYPE:-branch}
+        BUILD_REF_NAME: ${BUILD_REF_NAME:-local}
 
   backend:
     image: opencode-studio-backend:local

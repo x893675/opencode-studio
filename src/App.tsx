@@ -1416,7 +1416,12 @@ function App() {
   // 这种情况下 pane 树是空的，不去渲染一个「不知道属于哪个项目」的空白对话。
   const chatSurface =
     activeTabId === null ? (
-      <WelcomeScreen onNewChat={() => handleNewSession()} onOpenProject={() => openProject()} />
+      <WelcomeScreen
+        onNewChat={() => handleNewSession()}
+        onOpenProject={openProject}
+        onOpenServerSettings={openSettings}
+        requiresServerConnection={!isTauri() || isTauriMobile()}
+      />
     ) : isChatTab(activeTab) ? (
       <SplitContainer
         node={paneLayout.root}

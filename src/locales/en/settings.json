@@ -1,5 +1,10 @@
 {
   "title": "Settings",
+  "serverScope": {
+    "label": "Server being configured",
+    "description": "These settings apply only to the selected server. Switching here also changes the application's active server; other servers' settings are not affected.",
+    "noServer": "No server selected"
+  },
   "subtitle": "Customize UI, behavior, and server setup",
   "closeSettings": "Close settings",
   "version": "OpenCode Studio v{{version}}",

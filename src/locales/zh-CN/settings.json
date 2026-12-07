@@ -1,5 +1,10 @@
 {
   "title": "设置",
+  "serverScope": {
+    "label": "正在配置的服务器",
+    "description": "以下设置仅作用于所选服务器。在此切换也会更改应用当前服务器，不会修改其他服务器的设置。",
+    "noServer": "未选择服务器"
+  },
   "subtitle": "自定义界面、行为和服务器配置",
   "closeSettings": "关闭设置",
   "version": "OpenCode Studio v{{version}}",

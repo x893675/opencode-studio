@@ -29,6 +29,10 @@ RUN set -eux; \
 COPY . .
 RUN node scripts/copy-material-icons.mjs
 ENV VITE_API_BASE_URL=/api
+ARG BUILD_COMMIT_SHA
+ARG BUILD_REF_TYPE
+ARG BUILD_REF_NAME
+ENV BUILD_COMMIT_SHA=$BUILD_COMMIT_SHA BUILD_REF_TYPE=$BUILD_REF_TYPE BUILD_REF_NAME=$BUILD_REF_NAME
 RUN pnpm run build
 
 # ---- Stage 2: Caddy 运行时 ----

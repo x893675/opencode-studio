@@ -68,9 +68,9 @@ function ModelVisibilityButton({
   )
 }
 
-export function ModelsSettings() {
+export function ModelsSettings({ serverId }: { serverId?: string }) {
   const { t } = useTranslation('settings')
-  const { models, providers, isLoading } = useModels()
+  const { models, providers, isLoading } = useModels(serverId)
   const hiddenModelKeys = useHiddenModelKeys()
   const [query, setQuery] = useState('')
   const deferredQuery = useDeferredValue(query)
@@ -364,7 +364,7 @@ export function ModelsSettings() {
 
       <p className="text-[length:var(--fs-xs)] text-text-400">{t('models.keepOneEnabled')}</p>
 
-      <ProviderConnectDialog isOpen={connectOpen} onClose={() => setConnectOpen(false)} />
+      <ProviderConnectDialog isOpen={connectOpen} onClose={() => setConnectOpen(false)} serverId={serverId} />
     </SettingsSection>
   )
 }

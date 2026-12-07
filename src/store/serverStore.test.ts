@@ -1,5 +1,35 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+describe('serverStore connection edits', () => {
+  beforeEach(() => {
+    vi.resetModules()
+    localStorage.clear()
+    sessionStorage.clear()
+  })
+
+  it('Local 修改密码后保存认证并通知重建连接，仅改名称不重连', async () => {
+    const { serverStore } = await import('./serverStore')
+    const changed = vi.fn()
+    serverStore.onServerChange(changed)
+    serverStore.updateServer('local', { auth: { username: 'opencode', password: 'secret' } })
+    expect(serverStore.getServerAuth('local')).toEqual({ username: 'opencode', password: 'secret' })
+    expect(changed).toHaveBeenCalledWith('local', 'server-runtime-updated')
+    changed.mockClear()
+    serverStore.updateServer('local', { name: 'My local server' })
+    expect(changed).not.toHaveBeenCalled()
+  })
+
+  it('Local 修改地址时清除旧运行时覆盖，并通知重连', async () => {
+    const { serverStore } = await import('./serverStore')
+    serverStore.setLocalServerRuntimeUrl('http://127.0.0.1:58000')
+    const changed = vi.fn()
+    serverStore.onServerChange(changed)
+    serverStore.updateServer('local', { url: 'http://127.0.0.1:5000' })
+    expect(serverStore.getActiveBaseUrl()).toBe('http://127.0.0.1:5000')
+    expect(changed).toHaveBeenCalledWith('local', 'server-runtime-updated')
+  })
+})
+
 function jsonResponse(body: unknown, init?: ResponseInit) {
   return new Response(JSON.stringify(body), {
     ...init,
