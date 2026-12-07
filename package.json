@@ -1,6 +1,6 @@
 {
   "name": "opencode-studio",
-  "version": "0.7.30",
+  "version": "0.8.0",
   "description": "A third-party web frontend for OpenCode",
   "license": "GPL-3.0-only",
   "repository": {

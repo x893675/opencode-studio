@@ -1,6 +1,6 @@
 [package]
 name = "opencode-studio"
-version = "0.7.30"
+version = "0.8.0"
 description = "OpenCode Studio - Tauri Mobile App"
 authors = ["lehhair"]
 license = "GPL-3.0-only"
