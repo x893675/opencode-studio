@@ -2,11 +2,11 @@ import { useState, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../../components/ui/Button'
 import { TrashIcon, WifiIcon, WifiOffIcon, SpinnerIcon, StopIcon } from '../../../components/Icons'
-import { useServerStore, useIsMobile } from '../../../hooks'
+import { useServerStore } from '../../../hooks'
 import { API_BASE_URL } from '../../../constants'
 import { LOCAL_SERVER_ID } from '../../../store/serverStore'
 import { serviceStore, useServiceStore } from '../../../store/serviceStore'
-import { isTauri } from '../../../utils/tauri'
+import { isTauri, isTauriMobile } from '../../../utils/tauri'
 import { apiErrorHandler } from '../../../utils'
 import { applyLocalServiceUrl } from '../../../utils/localServiceUrl'
 import { settingsFieldClass, Toggle, SettingRow, SettingField, SettingsSection } from './SettingsUI'
@@ -24,7 +24,6 @@ interface StartOpencodeServiceResult {
 
 export function ServiceSettings() {
   const { t } = useTranslation(['settings', 'common'])
-  const isMobile = useIsMobile()
   const {
     autoStart: autoStartService,
     binaryPath,
@@ -38,7 +37,7 @@ export function ServiceSettings() {
   } = useServiceStore()
   const { servers } = useServerStore()
   const localServer = servers.find(server => server.id === LOCAL_SERVER_ID)
-  const isTauriDesktop = isTauri() && !isMobile
+  const isTauriDesktop = isTauri() && !isTauriMobile()
 
   // 本地编辑状态（debounce 保存）
   const [localBinaryPath, setLocalBinaryPath] = useState(binaryPath)

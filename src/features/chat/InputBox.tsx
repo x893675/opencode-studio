@@ -1141,6 +1141,8 @@ function InputBoxComponent({
       }
 
       // 发送消息（读取 keybinding 配置）
+      // Shift+Enter 固定保留给输入框换行，不触发发送。
+      if (nativeEvent.code === 'Enter' && nativeEvent.shiftKey) return
       const sendKey = keybindingStore.getKey('sendMessage')
       if (sendKey && !isImeComposing && matchesKeybinding(nativeEvent, sendKey)) {
         e.preventDefault()

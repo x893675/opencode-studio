@@ -79,6 +79,11 @@ describe('ModelsSettings', () => {
     expect(setVisibleMock).toHaveBeenCalledWith(MODELS[0], false)
   })
 
+  it('模型列表读取指定服务器', () => {
+    render(<ModelsSettings serverId="server-b" />)
+    expect(useModelsMock).toHaveBeenCalledWith('server-b')
+  })
+
   it('keeps the whole model row clickable outside the text button and switch', () => {
     render(<ModelsSettings />)
 

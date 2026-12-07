@@ -631,18 +631,17 @@ export const SessionTabsBar = memo(function SessionTabsBar({
               />
             )
           })}
+          <button
+            type="button"
+            onClick={onNewTab}
+            aria-label={t('tabs.newTab')}
+            title={t('tabs.newTab')}
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-text-400 transition-colors hover:bg-bg-200 hover:text-text-100"
+          >
+            <PlusIcon size={16} />
+          </button>
         </div>
       </div>
-
-      <button
-        type="button"
-        onClick={onNewTab}
-        aria-label={t('tabs.newTab')}
-        title={t('tabs.newTab')}
-        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-text-400 transition-colors hover:bg-bg-200 hover:text-text-100"
-      >
-        <PlusIcon size={16} />
-      </button>
     </div>
   )
 })

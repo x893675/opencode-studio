@@ -12,12 +12,18 @@ const baseProps = {
   newSessionLabel: '新建会话',
   onNewSession: vi.fn(),
   onGoHome: vi.fn(),
-  onSearch: vi.fn(),
   connectionState: 'connected',
   onOpenSettings: vi.fn(),
 }
 
 describe('SidebarRail tool entries', () => {
+  it('不显示搜索按钮，保留首页和新建入口', () => {
+    render(<SidebarRail {...baseProps} />)
+    expect(screen.queryByRole('button', { name: i18n.t('chat:sidebar.searchChats') })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: i18n.t('chat:sidebar.home') })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: baseProps.newSessionLabel })).toBeInTheDocument()
+  })
+
   it('renders one entry per tool', () => {
     const { container } = render(<SidebarRail {...baseProps} onOpenTool={vi.fn()} />)
 

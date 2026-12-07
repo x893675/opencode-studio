@@ -14,7 +14,7 @@ vi.mock('../../components/ui/Dialog', () => ({
     ) : null,
 }))
 vi.mock('../../hooks', () => ({ useIsMobile: () => false }))
-vi.mock('../../utils/tauri', () => ({ isTauri: () => true }))
+vi.mock('../../utils/tauri', () => ({ isTauri: () => true, isTauriMobile: () => false }))
 vi.mock('./KeybindingsSection', () => ({ KeybindingsSection: () => <div>Shortcuts content</div> }))
 vi.mock('./components/AgentSettings', () => ({ AgentSettings: () => <div>Agent content</div> }))
 vi.mock('./components/AppearanceSettings', () => ({

@@ -76,6 +76,9 @@ jobs:
           build-args: |
             NPM_REGISTRY=https://registry.npmjs.org/
             NPM_REGISTRY_FALLBACK=https://registry.npmmirror.com/
+            BUILD_COMMIT_SHA=${{ github.sha }}
+            BUILD_REF_TYPE=${{ github.ref_type }}
+            BUILD_REF_NAME=${{ github.ref_name }}
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.meta.outputs.tags }}

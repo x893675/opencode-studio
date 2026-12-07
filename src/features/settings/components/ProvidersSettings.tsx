@@ -11,7 +11,7 @@
 // 断开：遍历 credential connections 逐个 credential.remove（官方同款）
 // ============================================
 
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../../components/ui'
 import { SpinnerIcon, PlusIcon } from '../../../components/Icons'
@@ -29,23 +29,31 @@ type ProviderSource = 'env' | 'api' | 'account' | 'config' | 'custom'
 /** 官方 providers 页的 featured 顺序同款（picker 用的同一列表） */
 const POPULAR = ['opencode-go', 'opencode', 'anthropic', 'openai', 'google', 'openrouter', 'vercel']
 
-export function ProvidersSettings() {
+export function ProvidersSettings({ serverId }: { serverId?: string }) {
   const { t } = useTranslation(['settings', 'common'])
-  const { providers, isLoading } = useModels()
+  const { providers, isLoading } = useModels(serverId)
   const [integrations, setIntegrations] = useState<IntegrationInfo[] | undefined>(undefined)
   const [disconnecting, setDisconnecting] = useState<string | undefined>(undefined)
   const [connectOpen, setConnectOpen] = useState(false)
   const [connectProvider, setConnectProvider] = useState<string | undefined>(undefined)
 
-  const loadIntegrations = () => {
-    getIntegrations()
+  const loadIntegrations = useCallback(() => {
+    getIntegrations(undefined, serverId)
       .catch(() => [] as IntegrationInfo[])
       .then(list => setIntegrations(list))
-  }
+  }, [serverId])
 
   useEffect(() => {
-    loadIntegrations()
-  }, [])
+    let cancelled = false
+    getIntegrations(undefined, serverId)
+      .catch(() => [] as IntegrationInfo[])
+      .then(list => {
+        if (!cancelled) setIntegrations(list)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [serverId])
 
   // v2 的 provider.list 只返回可用（已连接）provider——connected 即全表
   // （官方 normalizeProviderList: connected = providers.map(id) 同款）
@@ -79,10 +87,10 @@ export function ProvidersSettings() {
     setDisconnecting(item.id)
     try {
       for (const credential of credentials) {
-        await removeCredential(credential.id)
+        await removeCredential(credential.id, serverId)
       }
       notificationStore.push('completed', t('settings:providers.disconnected', { provider: item.name }), '', '')
-      await refreshModels().catch(() => undefined)
+      await refreshModels(serverId).catch(() => undefined)
       loadIntegrations()
     } catch (err) {
       notificationStore.push('error', t('common:failed'), err instanceof Error ? err.message : String(err), '')
@@ -186,6 +194,7 @@ export function ProvidersSettings() {
           loadIntegrations()
         }}
         initialProvider={connectProvider}
+        serverId={serverId}
       />
     </>
   )

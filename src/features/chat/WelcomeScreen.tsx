@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LogoMark } from '../../components/Icons'
+import { useServerStore } from '../../hooks/useServerStore'
 import {
   formatKeybinding,
   keybindingStore,
@@ -13,6 +14,8 @@ import { detectRuntime } from '../../utils/platform'
 interface WelcomeScreenProps {
   onNewChat: () => void
   onOpenProject: () => void
+  onOpenServerSettings: () => void
+  requiresServerConnection?: boolean
 }
 
 // Kbd：与设置页 / 命令面板同款的按键胶囊
@@ -42,8 +45,24 @@ function ShortcutKeys({ combo }: { combo: string }) {
  * 空白 pane 在不知道项目归属时最容易让人迷路，这里只提供入口 + 快捷键提示，
  * 真正的对话仍由「新建对话」或左侧会话列表产生。
  */
-export function WelcomeScreen({ onNewChat, onOpenProject }: WelcomeScreenProps) {
+export function WelcomeScreen({
+  onNewChat,
+  onOpenProject,
+  onOpenServerSettings,
+  requiresServerConnection = detectRuntime() === 'web',
+}: WelcomeScreenProps) {
   const { t } = useTranslation(['chat', 'commands'])
+  const { activeServer, healthMap } = useServerStore()
+  const health = activeServer ? healthMap.get(activeServer.id) : undefined
+  const needsConnection = requiresServerConnection && health?.status !== 'online'
+  const connectionDescription =
+    health?.status === 'unauthorized'
+      ? 'chat:welcome.connectionUnauthorized'
+      : health?.status === 'offline' || health?.status === 'error'
+        ? 'chat:welcome.connectionFailed'
+        : health?.status === 'checking'
+          ? 'chat:welcome.connectionChecking'
+          : 'chat:welcome.connectionDescription'
   // 订阅自定义快捷键：用户改绑后提示要跟着变
   const keybindings = useSyncExternalStore(subscribeKeybindingStore, () => keybindingStore.getAll())
 
@@ -57,7 +76,7 @@ export function WelcomeScreen({ onNewChat, onOpenProject }: WelcomeScreenProps) 
     { label: t('chat:welcome.switchTabs'), combos: [shortcutOf('previousTab'), shortcutOf('nextTab')] },
     { label: t('commands:toggleSidebar'), combos: [shortcutOf('toggleSidebar')] },
     { label: t('commands:openSettings'), combos: [shortcutOf('openSettings')] },
-  ].filter(row => detectRuntime() === 'desktop' && row.combos.some(Boolean))
+  ].filter(row => !needsConnection && detectRuntime() === 'desktop' && row.combos.some(Boolean))
 
   return (
     <div
@@ -66,26 +85,43 @@ export function WelcomeScreen({ onNewChat, onOpenProject }: WelcomeScreenProps) 
     >
       <div className="flex max-w-sm flex-col items-center gap-3 text-center">
         <LogoMark size={40} />
-        <h1 className="text-[length:var(--fs-heading-1)] font-semibold text-text-100">{t('chat:welcome.title')}</h1>
-        <p className="text-[length:var(--fs-base)] leading-relaxed text-text-400">{t('chat:welcome.description')}</p>
+        <h1 className="text-[length:var(--fs-heading-1)] font-semibold text-text-100">
+          {t(needsConnection ? 'chat:welcome.connectionTitle' : 'chat:welcome.title')}
+        </h1>
+        <p className="text-[length:var(--fs-base)] leading-relaxed text-text-300">
+          {t(needsConnection ? connectionDescription : 'chat:welcome.description')}
+        </p>
+        {needsConnection && (
+          <p className="text-[length:var(--fs-sm)] leading-relaxed text-text-400">{t('chat:welcome.connectionHint')}</p>
+        )}
       </div>
 
-      <div className="flex items-center gap-2">
+      {needsConnection ? (
         <button
           type="button"
-          onClick={onNewChat}
+          onClick={onOpenServerSettings}
           className="rounded-lg bg-accent-main-100 px-4 py-2 text-[length:var(--fs-base)] font-medium text-oncolor-100 transition-colors hover:bg-accent-main-200 active:scale-[0.99]"
         >
-          {t('chat:welcome.newChat')}
+          {t('chat:welcome.configureServer')}
         </button>
-        <button
-          type="button"
-          onClick={onOpenProject}
-          className="rounded-lg border border-border-200 px-4 py-2 text-[length:var(--fs-base)] text-text-200 transition-colors hover:bg-bg-200 hover:text-text-100 active:scale-[0.99]"
-        >
-          {t('commands:openProject')}
-        </button>
-      </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <button
+            type="button"
+            onClick={onNewChat}
+            className="rounded-lg bg-accent-main-100 px-4 py-2 text-[length:var(--fs-base)] font-medium text-oncolor-100 transition-colors hover:bg-accent-main-200 active:scale-[0.99]"
+          >
+            {t('chat:welcome.newChat')}
+          </button>
+          <button
+            type="button"
+            onClick={onOpenProject}
+            className="rounded-lg border border-border-200 px-4 py-2 text-[length:var(--fs-base)] text-text-200 transition-colors hover:bg-bg-200 hover:text-text-100 active:scale-[0.99]"
+          >
+            {t('commands:openProject')}
+          </button>
+        </div>
+      )}
 
       {rows.length > 0 && (
         <div className="w-full max-w-lg">

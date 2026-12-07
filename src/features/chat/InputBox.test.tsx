@@ -98,7 +98,8 @@ vi.mock('../../store/keybindingStore', () => ({
   keybindingStore: {
     getKey: (action: string) => (action === 'sendMessage' ? 'Enter' : null),
   },
-  matchesKeybinding: (event: KeyboardEvent, key: string) => key === 'Enter' && event.key === 'Enter',
+  matchesKeybinding: (event: KeyboardEvent, key: string) =>
+    key === 'Enter' && event.key === 'Enter' && !event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey,
 }))
 
 describe('InputBox slash command selection', () => {
@@ -271,6 +272,25 @@ describe('InputBox slash command selection', () => {
     await act(async () => {
       resolveCommand?.(true)
     })
+  })
+
+  it('Enter 发送，Shift+Enter 保留默认换行且不发送', () => {
+    const onSend = vi.fn()
+    render(<InputBox paneId="pane-test" onSend={onSend} />)
+    const textarea = screen.getByRole('textbox')
+    fireEvent.change(textarea, { target: { value: 'hello', selectionStart: 5 } })
+    const newline = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      code: 'Enter',
+      shiftKey: true,
+      bubbles: true,
+      cancelable: true,
+    })
+    fireEvent(textarea, newline)
+    expect(newline.defaultPrevented).toBe(false)
+    expect(onSend).not.toHaveBeenCalled()
+    fireEvent.keyDown(textarea, { key: 'Enter', code: 'Enter' })
+    expect(onSend).toHaveBeenCalledTimes(1)
   })
 
   it('restores api slash command drafts when command submission fails', async () => {

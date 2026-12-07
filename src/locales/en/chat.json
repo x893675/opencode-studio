@@ -26,6 +26,13 @@
     "title": "Get started",
     "description": "No conversation is open. Pick a project or session on the left, or start a new conversation.",
     "newChat": "New conversation",
+    "connectionTitle": "Connect to OpenCode",
+    "connectionDescription": "Set up and connect to an OpenCode server before opening a project or starting a conversation.",
+    "connectionChecking": "Checking the OpenCode server connection. You can also open server settings to verify the address and credentials.",
+    "connectionFailed": "Unable to connect to the current OpenCode server. Open server settings to check the address, make sure the server is running, or switch to an available server.",
+    "connectionUnauthorized": "Authentication failed for the current OpenCode server. Check the username and password in server settings.",
+    "connectionHint": "Web and mobile clients do not start OpenCode automatically. Connect to a running server that this device can reach, and enter a username and password if required.",
+    "configureServer": "Server settings",
     "switchTabs": "Switch tabs",
     "shortcuts": "Shortcuts"
   },

@@ -16,6 +16,15 @@ function keyboardEvent(key: string, init: KeyboardEventInit = {}) {
 }
 
 describe('keybinding DSL', () => {
+  it('发送默认使用 Enter，不匹配 Shift 或 Leader 修饰键', () => {
+    localStorage.clear()
+    const store = new KeybindingStore()
+    expect(store.getKey('sendMessage')).toBe('Enter')
+    expect(matchesKeybinding(keyboardEvent('Enter', { code: 'Enter' }), 'Enter')).toBe(true)
+    expect(matchesKeybinding(keyboardEvent('Enter', { code: 'Enter', shiftKey: true }), 'Enter')).toBe(false)
+    expect(matchesKeybinding(keyboardEvent('Enter', { code: 'Enter', metaKey: true }), 'Enter')).toBe(false)
+    expect(matchesKeybinding(keyboardEvent('Enter', { code: 'Enter', ctrlKey: true }), 'Enter')).toBe(false)
+  })
   it('expands Leader to meta on macOS', () => {
     expect(parseKeybinding('Leader+Shift+P', 'macos')).toEqual({
       key: 'p',

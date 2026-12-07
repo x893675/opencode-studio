@@ -17,7 +17,7 @@ import {
   KeyIcon,
 } from '../../components/Icons'
 import { useIsMobile } from '../../hooks'
-import { isTauri } from '../../utils/tauri'
+import { isTauri, isTauriMobile } from '../../utils/tauri'
 import { KeybindingsSection } from './KeybindingsSection'
 import { AgentSettings } from './components/AgentSettings'
 import { AppearanceSettings } from './components/AppearanceSettings'
@@ -25,6 +25,7 @@ import { AboutSettings } from './components/AboutSettings'
 import { ChatSettings } from './components/ChatSettings'
 import { ModelsSettings } from './components/ModelsSettings'
 import { ProvidersSettings } from './components/ProvidersSettings'
+import { ServerSettingsScope } from './components/ServerSettingsScope'
 import { NotificationSettings } from './components/NotificationSettings'
 import { ServiceSettings } from './components/ServiceSettings'
 import { ServersSettings } from './components/ServersSettings'
@@ -127,9 +128,9 @@ function TabContent({ tab }: { tab: SettingsTab }) {
     case 'chat':
       return <ChatSettings />
     case 'models':
-      return <ModelsSettings />
+      return <ServerSettingsScope>{serverId => <ModelsSettings serverId={serverId} />}</ServerSettingsScope>
     case 'providers':
-      return <ProvidersSettings />
+      return <ServerSettingsScope>{serverId => <ProvidersSettings serverId={serverId} />}</ServerSettingsScope>
     case 'notifications':
       return <NotificationSettings />
     case 'service':
@@ -156,7 +157,7 @@ function TabContent({ tab }: { tab: SettingsTab }) {
 export function SettingsDialog({ isOpen, onClose, initialTab = 'servers' }: SettingsDialogProps) {
   const { t } = useTranslation(['settings', 'commands'])
   const isMobile = useIsMobile()
-  const isTauriDesktop = isTauri() && !isMobile
+  const isTauriDesktop = isTauri() && !isTauriMobile()
   const scrollRef = useRef<HTMLDivElement>(null)
   const highlightFrameRef = useRef<number | null>(null)
   const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)

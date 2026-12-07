@@ -173,7 +173,7 @@ const KEYBINDING_DEFINITIONS: KeybindingDefinition[] = [
     action: 'sendMessage',
     category: 'message',
     scope: 'global',
-    key: 'Leader+Enter',
+    key: 'Enter',
     allowInInput: true,
     blockedBy: ['dialog'],
   },

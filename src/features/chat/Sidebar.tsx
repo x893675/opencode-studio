@@ -396,7 +396,6 @@ export const Sidebar = memo(function Sidebar({
           onAddProject={openProjectDialog}
           isMobile={false}
           isExpanded={isOpen}
-          onExpandSidebar={onOpen}
           onOpenSettings={onOpenSettings}
           onGoHome={onGoHome}
           activeToolId={activeToolId}
