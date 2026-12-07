@@ -146,6 +146,12 @@ function clampFontScale(n: number): number {
   return Math.round(Math.max(FONT_SCALE_MIN, Math.min(FONT_SCALE_MAX, n)))
 }
 
+/** 字体栈：空串表示沿用主题默认（index.css 里的系统字体栈） */
+export function normalizeFontFamily(raw: unknown): string {
+  if (typeof raw !== 'string') return ''
+  return raw.trim()
+}
+
 /** Diff 行标记风格：markers = 传统 +/- 符号, changeBars = 行号左侧彩色竖条 */
 export type DiffStyle = 'markers' | 'changeBars'
 
@@ -315,6 +321,10 @@ export interface ThemeState {
   uiFontScale: number
   /** 代码 / diff / 终端字号偏移 (px)，0 = 基准 */
   codeFontScale: number
+  /** UI 字体栈；空串 = 主题默认系统字体 */
+  uiFontFamily: string
+  /** 代码 / 终端字体栈；空串 = 主题默认等宽字体 */
+  codeFontFamily: string
   /** 工具输出渲染风格 */
   toolCardStyle: ToolCardStyle
   /** 沉浸模式 */
@@ -408,6 +418,8 @@ const STORAGE_KEY_INLINE_TOOL_REQUESTS = 'inline-tool-requests'
 const STORAGE_KEY_CODE_WORD_WRAP = 'code-word-wrap'
 const STORAGE_KEY_FONT_SCALE = 'font-scale'
 const STORAGE_KEY_CODE_FONT_SCALE = 'code-font-scale'
+const STORAGE_KEY_UI_FONT_FAMILY = 'ui-font-family'
+const STORAGE_KEY_CODE_FONT_FAMILY = 'code-font-family'
 const STORAGE_KEY_TOOL_CARD_STYLE = 'tool-card-style'
 const STORAGE_KEY_IMMERSIVE_MODE = 'immersive-mode'
 const STORAGE_KEY_COMPACT_INLINE_PERMISSION = 'compact-inline-permission'
@@ -441,6 +453,7 @@ const STORAGE_KEY_CODE_BLOCK_THEME_DARK = 'code-block-theme-dark'
 
 const STYLE_ID_THEME = 'opencode-theme-vars'
 const STYLE_ID_FONT_SCALE = 'opencode-font-scale'
+const STYLE_ID_FONT_FAMILY = 'opencode-font-family'
 const STYLE_ID_CUSTOM = 'opencode-custom-css'
 
 function parseCustomCSSSnippets(raw: string | null): CustomCSSSnippet[] {
@@ -551,6 +564,9 @@ class ThemeStore {
     const savedCodeFontScale = localStorage.getItem(STORAGE_KEY_CODE_FONT_SCALE)
     const codeFontScale =
       savedCodeFontScale !== null ? clampFontScale(Number(savedCodeFontScale)) : DEFAULT_CODE_FONT_SCALE
+
+    const uiFontFamily = normalizeFontFamily(localStorage.getItem(STORAGE_KEY_UI_FONT_FAMILY))
+    const codeFontFamily = normalizeFontFamily(localStorage.getItem(STORAGE_KEY_CODE_FONT_FAMILY))
 
     const savedToolCardStyle = localStorage.getItem(STORAGE_KEY_TOOL_CARD_STYLE) as ToolCardStyle | null
     const toolCardStyle: ToolCardStyle =
@@ -691,6 +707,8 @@ class ThemeStore {
       codeWordWrap,
       uiFontScale,
       codeFontScale,
+      uiFontFamily,
+      codeFontFamily,
       toolCardStyle,
       immersiveMode,
       compactInlinePermission,
@@ -799,6 +817,12 @@ class ThemeStore {
   }
   get codeFontScale() {
     return this.state.codeFontScale
+  }
+  get uiFontFamily() {
+    return this.state.uiFontFamily
+  }
+  get codeFontFamily() {
+    return this.state.codeFontFamily
   }
   get toolCardStyle() {
     return this.state.toolCardStyle
@@ -1221,6 +1245,26 @@ class ThemeStore {
     this.emit()
   }
 
+  setUIFontFamily(fontFamily: string) {
+    const next = normalizeFontFamily(fontFamily)
+    if (this.state.uiFontFamily === next) return
+    this.state = { ...this.state, uiFontFamily: next }
+    if (next) localStorage.setItem(STORAGE_KEY_UI_FONT_FAMILY, next)
+    else localStorage.removeItem(STORAGE_KEY_UI_FONT_FAMILY)
+    this.applyFontFamily()
+    this.emit()
+  }
+
+  setCodeFontFamily(fontFamily: string) {
+    const next = normalizeFontFamily(fontFamily)
+    if (this.state.codeFontFamily === next) return
+    this.state = { ...this.state, codeFontFamily: next }
+    if (next) localStorage.setItem(STORAGE_KEY_CODE_FONT_FAMILY, next)
+    else localStorage.removeItem(STORAGE_KEY_CODE_FONT_FAMILY)
+    this.applyFontFamily()
+    this.emit()
+  }
+
   setToolCardStyle(style: ToolCardStyle) {
     if (this.state.toolCardStyle === style) return
     this.state = { ...this.state, toolCardStyle: style }
@@ -1462,6 +1506,7 @@ class ThemeStore {
   init() {
     this.applyTheme()
     this.applyFontScale()
+    this.applyFontFamily()
     this.applyGlassClass()
     this.applyAppearance()
     void this.loadWallpaperFromIDB()
@@ -1492,7 +1537,7 @@ class ThemeStore {
     const preset = this.getPreset()
     if (preset) {
       const colors: ThemeColors = resolvedMode === 'dark' ? preset.dark : preset.light
-      this.injectThemeStyle(colors)
+      this.injectThemeStyle(colors, preset.css)
     }
 
     // 3. 应用自定义 CSS
@@ -1523,7 +1568,7 @@ class ThemeStore {
     })
   }
 
-  private injectThemeStyle(colors: ThemeColors) {
+  private injectThemeStyle(colors: ThemeColors, extraCSS?: string) {
     let el = document.getElementById(STYLE_ID_THEME) as HTMLStyleElement | null
     if (!el) {
       el = document.createElement('style')
@@ -1532,8 +1577,10 @@ class ThemeStore {
     }
 
     // 用高优先级选择器覆盖 :root 中的默认值
-    // 使用 :root:root 提升特异性，确保覆盖 index.css 中的所有定义
-    el.textContent = `:root:root {\n  ${themeColorsToCSSVars(colors)}\n}`
+    // 使用 :root:root 提升特异性，确保覆盖 index.css 中的所有定义。
+    // 主题自带的附加 CSS 跟在颜色变量之后注入，用户自定义 CSS 仍排最后、可覆盖它。
+    const effects = extraCSS?.trim()
+    el.textContent = `:root:root {\n  ${themeColorsToCSSVars(colors)}\n}${effects ? `\n${effects}` : ''}`
   }
 
   /**
@@ -1592,6 +1639,35 @@ class ThemeStore {
     }
 
     el.textContent = `:root:root {\n  ${vars.join(';\n  ')};\n}`
+  }
+
+  /**
+   * 用户选择的字体栈。
+   *
+   * 只注入用户显式设置过的变量；空串代表用 index.css 里的主题默认值。
+   * 样式元素插在自定义 CSS 之前，保证「自定义 CSS」仍然是最后一道覆盖。
+   */
+  private applyFontFamily() {
+    const ui = this.state.uiFontFamily.trim()
+    const mono = this.state.codeFontFamily.trim()
+    let el = document.getElementById(STYLE_ID_FONT_FAMILY) as HTMLStyleElement | null
+
+    if (!ui && !mono) {
+      if (el) el.remove()
+      return
+    }
+
+    if (!el) {
+      el = document.createElement('style')
+      el.id = STYLE_ID_FONT_FAMILY
+    }
+
+    const vars = [ui ? `--font-ui-sans: ${ui};` : '', mono ? `--font-mono: ${mono};` : ''].filter(Boolean)
+    el.textContent = `:root:root {\n  ${vars.join('\n  ')}\n}`
+
+    const custom = document.getElementById(STYLE_ID_CUSTOM)
+    if (custom) custom.parentNode?.insertBefore(el, custom)
+    else document.head.appendChild(el)
   }
 
   private applyCustomCSS() {
@@ -1821,6 +1897,8 @@ function normalizeThemeBackup(raw: unknown): ThemeBackup {
     codeFontScale: clampFontScale(
       typeof parsed?.codeFontScale === 'number' ? parsed.codeFontScale : DEFAULT_CODE_FONT_SCALE,
     ),
+    uiFontFamily: normalizeFontFamily(parsed?.uiFontFamily),
+    codeFontFamily: normalizeFontFamily(parsed?.codeFontFamily),
     toolCardStyle:
       parsed?.toolCardStyle === 'classic' || parsed?.toolCardStyle === 'compact'
         ? parsed.toolCardStyle
@@ -1936,6 +2014,10 @@ export function importThemeBackup(raw: unknown): void {
   localStorage.setItem(STORAGE_KEY_CODE_WORD_WRAP, String(backup.codeWordWrap))
   localStorage.setItem(STORAGE_KEY_FONT_SCALE, String(backup.uiFontScale))
   localStorage.setItem(STORAGE_KEY_CODE_FONT_SCALE, String(backup.codeFontScale))
+  if (backup.uiFontFamily) localStorage.setItem(STORAGE_KEY_UI_FONT_FAMILY, backup.uiFontFamily)
+  else localStorage.removeItem(STORAGE_KEY_UI_FONT_FAMILY)
+  if (backup.codeFontFamily) localStorage.setItem(STORAGE_KEY_CODE_FONT_FAMILY, backup.codeFontFamily)
+  else localStorage.removeItem(STORAGE_KEY_CODE_FONT_FAMILY)
   localStorage.setItem(STORAGE_KEY_TOOL_CARD_STYLE, backup.toolCardStyle)
   localStorage.setItem(STORAGE_KEY_IMMERSIVE_MODE, String(backup.immersiveMode))
   localStorage.setItem(STORAGE_KEY_COMPACT_INLINE_PERMISSION, String(backup.compactInlinePermission))

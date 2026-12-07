@@ -226,6 +226,16 @@ export function useTheme() {
     themeStore.setCodeFontScale(scale)
   }, [])
 
+  // ---- Font Family ----
+
+  const setUIFontFamily = useCallback((fontFamily: string) => {
+    themeStore.setUIFontFamily(fontFamily)
+  }, [])
+
+  const setCodeFontFamily = useCallback((fontFamily: string) => {
+    themeStore.setCodeFontFamily(fontFamily)
+  }, [])
+
   // ---- Tool Card Style ----
 
   const setToolCardStyle = useCallback((style: ToolCardStyle) => {
@@ -374,6 +384,12 @@ export function useTheme() {
     // 代码 / diff / 终端字号偏移
     codeFontScale: state.codeFontScale,
     setCodeFontScale,
+
+    // 界面 / 代码字体
+    uiFontFamily: state.uiFontFamily,
+    setUIFontFamily,
+    codeFontFamily: state.codeFontFamily,
+    setCodeFontFamily,
 
     // 工具输出渲染风格
     toolCardStyle: state.toolCardStyle,

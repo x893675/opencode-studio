@@ -398,7 +398,7 @@ export const Terminal = memo(function Terminal({ ptyId, directory, serverId, isA
   const isPanelResizingRef = useRef(false)
   const [hasBeenActive, setHasBeenActive] = useState(isActive)
   const { preferTouchUi, hasTouch, hasCoarsePointer } = useInputCapabilities()
-  const { manualTerminalTitles } = useTheme()
+  const { manualTerminalTitles, codeFontFamily } = useTheme()
   const { terminalCopyOnSelect, terminalRightClickPaste } = useLayoutStore()
   const touchCapable = hasTouch || hasCoarsePointer
   const manualTerminalTitlesRef = useRef(manualTerminalTitles)
@@ -1030,6 +1030,14 @@ export const Terminal = memo(function Terminal({ ptyId, directory, serverId, isA
       }
     }
   }, [isActive, ptyId])
+
+  // 字体设置变化时同步终端字体（xterm 需要重新 fit 才能按新字宽重排）
+  useEffect(() => {
+    if (!terminalRef.current) return
+    const fontFamily = getComputedStyle(document.documentElement).getPropertyValue('--font-mono').trim()
+    terminalRef.current.options.fontFamily = fontFamily || TERMINAL_FONT_FALLBACK
+    fitAddonRef.current?.fit()
+  }, [codeFontFamily])
 
   // 主题变化时更新
   useEffect(() => {

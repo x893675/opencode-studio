@@ -47,6 +47,8 @@ describe('settingsBackup', () => {
     localStorage.setItem('opencode:toast-enabled', 'false')
     localStorage.setItem('srv:local:last-directory', '/workspace/project')
     localStorage.setItem('srv:local:opencode-auto-approve-enabled', 'true')
+    localStorage.setItem('ui-font-family', "'Inter', sans-serif")
+    localStorage.setItem('code-font-family', "'JetBrains Mono', monospace")
 
     const { exportSettingsBackup, importSettingsBackup } = await import('./settingsBackup')
     const { data, fileName } = await exportSettingsBackup()
@@ -67,6 +69,8 @@ describe('settingsBackup', () => {
     expect(localStorage.getItem('srv:local:last-directory')).toBe('/workspace/project')
     expect(localStorage.getItem('srv:local:opencode-auto-approve-enabled')).toBe('true')
     expect(localStorage.getItem('opencode:toast-enabled')).toBe('false')
+    expect(localStorage.getItem('ui-font-family')).toBe("'Inter', sans-serif")
+    expect(localStorage.getItem('code-font-family')).toBe("'JetBrains Mono', monospace")
     expect(sessionStorage.getItem('opencode-active-server')).toBe('local')
   })
 
