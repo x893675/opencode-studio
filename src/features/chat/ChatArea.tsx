@@ -260,7 +260,13 @@ const VirtualRow = memo(
         ref={setRef}
         data-timeline-key={item.key}
         data-index={virtualItem.index}
-        style={{ position: 'absolute', top: 0, left: 0, width: '100%' }}
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          width: '100%',
+          transform: `translateY(${virtualItem.start}px)`,
+        }}
       >
         <div
           className={`w-full ${maxWidthClass} mx-auto ${paddingClass} ${rowYClass} transition-[max-width] duration-300 ease-in-out`}
@@ -666,8 +672,9 @@ export const ChatArea = memo(
         anchorTo: 'end',
         followOnAppend: false,
         overscan: 50,
-        directDomUpdates: true,
-        directDomUpdatesMode: 'transform',
+        // 行位置和总高度由同一次 React commit 写入。压缩摘要等动态内容改变
+        // 高度时不能只更新容器、跳过行渲染，否则旧位置会造成叠印和错误滚动范围。
+        directDomUpdates: false,
         rangeExtractor: range => {
           // 从可见范围向两侧按估算/实测高度累加，直到覆盖预算
           const viewport = scrollRef.current?.clientHeight || 800
@@ -908,10 +915,9 @@ export const ChatArea = memo(
         (el: HTMLDivElement | null) => {
           contentRef.current = el
           autoSetContentRef(el)
-          virtualizer.containerRef(el)
           if (el && scrollRef.current) computeScrollState()
         },
-        [autoSetContentRef, virtualizer, computeScrollState],
+        [autoSetContentRef, computeScrollState],
       )
 
       const pinToBottom = useCallback(() => {
@@ -1254,7 +1260,10 @@ export const ChatArea = memo(
               </div>
             )}
 
-            <div ref={setVirtualContent} style={{ position: 'relative', width: '100%' }}>
+            <div
+              ref={setVirtualContent}
+              style={{ position: 'relative', width: '100%', height: virtualizer.getTotalSize() }}
+            >
               {items.map(item => {
                 const timelineItem = timeline[item.index]
                 if (!timelineItem) return null

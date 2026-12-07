@@ -767,6 +767,51 @@ describe('useChatSession busy UI signal', () => {
     expect(result.current.messageIsStreaming).toBe(true)
   })
 
+  it.each(['idle', 'busy'] as const)('主动发送时立即恢复贴底，不等待服务端响应（%s）', async status => {
+    useSessionStateMock.mockReturnValue({ isStreaming: false, messages: [] })
+    activeSessionStatusMap['session-1'] = { type: status }
+    let resolveSend!: () => void
+    sendMessageAsyncMock.mockReturnValue(
+      new Promise<void>(resolve => {
+        resolveSend = resolve
+      }),
+    )
+    const scrollToBottom = vi.fn()
+    const chatAreaRef = {
+      current: {
+        scrollToBottom,
+        scrollToBottomIfAtBottom: vi.fn(),
+        scrollToLastMessage: vi.fn(),
+        scrollToMessageIndex: vi.fn(),
+        scrollToMessageId: vi.fn(),
+      },
+    }
+    const { result } = renderHook(() =>
+      useChatSession({
+        paneId: 'pane-1',
+        chatAreaRef,
+        currentModel: { id: 'model-1', providerID: 'provider-1', variants: [] } as never,
+        refetchModels: vi.fn(async () => {}),
+        sessionId: 'session-1',
+        navigateToSession: vi.fn(),
+        navigateHome: vi.fn(),
+      }),
+    )
+
+    expect(scrollToBottom).not.toHaveBeenCalled()
+    let sending!: Promise<boolean>
+    act(() => {
+      sending = result.current.handleSend('new prompt', [])
+    })
+    expect(scrollToBottom).toHaveBeenCalledTimes(1)
+    expect(chatAreaRef.current.scrollToBottomIfAtBottom).not.toHaveBeenCalled()
+    await act(async () => {
+      resolveSend()
+      expect(await sending).toBe(true)
+    })
+    expect(scrollToBottom).toHaveBeenCalledTimes(1)
+  })
+
   it('admits a local inbox item on busy send so the queue bubble shows immediately', async () => {
     useSessionStateMock.mockReturnValue({ isStreaming: false, messages: [] })
     activeSessionStatusMap['session-1'] = { type: 'busy' }

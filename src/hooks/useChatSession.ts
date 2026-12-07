@@ -933,6 +933,10 @@ export function useChatSession({
           !(messageStore.getSessionState(sessionId)?.messages.some(message => message.id === messageId) ?? false) &&
           !inboxStore.getItems(sessionId).some(item => item.id === messageId)
         if (fresh) {
+          // 主动发送代表用户回到当前对话：先解除历史阅读的离底状态，
+          // 再插入乐观消息/队列气泡，让随后的布局测量继续贴底。
+          // 不等待 POST 成功，也不改变 SSE 更新时尊重历史阅读的守卫。
+          chatAreaRef.current?.scrollToBottom()
           outboxAdd(messageId)
           // 先 admit 本地 inbox 条目（官方 admitLocal）：队列气泡一步到位，
           // 不会先闪一下实心用户气泡。inboxID 与乐观消息 id 同值——服务端
@@ -1057,7 +1061,15 @@ export function useChatSession({
         return false
       }
     },
-    [routeSessionId, navigateToSession, createSession, paneServerId, buildLocalQueuedMessage, admitLocalInboxItem],
+    [
+      routeSessionId,
+      navigateToSession,
+      createSession,
+      paneServerId,
+      buildLocalQueuedMessage,
+      admitLocalInboxItem,
+      chatAreaRef,
+    ],
   )
 
   // Send message handler
